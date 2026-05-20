@@ -1,0 +1,11 @@
+# PDFs and images
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.bmp
+*.tiff
+*.tif
+*.svg

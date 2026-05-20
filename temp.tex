@@ -1,0 +1,560 @@
+\documentclass[sigconf]{acmart}
+
+% % algorithm, set algorithm font size
+%     \usepackage{algorithm}
+%     % \usepackage{algorithmic}
+%     \usepackage[rightComments=false,italicComments=false]{algpseudocodex} 
+%     % \usepackage[font=footnotesize]{caption} 
+%     %\usepackage{algorithm2e}
+%     % \usepackage{etoolbox}
+%     \makeatletter
+%     \renewcommand{\fnum@algorithm}{\textbf{\ALG@name\ \thealgorithm}}
+%     % \renewcommand{\fnum@algorithm}{\footnotesize\textbf{\ALG@name\ \thealgorithm}}
+%     % \AtBeginEnvironment{algorithmic}{\footnotesize}
+%     \makeatother
+%     % \algnewcommand{\LineComment}[1]{\State \textcolor{gray}{$\triangleright$ \textit{#1}}}
+%     % \renewcommand{\thealgorithm}{\footnotesize\arabic{algorithm}}
+
+
+%     % \the\columnwidth % ≈ 241.14749pt (3.34 inches) in double-column
+%     % \the\textwidth   % ≈ 510.0pt (7.08 inches) total text width
+
+
+
+% \usepackage{luacode}
+% \usepackage{wrapfig}
+
+\usepackage{siunitx}
+
+% above by yefan
+
+
+
+\citestyle{acmauthoryear}
+  
+\setcopyright{cc}
+\copyrightyear{2025}
+\acmYear{2025}
+\acmDOI{3774746.3779257}
+% These commands are for a PROCEEDINGS abstract or paper.
+\acmConference[SCF '25]{ACM Symposium on Computational Fabrication}{November 20--21, 2025}{Cambridge, MA}
+%%
+%%  Uncomment \acmBooktitle if the title of the proceedings is different
+%%  from ``Proceedings of ...''!
+%%
+\acmBooktitle{ACM Symposium on Computational Fabrication (SCF '25), November 20--21, 2025, Cambridge, MA}
+% \acmISBN{978-1-4503-XXXX-X/2018/06}
+
+
+\begin{document}
+
+%%
+%% The "title" command has an optional parameter,
+%% allowing the author to define a "short title" to be used in page headers.
+\title{Toolpath Optimization for a Post-Tensioned Concrete 3D Printed Floor Structure}
+
+\author{Yefan Zhi}
+\affiliation{%
+  \institution{University of Pennsylvania}
+  \city{Philadelphia, PA}
+  \country{USA}}
+\email{yefanzhi@design.upenn.edu}
+
+
+\author{Maximilian E. Ororbia}
+\affiliation{
+  \institution{University of Georgia}
+  \city{Athens, GA}
+  \country{USA}
+}
+  \email{Maximilian.Ororbia@uga.edu}
+
+\author{Amir Motavaselian}
+\affiliation{
+  \institution{University of Pennsylvania}
+  \city{Philadelphia, PA}
+  \country{USA}
+}
+  \email{amirmim@design.upenn.edu}
+
+\author{Hua Chai}
+\affiliation{
+  \institution{California Polytechnic State University}
+  \city{San Luis Obispo, CA}
+  \country{USA}
+}
+  \email{huchai@calpoly.edu}
+
+\author{Andrea Machado Romero}
+\affiliation{
+  \institution{University of Pennsylvania}
+  \city{Philadelphia, PA}
+  \country{USA}
+}
+  \email{andreamr@design.upenn.edu}
+
+\author{Meizhu Xu}
+\affiliation{
+  \institution{University of Pennsylvania}
+  \city{Philadelphia, PA}
+  \country{USA}
+}
+  \email{meizhu@design.upenn.edu}
+
+\author{Fang Sun}
+\affiliation{
+  \institution{University of Pennsylvania}
+  \city{Philadelphia, PA}
+  \country{USA}
+}
+  \email{fangsun@design.upenn.edu}
+
+
+\author{Masoud Akbarzadeh}
+\affiliation{%
+  \institution{University of Pennsylvania}
+  \city{Philadelphia, PA}
+  \country{USA}}
+\email{masouda@design.upenn.edu}
+
+\renewcommand{\shortauthors}{Zhi et al.}
+
+\begin{abstract}
+3D concrete printing 3DCP enables the design and fabrication of structural systems with complex freeform geometries, often unattainable through conventional construction methods, that can meet specific functional objectives, including structural strength, thermal performance, and cost efficiency.
+% 3D concrete printing (3DCP) enables structural assemblies to exhibit efficient freeform shapes and incorporate tailored functionalities. 
+The development of effective and precise toolpaths compatible with such assembly designs has been an involved, primarily manual task, limiting 3DCP's potential as well as the complex forms that can be achieved.
+% has been a tedious, primarily manual task, thereby limiting the technology's potential and the freedom and complexity of structural geometries. 
+% however, few studies have been able to create effective and precise toolpaths compatible with such modular systems, 
+% In a case study of a $\qty{4}{\meter} \times \qty{4}{\meter}$ post-tensioned floor structure, we explore automated 3DCP toolpath optimization methods, including 
+Here, an automated 3DCP toolpath optimization method is developed and demonstrated on a
+$\qty{4}{\meter} \times \qty{4}{\meter}$ 
+post-tensioned modular floor structure. The method includes
+(1) buildability optimization via normal-driven spherical shape analogy, (2) curve number reduction through adaptive Booleaning, (3) ``nonstop'' globally continuous toolpath with detouring travel lines, and alternative methods of (4) curved slicing and (5) infill generation.
+Resulting toolpaths are experimentally validated as a scaled fabrication model and in full-scale construction. 
+The comprehensive case study improved and verified the effectiveness of these methods, which are integrated under a hierarchical Toolpath-based framework and thus apply to general extrusion 3D printing setups. 
+The construction-scale demonstration provided insights into the effectiveness of the toolpath optimization methods. The methods are integrated in a hierarchical Toolpath-based framework applicable to general extrusion-based 3D printing setups. 
+
+% 16:08 abstract good YZ
+\end{abstract}
+
+%% The code below is generated by the tool at http://dl.acm.org/ccs.cfm.
+\begin{CCSXML}
+<ccs2012>
+   <concept>
+       <concept_id>10010147.10010371.10010396</concept_id>
+       <concept_desc>Computing methodologies~Shape modeling</concept_desc>
+       <concept_significance>500</concept_significance>
+       </concept>
+   <concept>
+       <concept_id>10010405.10010432.10010439.10010440</concept_id>
+       <concept_desc>Applied computing~Computer-aided design</concept_desc>
+       <concept_significance>500</concept_significance>
+       </concept>
+ </ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Computing methodologies~Shape modeling}
+\ccsdesc[500]{Applied computing~Computer-aided design}
+
+\keywords{3D concrete printing, funicular floor, post-tensioning, toolpath optimization, continuous toolpath, buildability, design for manufacturing}
+% \keywords{3D concrete printing, continuous shells, toolpath design, shape stylization, surface reconstruction, buildability, design for manufacturing (placeholder)}
+
+%% A "teaser" image appears between the author and affiliation
+%% information and the body of the document, and typically spans the
+%% page.
+% \begin{teaserfigure}
+%   % \includegraphics[width=\textwidth]{sampleteaser}
+%     \includegraphics[width=1\linewidth,height=\textheight,keepaspectratio]{fig/comprehensive-examples/teaser-clean-flatten-noedit.pdf}
+%   \caption{Surface-toolpath twins allow for the combination of optimizations and modifications on either part of the twin in flexible orders, enabling the integration of form-finding expertise with fabrication-oriented design.}
+%   \Description{}
+%   \label{fig:teaser}
+% \end{teaserfigure}
+
+% \received{20 February 2007}
+% \received[revised]{12 March 2009}
+% \received[accepted]{5 June 2009}
+
+\maketitle
+
+\section{Introduction}
+
+% Cut short the background, focus on the position of THIS manuscript in our toolpath design research
+% With its ability to create freeform geometry, 3D concrete printing (3DCP) opens up a new avenue for designing and building structural assemblies with efficient structural geometry and locally tailored functionalities. 
+The geometric flexibility offered by 3D concrete printing (3DCP) enables the development of structurally efficient assemblies through the integration of freeform geometries and the spatial differentiation of material properties and functionalities, thereby advancing performance-driven design approaches in construction.
+% OVB1
+Our previous work has established a Toolpath-based framework for 3DCP toolpath design, which converts shell surfaces into non-parallel, planar, and as-continuous-as-possible toolpaths \cite{Zhi-2025-Continuous-Path}. 
+% OVB2
+By connecting the surface and the toolpath as twins, we introduced buildability and surface quality optimization methods that enhance the design's printability and reliability for spatial joinery. \cite{Zhi-2025-Overhang}. 
+% This study
+By applying these methods to the fabrication of a full-scale architectural structure, we verify their effectiveness, introduce new processing techniques, and expand the framework's application in toolpath optimization under diverse design and fabrication constraints.   
+
+% two scenarios: (1) adapting printing setups that cannot stop and start extruding; and (2) preparing non-standard components with curved top faces or capped bottoms.
+
+
+\section{Design}
+% and Segmentation
+% [[[Using "we" is standard ACM practice] so feel free to write]] -- that's fine. WE can be better and write more technically, up to you ;)
+% I would say almost all SIGGRAPH paper uses WE... sure, personal preference, WE won't be faulted for using it, I just prefer to avoid... removes ambuguity and conversational writing. No P.P. = formality... P.P. can leave for bias/passive writing interpretation. Again, up to you.
+% ok
+
+% The advancements in design and fab of a prefab funicular beam across varying scaled enabled new applications for mod span systems...
+% , presenting new opportunties for high-performance applications.
+% The development and study of a prefabricated funicular concrete beam at various scales presented new opportunities for high-performance modular spanning structures.
+The design and implementation of a prefabricated, 3DCP funicular concrete beam across multiple scales has demonstrated the potential for structurally efficient and architecturally expressive modular spanning systems \cite{Akbarzadeh-2024-3DP-Canopy}.
+Through the integration of advanced geometrical design with emerging construction technologies, such prefabricated 3DCP structures offer a means to address multiple performance objectives. In particular, the embedment of periodic anticlastic surface geometries within an optimized force distribution enables efficient load transfer while minimizing material usage. When combined with 3DCP and post-tensioned modular assembly, these geometrically designed systems can achieve significant improvements in structural capacity \cite{Ororbia-2024-3DP-Canopy, Chai-2024-Post-Tensioned, Yavartanoo-2025-3DP-Canopy}, thermal regulation \cite{Wang-2024-Thermal-Mass}, carbon sequestration potential \cite{Yu-2025-3DP-Lattice}, and overall sustainability \cite{Ororbia-2025-3DP-Floor}. Building on the prefabricated funicular concrete beam, a modular floor structural concept was developed. The floor concept advances the beam's design principles by employing a hybrid structural strategy that includes post-tensioned beam modules, designed to carry both tension and compression forces, arranged to form a framing system that supports a compression-dominant arch. The resulting geometry-informed force distribution, combined with modular prefabrication, contributes to a lightweight yet efficient spanning floor system that is competitive with conventional post-tensioned concrete floors.
+
+Figure \ref{fig:design-and-segmentation} illustrates the design of a $\qty{4}{m}\times\qty{4}{m}$ post-tensioned 3DCP modular floor structure. Periodic anticlastic surfaces are box-morphed and embedded in a two-way funicular configuration to form the initial design, which is then thickened using volumetric modeling methods \cite{Bernhard-2018-Volumetric-Modeling} for slicing.
+The floor is segmented into four cast capitals and 24 printed components, 8 of which are used as endpieces with post-tensioning anchorages. The segmentation planes/surfaces are offset using the method by \cite{Zhi-2025-Continuous-Path} to ensure precise side-by-side spatial integration.
+
+% Volumetrically-modeled
+% surface mesh for slicing
+
+
+% The puzzle-like assembly, connected with continuous post-tensioning cables, required significant extensions to the original unidirectional 3DCP process. To address these challenges, the 3DCP method was extended and adapted to accommodate multidirectional assembly and associated print paths, orientation control, and tolerance precision required for structurally reliable modular assembly.
+% A prefabricated funicular concrete beam system system has demonstrated the potential of modular spanning 3DCP structure with embedded complex geometries, specifically periodic anticlastic surface
+
+
+% We have developed an innovative, 3D-printed funicular structural floor system that absorbs carbon dioxide from the environment and sequesters it in mineral form, turning buildings into long-term carbon stores.
+% Design and Segmentation: around 100-150 words (3 or 4 sentences). Max or Masoud
+% include number facts
+
+% In the following works [citations fab/iass] a structures with embedded periodic anticlastic surfaces were shown to achieve various objectives (strenght [iass including damon's], less mass, less reinforement, carbon absorption [kun-hao],thermal props[zheruis]). Structure atypical geometry not possible thru conventional cast in place concrete approaches. Hence, 3DCP allowed for their fabrication and extended beyond beams to modular, PT'd floor system. The floor takes DIAMANTI beams as framing structural compents that house a dome, intended to reduce volume beyond typical savings achieved by conventional PT floors. 
+
+% A comprehensive computational design approach, including form-finding, volumetric modeling, and digital fabrication, was developed for a prefabricated, funicular concrete beam, DIAMANTI, recently exhibited at the European Cultural Centre’s 2025 biennial exhibition~\cite{diamanti2024, pa_ecc2025diamanti}. Through the beam’s design, fabrication, construction, and testing~\cite{ororbiaexperimental} (see Fig.~\ref{fig:DIAMANTI-5m}), DIAMANTI demonstrated that 3D-printed concrete, post-tensioned modular spanning structures can exceed flexural strength design standards as well as achieve serviceability and resiliency. This type of structure and construction can be an economical alternative through its reduction of materials, for example, reducing concrete and steel as well as eliminating the need for formwork. In this work, the design approach~\cite{diamanti2024,ororbiaexperimental, Chai_2024_IASS, chai2023generation, akbarzadeh2025pgsbook} is extended to generate and assess structures for larger spans.\par
+
+
+\section{Toolpath optimization}
+
+The transition from beam to floor introduced new complexities. Unlike the linear geometry of the beam, the floor system required multi-directional spatial integration of modules, with precise alignment and interlocking of geometrically complex segments. The slicing process followed \cite{Zhi-2025-Continuous-Path}, but the method was extended to accommodate the multi-directionality introduced in the two-way modular assembly.
+% and adapted to accommodate multidirectional assembly and associated print paths, orientation control, and tolerance precision required 
+% for structurally reliable modular assembly.
+Minor details and optimizations are omitted.
+
+
+\subsection{Buildability optimization}
+% What is buildability
+Buildability is the ability of a print scheme to remain self-supporting during and after printing. 
+Our previous work defined local and global overhangs of a toolpath to measure buildability \cite{Zhi-2023-Overhang,Zhi-2025-Continuous-Path}.
+% Measure by mesh overhang (vertex normal)
+Prior to slicing, on a mesh surface, local overhangs can be approximated as the tangents of the angles between surface normals and the world XY plane. 
+Therefore, if we can effectively control the distribution of a mesh surface's normal directions, we can optimize the buildability of the print scheme. 
+% Use Liu's method
+The method of ``\textit{normal-driven stylization}'' \cite{Liu-2021-Shape-Stylization} stylizes a mesh to exhibit spherical shape analogy using a reference shape. The vertices are deformed such that their normal directions match the spherical reference shape while the topology and local shapes are preserved.
+We have implemented this iterative method to reduce the overhang of a mesh using a spindle-shaped reference \cite{Zhi-2025-Overhang}.
+% Compare with existing
+The \textit{buildability optimization} method is not generative as topological optimization approaches (hard to control) \cite{Langelaar-2016-3DP-Topological-Optimization, Liu-2018-3DP-Topological-Optimization}, and is not limited to specific geometric types \cite{Mogra-2023-Overhang,Yang-2023-Overhang}. 
+
+Figure \ref{fig:overhang-print} shows how the component of the case study with the highest overhang is optimized and becomes printable.
+% , while the connection interfaces and the flat floor surface are locked and preserved.
+% Figure \ref{fig:overhang-print} offers a comprehensive example of overhang optimization on a component for a post-tensioned floor system. 
+The smooth sides of the mesh and the faces that act as conduits are locked in the optimization. 
+The optimization algorithm is performed on $B$ three times, iteratively. 
+As a result, the total weight of the vertices exceeding an overhang of 1.5 decreased from 0.39\% to 0.14\%, while that of 1.0 decreased from 0.87\% to 0.38\%. 
+In the original mesh $B$, an extreme bridge is formed by two ``cliffs''.
+As the optimization algorithm deforms the vertices, the protruding cliffs are ``smoothed out'' to become straight (highlighted by the white arrows), thereby redistributing and reducing the extreme overhangs. 
+The scaled fabrication model and the construction-scale concrete print show that the optimized bridge is now buildable.
+
+\subsection{Curve number reduction}
+% why
+For creating a continuous toolpath, we prefer layers with fewer curves \cite{Zhong-2022-Continuous-Path}. 
+% region
+If curves are closed, each layer can be organized as a series of solid regions, which is compatible with the precise and reliable methods of offsetting and Boolean operations \cite{clipper2}. 
+% boolean method
+By the Boolean union or difference between the main toolpath and an auxiliary toolpath consisting of small rectangles, we can create ``bridges'' that simplify or merge these regions, thereby reducing the number of curves \cite{Zhi-2025-Continuous-Path}.
+% align
+For aesthetics and advantage in continuous toolpath planning, we prefer those bridges to be aligned, which can be achieved by modeling a box and slicing it to be the auxiliary toolpath.
+
+% however
+However, for a toolpath with an intricate topology, some layers may experience an increase in curve numbers after Booleaning.
+% filter
+In light of this, we implemented a filter that decides, per layer, to accept or reject the result of Booleaning according to the number of curves before and after. This \textit{adaptive Booleaning} method aligns bridges across layers, although some layers may be skipped.
+% In this study
+In this study, the semi-automated process (Figure \ref{fig:adaptive-booleaning}) effectively hid the bridging points from the bottom face and side faces of the floor. They are aligned across adjacent segments, creating a clean and consistent reading (Figure \ref{fig:sfm-photo2} and \ref{fig:sfm-photo3}).
+
+
+\subsection{``Nonstop'' globally continuous toolpath}
+% tp to ctp
+After the number of curves per layer is minimized, we can generate as-continuous-as-possible toolpaths to minimize seam defects \cite{Zhi-2025-Continuous-Path}.
+% no stop and start
+In this case study, we expand the method of continuous printing of a porous geometry to be compatible with extruding systems that can not stop and start cleanly. 
+% why hopping does not work
+If the extrusion can be paused between continuous patches, the nozzle can be lifted and hop to the next start point to avoid collision and minimize traveling \cite{Zhong-2022-Continuous-Path, Zhi-2025-Continuous-Path}. 
+If the extrusion is not paused, a significant amount of material will drip onto the print body, which is dangerous to remove by hand during the printing process and causes delamination of the following layers.
+Therefore, to minimize the amount of material that falls on the printed body, we introduce a planning method that places \textit{detouring travel lines} around the print body (Figure \ref{fig:nonstop}).
+
+We first project the toolpath curves on the ground plane, solve the convex hull polygon, and offset it with a clearance. By extruding it vertically, we get an extruded offset convex hull that wraps the toolpath with this clearance. If the nozzle tool center point (TCP) is \textit{on} this convex hull, the nozzle will not collide with the print body, and the dripping material will fall on the ground. Then the seam points of the toolpath curves are placed to be closest to this convex hull. As a result, the starts and ends of the continuous toolpath are also close to the boundary. Finally, a travel line between two continuous curves is formed by projecting the end points onto the convex hull and linking them using a long ramp. When the nozzle extrudes in the air, the extrudate will fall on the ground, with minimal contact with the printed body. 
+The result is a \textit{``nonstop'' globally continuous toolpath} compatible with more accessible setups of 3DCP that cannot perform stop-and
+Compared with using detouring travel lines on a toolpath printed layer by layer, this composite method saves 90.0\% of material waste in Figure \ref{fig:nonstop}'s example. Out of the total material usage, only 0.4\% was used by travel lines.
+
+\subsection{Curved slicing}
+
+Curved slicing uses non-planar 3D curves as a toolpath. It is known of expanding buildable design space and creating branching/porous objects \cite{Li-2022-Path-Orientation,Zhang-2022-Multi-Axis-Printing,Mitropoulou-2020-Non-Parallel-3DP}, and can produce efficient force-informed toolpaths \cite{Tam-2017-Path-Orientation, Dorrie-2022-Path-Orientation}. For material extrusion with large layer heights, it creates unique aesthetics \cite{Anton-2022-3DP-Column, Mitropoulou-2025-Non-Parallel-3DP}.
+
+This study uses primarily non-parallel planar toolpaths to align the layer normals to the post-tensioning direction. Curved slicing is applied in the center dome to create clean, uniform layer lines and create force-informed interlocking. 
+We use a series of interpolation surfaces as intersectors for slicing. 
+For the moderately curved geometries investigated in this study, the unified UVs of the interpolation surfaces allow for mutual conversion between the curved toolpath and an accompanying planar toolpath; therefore, we can use processing methods exclusive to planar toolpaths (Figure \ref{fig:curved-slicing}).
+
+\subsection{Infill generation for printing formwork}
+The endpieces of the post-tensioned spanning structure must be solid for dispersing stress and include conduits for the cables. To use the print body as formwork for casting, we need a filled bottom face.
+The method of creating infill using continuous curves has been extensively studied \cite{Bi-2022-Continuous-Path,Xia-2022-Continuous-Path,Zhao-2016-Continuous-Path}. 
+
+In this study, we utilize the \textit{region} property of closed toolpath curves to generate self-filling continuous curves in a three-step manner (Figure \ref{fig:formwork}). Firstly, the wall curve is iteratively offset inward until it fills the space. Then they are organized into regions with holes, which can be simplified \textit{parallely} by adding U-turn bridges. Lastly, a greedy search merges the simplified regions using additional bridges. The method is fast and guarantees one continuous curve for each region.
+% from inside to out side to minimize the numebr of seams
+
+\section{Scaled fabrication model}
+We have used an off-the-shelf fused deposition modeling (FDM) printer with a $\qty{1}{mm}$ nozzle replacement to print 1:10 scaled fabrication models (SFM) 
+\cite{Zhi-2024-Non-Parallel-3DP}
+to verify the geometric design, the segmentation scheme, and the toolpaths  (Figure \ref{fig:sfm-photo1}--\ref{fig:sfm-photo3}).
+% limitation (?)
+% The FDM printer uses a short nozzle 
+For an early design, the SFM revealed a flaw in the interlocking design of the center dome.
+The new SFM thus adopted a curved interface, where components are well-aligned, confirming the feasibility of the design and the toolpaths.
+Finally, the SFM served as a communication tool within the design, engineering, and construction team (Figure \ref{fig:discussion}).
+
+\section{Full-scale printing}
+The full-scale printing setup involves an ABB® IRB6640 robotic arm, a MAI®MULTIMIX-3D pump, and a 3D Potter Mixcell extruder. Two-component (2K) material was used (SIKACRETE®-752 F and SIKA® SIGUNIT® L-5601 AF). All toolpaths were printed successfully without visible deformations or alterations. (Figure \ref{fig:photo1}). After curing the floor modules were assembled (Figure \ref{fig:photo2}), closely resembling the digital model and SFM.
+
+\section{Closing remarks}
+
+This study demonstrates the development and validation of an automated 3D concrete printing toolpath optimization method, tailored for complex modular structural systems such as the floor structure presented. 
+Through the integration of buildability optimization, curve number reduction, and globally continuous toolpath planning, the proposed framework enhances the efficiency and precision of the 3DCP process. 
+The floor case study, at both scaled and full scales, validates the feasibility of the method for large-scale construction, offering a promising approach to 3DCP of structurally complex, cost-effective, and functionally optimized structures. The hierarchical nature of the toopath framework allows for broad applicability across various extrusion-based 3D printing setups, enabling what is possible in the field of digital fabrication and construction.
+
+% MEO - makes sense?
+
+% A bit too long but that's fine
+% I feel like it at least rounds the work out and provides future/broader impacts beyond just our floor
+% Masoud says why dont submit for additive manufacturing instead
+% I told him this is a WIP venue we should still submit for journal later
+% I'm glad we flushed this out in two days
+% Same, I think this paper can be an excellent section (with multiple subsections) in a journal submission where we talk in detail about the 3D print and construction (including logic behind form; capitals, eps, post-tensioning, columns, foundations etc)
+% Cool let me just submit
+% have been working since 5 am
+% will we have reviewer comments? Ability to revise? REsubmit final
+% nope
+% this is nonarchival
+% we are not really publishing any thing
+% it is just to convince the reviewers we did awesome stuff
+% reviewers of what?
+% just the technical committee of the conference i guess
+% hmmm ok... anyways let's stay in touch and next week draft the journal outline together... maybe a meeting on Thursday?
+% sounds good
+% Nice work Yefan! Have a good night
+
+
+% After curing, they are put on high-density EPS foams with caster wheels for post-tensioning (Figure \ref{fig:photo1} and \ref{fig:photo2}).
+
+
+
+% Several issues related to the design and construction processes are recorded: 
+% (1) The inaccurate print width creates an accumulated error in side-by-side connections, potentially causing the misalignment observed on the edges.
+% (2) Cracks and displacement occurred in two corners of the dome after post-tensioning, suggesting the fragile nature of sharp corners in a post-tensioned modular system.
+% (3) Some middle segments are slightly lifted after post-tensioning, recommending a smaller tolerance between the conduits and the cables.
+
+% The bottom of the floor is to be examined after it is lifted. A thorough review of the construction and reflections on the toolpath optimization methods are to be undertaken in the future.
+
+% 3D Potter and 
+% printing figures
+% assembled structure figure
+% explain the current status
+
+% \clearpage
+
+% design and segmentation
+\begin{figure*}
+    \centering    \includegraphics[width=1\linewidth,height=\textheight,keepaspectratio]{fig/design/design.pdf}
+    \caption{Design of the $\qty{4}{m}\times\qty{4}{m}$ post-tensioned 3DCP modular floor structure with 24 printed segments (excluding the columns).}
+    \Description{}
+    \label{fig:design-and-segmentation}
+\end{figure*}
+
+% buildability
+\begin{figure*}
+    \centering    \includegraphics[width=1\linewidth,height=\textheight,keepaspectratio]{fig/overhang-print/overhang-print-flatten-noedit.pdf}
+    \caption{Overhang optimization of component ``UM''. 
+    \(D_{B - B'}\) - Deformation;
+    \(H_{B}\), \(H_{B}'\) - overhang distribution before and after optimization;
+    \(\theta\) - target overhang angle;
+    \(\lambda\) - optimization strength.
+    Edges and faces that act as interfaces or are around the conduits are locked for protection (gray in \(D_{B - B'}\)).
+    % Showing the overhangs evaluated on the meshes and the sliced toolpaths before local optimization.
+    A bridge with extreme local overhangs is highlighted.  (The print is symmetric along the Z axis, so the optimization is performed only on the bottom half.)}
+    \Description{}
+    \label{fig:overhang-print}
+\end{figure*}
+
+% adaptive booleaning
+\begin{figure*}
+    \centering    \includegraphics[width=1\linewidth,height=\textheight,keepaspectratio]{fig/adaptive-booleaning/adaptive-booleaning.pdf}
+    \caption{Curve number reduction of component ``UM'' via adaptive Booleaning. $TP $, $TP'$ - Toolpath before and after optimization, showing the regions.
+    Showing the order of the Boolean geometries and the number of layers that accept the Boolean results each time (in parentheses). The number of toolpath curves $n_{TP}$ decreased from 408 to 136 on  $n=108$ layers.
+    The exploded views show that most adjacent layers have aligned bridge points.
+    }
+    \Description{}
+    \label{fig:adaptive-booleaning}
+\end{figure*}
+
+% nonstop
+\begin{figure*}
+    \centering    \includegraphics[width=1\linewidth,height=\textheight,keepaspectratio]{fig/nonstop/nonstop.pdf}
+    \caption{Generation of the globally continuous toolpath of component ``UM'' using detouring travel lines $T_i$. Showing the start and end points $S$, $E$. When the nozzle enters and leaves the print body, minor defects are created (see photo). They can be easily cleaned by hand after printing or by tools after curing. Minimal travel drips are created on the pallet.
+    }
+    \Description{}
+    \label{fig:nonstop}
+\end{figure*}
+
+% curved
+\begin{figure*}
+    \centering
+    \includegraphics[width=0.78947368\linewidth,height=\textheight,keepaspectratio]{fig/curved-slicing/curved-slicing.pdf}
+    \caption{
+    Curved toolpath $TP$ of component ``CR'' and its accompanying planar toolpath $TP'$.
+    $TP'$ is utilized to convert intersection curves to nozzle TCP curves for enhanced dimensional accuracy (detailed in \cite{Zhi-2025-Continuous-Path}).
+    }
+    \Description{}
+    \label{fig:curved-slicing}
+\end{figure*}
+
+% formwork
+\begin{figure*}
+    \centering
+    \includegraphics[width=1\linewidth,height=\textheight,keepaspectratio]{fig/formwork/formwork.pdf}
+    \caption{
+    Toolpath of component ``ULE'' with infilled layers, showing the regions of the first layer:
+    (a) wall toolpath as input;
+    (b) joined toolpath with offset infill;
+    (c) regions simplified (aligned to the Y-axis);
+    (d) regions merged (closest locations).
+    The component also includes extended sleeves for pipes that keep post-tensioning cables in place.
+    }
+    \Description{}
+    \label{fig:formwork}
+\end{figure*}
+
+% sfm 1
+\begin{figure*}
+    \centering    \includegraphics[width=1\linewidth,height=\textheight,keepaspectratio]{fig/sfm-photo1.jpg}
+    \caption{$\qty{40}{cm}\times\qty{40}{cm}$ 1:10 SFM of the final floor: components and upside-down assembly process. Threaded rods are used to mimic post-tensioning cables.}
+    \Description{}
+    \label{fig:sfm-photo1}
+\end{figure*}
+
+
+% sfm 2
+\begin{figure*}
+    \centering    \includegraphics[width=1\linewidth,height=\textheight,keepaspectratio]{fig/sfm-photo2.jpg}
+    \caption{$\qty{40}{cm}\times\qty{40}{cm}$ 1:10  SFM of the final floor: complete model.}
+    \Description{}
+    \label{fig:sfm-photo2}
+\end{figure*}
+
+
+% sfm 3
+\begin{figure*}
+    \centering    \includegraphics[width=1\linewidth,height=\textheight,keepaspectratio]{fig/sfm-photo3.jpg}
+    \caption{$\qty{40}{cm}\times\qty{40}{cm}$ 1:10 SFM of the final floor: detail showing the layer lines. Most bridge points are hidden from this view.}
+    \Description{}
+    \label{fig:sfm-photo3}
+\end{figure*}
+
+
+% photo: discussion
+\begin{figure*}
+    \centering    \includegraphics[width=0.473684\linewidth,height=\textheight,keepaspectratio]{fig/discussion.jpg}
+    \caption{Discussion of the installation and post-tensioning sequence using the SFM as a reference.}
+    \Description{}
+    \label{fig:discussion}
+\end{figure*}
+
+% photos
+\begin{figure*}
+    \centering    \includegraphics[width=.6\linewidth,height=\textheight,keepaspectratio]{fig/photo-vertical.jpg}
+    % \caption{SIKADUR®-30 concrete paste is applied on the segments before post-tensioning the $\qty{4}{\meter} \times \qty{4}{\meter}$ floor.}
+    \caption{Printed segments of the $\qty{4}{\meter} \times \qty{4}{\meter}$ floor.}
+    \Description{}
+    \label{fig:photo1}
+\end{figure*}
+
+\begin{figure*}
+    \centering    \includegraphics[width=1\linewidth,height=\textheight,keepaspectratio]{fig/photo-complete.jpg}
+    \caption{Complete $\qty{4}{\meter} \times \qty{4}{\meter}$ floor after post-tensioning.}
+    \Description{}
+    \label{fig:photo2}
+\end{figure*}
+
+
+
+%%
+%% The acknowledgments section is defined using the "acks" environment
+%% (and NOT an unnumbered section). This ensures the proper
+%% identification of the section in the article metadata, and the
+%% consistent spelling of the heading.
+\begin{acks}
+The authors acknowledge the support provided by the Advanced Research Projects Agency-Energy (ARPA-E) Grant of the U.S. Department of Energy (DE-AR0001631) to Dr Masoud Akbarzadeh. Also, this research was partially funded by the National Science Foundation CAREER Award (NSF CAREER-1944691 CMMI) and the National Science Foundation Future Eco Manufacturing Research Grant (NSF, FMRG-CMMI 2037097) awarded to Dr Masoud Akbarzadeh.
+
+The authors are also grateful for the support and contribution to the project from the following parties: Frederick Steiner and the Dean's Office of the Stuart Weitzman School of Design at the University of Pennsylvania, Karl Wellman, Christorpher Cataldo, SIKA USA, Amsysco, Noah Callantine, Yu Wang, Teng Teng, Paul Kassabian, Blaise Waligun, Mahsa Sadat Masalegoo, and Robert Stuart-Smith.
+\end{acks}
+
+%%
+%% The next two lines define the bibliography style to be used, and
+%% the bibliography file.
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{
+bib_latex/yefan_latex
+}
+% bib_latex/Additive-Manufacturing_latex,
+% bib_latex/Computer-Graphics_latex,
+% bib_latex/Computational-Design_latex,
+% bib_latex/Computational-Origami_latex,
+% bib_latex/Structural-Design_latex,
+% bib_latex/Structural-Theory_latex,
+% bib_latex/Discrete-Mathematics_latex,
+% bib_latex/Theoretical-Computer-Science_latex,
+% bib_latex/temp,
+% bib_latex/fabricate,
+% bib_latex/diamantiexperimental,
+% bib_latex/diamantidesign,
+% bib_latex/diamantifea,
+% bib_latex/diamantithermal,
+% bib_latex/de,
+% bib_latex/diamantisustainable
+% }
+
+%%
+%% If your work has an appendix, this is the place to put it.
+% \appendix
+
+% \section{Research Methods}
+
+% \subsection{Part One}
+
+% Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi
+% malesuada, quam in pulvinar varius, metus nunc fermentum urna, id
+% sollicitudin purus odio sit amet enim. Aliquam ullamcorper eu ipsum
+% vel mollis. Curabitur quis dictum nisl. Phasellus vel semper risus, et
+% lacinia dolor. Integer ultricies commodo sem nec semper.
+
+% \subsection{Part Two}
+
+% Etiam commodo feugiat nisl pulvinar pellentesque. Etiam auctor sodales
+% ligula, non varius nibh pulvinar semper. Suspendisse nec lectus non
+% ipsum convallis congue hendrerit vitae sapien. Donec at laoreet
+% eros. Vivamus non purus placerat, scelerisque diam eu, cursus
+% ante. Etiam aliquam tortor auctor efficitur mattis.
+
+% \section{Online Resources}
+
+% Nam id fermentum dui. Suspendisse sagittis tortor a nulla mollis, in
+% pulvinar ex pretium. Sed interdum orci quis metus euismod, et sagittis
+% enim maximus. Vestibulum gravida massa ut felis suscipit
+% congue. Quisque mattis elit a risus ultrices commodo venenatis eget
+% dui. Etiam sagittis eleifend elementum.
+
+% Nam interdum magna at lectus dignissim, ac dignissim lorem
+% rhoncus. Maecenas eu arcu ac neque placerat aliquam. Nunc pulvinar
+% massa et mattis lacinia.
+
+\end{document}
+\endinput
+%%
+%% End of file `sample-sigconf-authordraft.tex'.
