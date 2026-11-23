@@ -189,6 +189,7 @@ async function editEntry(key) {
     </div>
     <label>New key: <b id="m-key">${esc(key)}</b> &nbsp; <small>(changing the key or category renames / moves the PDF and images)</small></label>
     <label>BibTeX</label><textarea id="m-bib">${esc(v.bibtex)}</textarea>
+    <label>PDF</label><div class="pdfrow"><span>${esc(v.pdf || "none")}</span>${v.pdf ? '<button id="m-delpdf" title="Move this PDF to Library/.trash and unlink it (the entry stays)">Delete PDF</button>' : ""}</div>
     <label>Images (drag to reorder)</label><div class="thumbs" id="m-thumbs">${thumbs || "<small>none</small>"}</div>
     <div class="err" id="m-err"></div>
     <div class="btns">
@@ -216,6 +217,13 @@ async function editEntry(key) {
   $("#m-cat", bg).addEventListener("change", loadThemes);
   bib.addEventListener("input", () => ($("#m-key", bg).textContent = keyOf(bib.value)));
   $("#m-cancel", bg).onclick = () => bg.remove();
+  $("#m-delpdf", bg)?.addEventListener("click", async () => {
+    if (!confirm(`Delete the PDF of ${key}?\n${v.pdf}\n\nIt moves to Library/.trash (recoverable). The entry, its BibTeX and images stay.`)) return;
+    try {
+      await post("entry/remove-file", { key, file: v.pdf });
+      bg.remove(); toast("PDF deleted from " + key); refresh();
+    } catch (e) { err.textContent = e.message; }
+  });
   $("#m-refresh", bg).onclick = async () => {
     try {
       const r = await post("entry/refresh", { key, bibtex: bib.value });

@@ -157,6 +157,8 @@ async function toggleEdit() {
     <div class="bg-err" id="bg-err"></div>
     <div class="bg-btns"><button id="bg-doi" title="Add fields missing from this entry, looked up by DOI">Fill missing via DOI</button>
       <span style="flex:1"></span><button class="bg-primary" id="bg-save">Save</button></div>
+    <div class="bg-danger"><span>PDF: ${esc(v.pdf || "none")}</span>
+      <button id="bg-delpdf" title="Move this PDF to Library/.trash and unlink it (the entry stays)">Delete PDF</button></div>
     <div class="bg-hint">Changing author, year, theme or category renames / moves the PDF and its images.</div>`;
   document.body.appendChild(editPanel);
   editBtn.classList.add("on");
@@ -190,6 +192,14 @@ async function toggleEdit() {
       const n = Object.keys(r.added).length;
       if (!n) return toast("Nothing missing");
       bib.value = r.bibtex; toast(`Added ${Object.keys(r.added).join(", ")} — review and Save`);
+    } catch (e) { err.textContent = e.message; }
+  };
+  $p("#bg-delpdf").onclick = async () => {
+    if (!v.pdf) return;
+    if (!confirm(`Delete the PDF of ${key}?\n${v.pdf}\n\nIt moves to Library/.trash (recoverable). The entry, its BibTeX and images stay.`)) return;
+    try {
+      await jpost("/api/entry/remove-file", { key, file: v.pdf });
+      location.replace("/c/" + encodeURIComponent(v.category) + "#" + encodeURIComponent(v.theme));
     } catch (e) { err.textContent = e.message; }
   };
   $p("#bg-save").onclick = async () => {

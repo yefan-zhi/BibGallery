@@ -30,3 +30,8 @@
 #bg-panel .bg-btns .bg-primary { background: #b5121b; border-color: #b5121b; color: #fff; }
 #bg-panel .bg-err { color: #b5121b; white-space: pre-wrap; margin-top: 6px; }
 #bg-panel .bg-hint { margin-top: 10px; font-size: 12px; color: #8a857c; }
+#bg-panel .bg-danger { display: flex; align-items: center; gap: 8px; margin-top: 18px; padding-top: 12px; border-top: 1px solid #e6e1d8; font-size: 12px; color: #8a857c; }
+#bg-panel .bg-danger span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#bg-panel .bg-danger button { flex: none; font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  color: #b5121b; background: #fff; border: 1px solid #e5a39b; }
+#bg-panel .bg-danger button:hover { color: #fff; background: #b5121b; border-color: #b5121b; }
