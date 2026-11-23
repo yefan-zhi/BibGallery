@@ -210,8 +210,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(200, render.search_page(st, qs.get("q", "")), "text/html")
             if path.startswith("/view/"):
                 rel = path[len("/view/"):]
-                target = ("/static/pdfjs/web/viewer.html?file=" + urllib.parse.quote("/files/" + rel)
-                          + "#bg=" + urllib.parse.quote(rel))
+                # no fragment here: the browser keeps the caller's #page=N across the redirect
+                target = "/static/pdfjs/web/viewer.html?file=" + urllib.parse.quote("/files/" + rel)
                 return self.send(302, b"", "text/plain", {"Location": target})
             if path.startswith("/files/"):
                 return self.send_file(self._lib_file(path[len("/files/"):]))

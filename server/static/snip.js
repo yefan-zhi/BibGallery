@@ -30,7 +30,7 @@ function paintStar() {
     entryKey = r.key;
     showKey(entryKey);
     starred = !!(await (await fetch("/api/entry?key=" + encodeURIComponent(entryKey))).json()).star;
-    paintStar(); starBtn.style.display = "";
+    paintStar(); starBtn.style.display = ""; editBtn.style.display = "";
   } catch (e) { console.warn(e); }
 })();
 // floating citation key; click to copy
@@ -116,5 +116,97 @@ btn.addEventListener("click", startSnip);
 window.addEventListener("keydown", (e) => {
   if (e.altKey && e.code === "KeyS") { e.preventDefault(); startSnip(); }
   if (e.altKey && e.code === "KeyD") { e.preventDefault(); toggleStar(); }
+  if (e.altKey && e.code === "KeyE") { e.preventDefault(); toggleEdit(); }
+  if (e.key === "Escape" && editPanel) { closeEdit(); }
   if (e.key === "Escape" && overlay) stopSnip();
 }, true);
+
+// ---- metadata editor (side panel)
+const editBtn = document.createElement("button");
+editBtn.id = "bg-edit"; editBtn.textContent = "✎ Edit"; editBtn.title = "Edit metadata (Alt+E)"; editBtn.style.display = "none";
+document.body.appendChild(editBtn);
+editBtn.addEventListener("click", () => toggleEdit());
+let editPanel = null;
+const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const jget = async (u) => { const r = await fetch(u); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
+const jpost = async (u, b) => {
+  const r = await fetch(u, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error); return j;
+};
+function splitKey(k) { const m = k.match(/^(.*?)-(\d{4})-(.*?)(-\d+)?$/); return m ? { author: m[1], year: m[2], theme: m[3] } : { author: "", year: "", theme: "" }; }
+const setKeyIn = (bib, k) => bib.replace(/(@\w+\s*\{\s*)([^,\s]+)(\s*,)/, `$1${k}$3`);
+function closeEdit() { editPanel?.remove(); editPanel = null; editBtn.classList.remove("on"); }
+async function toggleEdit() {
+  if (editPanel) return closeEdit();
+  if (!entryKey) return;
+  const key = entryKey;
+  const [v, cats] = await Promise.all([jget("/api/entry?key=" + encodeURIComponent(key)), jget("/api/categories")]);
+  const p = splitKey(key);
+  editPanel = document.createElement("div");
+  editPanel.id = "bg-panel";
+  editPanel.innerHTML = `
+    <div class="bg-head"><b>Edit metadata</b><button class="bg-x" title="Close (Esc)">×</button></div>
+    <label>Category</label><select id="bg-cat">${cats.map((c) => `<option${c.name === v.category ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
+    <div class="bg-row">
+      <div><label>Author (key)</label><input id="bg-a" value="${esc(p.author)}"></div>
+      <div><label>Year</label><input id="bg-y" value="${esc(p.year)}"></div>
+    </div>
+    <label>Theme</label><input id="bg-t" list="bg-themes" value="${esc(p.theme)}"><datalist id="bg-themes"></datalist>
+    <label>Key</label><div id="bg-newkey">${esc(key)}</div>
+    <label>BibTeX</label><textarea id="bg-bib" spellcheck="false">${esc(v.bibtex)}</textarea>
+    <div class="bg-err" id="bg-err"></div>
+    <div class="bg-btns"><button id="bg-doi" title="Add fields missing from this entry, looked up by DOI">Fill missing via DOI</button>
+      <span style="flex:1"></span><button class="bg-primary" id="bg-save">Save</button></div>
+    <div class="bg-hint">Changing author, year, theme or category renames / moves the PDF and its images.</div>`;
+  document.body.appendChild(editPanel);
+  editBtn.classList.add("on");
+  const $p = (s) => editPanel.querySelector(s);
+  const bib = $p("#bg-bib"), err = $p("#bg-err");
+  $p(".bg-x").onclick = closeEdit;
+  const loadThemes = async () => {
+    const ts = await jget("/api/themes?category=" + encodeURIComponent($p("#bg-cat").value));
+    $p("#bg-themes").innerHTML = ts.map((t) => `<option value="${esc(t.theme)}">`).join("");
+  };
+  loadThemes();
+  $p("#bg-cat").onchange = loadThemes;
+  let tmr;
+  const rekey = () => {
+    clearTimeout(tmr);
+    tmr = setTimeout(async () => {
+      const a = $p("#bg-a").value, y = $p("#bg-y").value, t = $p("#bg-t").value;
+      const same = a === p.author && y === p.year && t === p.theme;
+      const k = same ? key : (await jget(`/api/suggest-key?author=${encodeURIComponent(a)}&year=${encodeURIComponent(y)}&theme=${encodeURIComponent(t)}&exclude=${encodeURIComponent(key)}`)).key;
+      $p("#bg-newkey").textContent = k; bib.value = setKeyIn(bib.value, k);
+    }, 250);
+  };
+  ["#bg-a", "#bg-y", "#bg-t"].forEach((s) => $p(s).addEventListener("input", rekey));
+  bib.addEventListener("input", () => { const m = bib.value.match(/@\w+\s*\{\s*([^,\s]+)\s*,/); $p("#bg-newkey").textContent = m ? m[1] : "?"; });
+  // keep pdf.js shortcuts from firing while typing
+  editPanel.addEventListener("keydown", (e) => { if (e.key !== "Escape") e.stopPropagation(); });
+  $p("#bg-doi").onclick = async () => {
+    err.textContent = "";
+    try {
+      const r = await jpost("/api/entry/refresh", { key, bibtex: bib.value });
+      const n = Object.keys(r.added).length;
+      if (!n) return toast("Nothing missing");
+      bib.value = r.bibtex; toast(`Added ${Object.keys(r.added).join(", ")} — review and Save`);
+    } catch (e) { err.textContent = e.message; }
+  };
+  $p("#bg-save").onclick = async () => {
+    err.textContent = "";
+    try {
+      const r = await jpost("/api/entry/update", { key, bibtex: bib.value, category: $p("#bg-cat").value });
+      const newRel = r.pdf ? r.category + "/" + r.pdf : null;
+      if (newRel && newRel !== REL) {
+        const page = app.page || 1;
+        location.replace("/view/" + newRel.split("/").map(encodeURIComponent).join("/") + "#page=" + page);
+        return;
+      }
+      entryKey = r.key;
+      document.getElementById("bg-key").textContent = r.key;
+      paintStar();
+      closeEdit();
+      toast("Saved <b>" + esc(r.key) + "</b>");
+    } catch (e) { err.textContent = e.message; }
+  };
+}
