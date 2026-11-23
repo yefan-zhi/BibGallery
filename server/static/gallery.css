@@ -88,6 +88,8 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
   font-size: 18px; line-height: 1.24; color: #1a1815; text-decoration: none; }
 .title-box h4 a:hover { color: var(--accent); }
 
+.title-box:not(.incomplete) { background: #e3eef8; border-color: #bcd3e8; }
+.title-box:not(.incomplete) .divider { background: #b4cce3; }
 .title-box.incomplete { background: var(--incomplete); border-color: var(--incomplete-line); }
 .title-box.incomplete h4 .s { color: #8f1a14; }
 .title-box.incomplete .divider { background: var(--incomplete-line); }
