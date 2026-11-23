@@ -81,6 +81,24 @@ class App:
 APP: App = None
 
 
+def _read_cloud(path: Path, pos: int, n: int) -> bytes:
+    """Read a byte range, waiting while Box/File Provider downloads an online-only file
+    (macOS raises EDEADLK / EAGAIN until the file is materialized)."""
+    import errno
+    delay = 0.2
+    for _ in range(40):  # up to ~60 s
+        try:
+            with open(path, "rb") as f:
+                f.seek(pos)
+                return f.read(n)
+        except OSError as e:
+            if e.errno not in (errno.EDEADLK, errno.EAGAIN, errno.EBUSY, errno.ETIMEDOUT):
+                raise
+            time.sleep(delay)
+            delay = min(delay * 1.5, 2.0)
+    raise OSError(f"timed out waiting for Box to download {path.name}")
+
+
 def _json_body(handler):
     n = int(handler.headers.get("Content-Length") or 0)
     raw = handler.rfile.read(n) if n else b""
@@ -150,15 +168,14 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         if self.command == "HEAD":
             return
-        with open(path, "rb") as f:
-            f.seek(start)
-            left = length
-            while left > 0:
-                chunk = f.read(min(1 << 20, left))
-                if not chunk:
-                    break
-                self.wfile.write(chunk)
-                left -= len(chunk)
+        pos, left = start, length
+        while left > 0:
+            chunk = _read_cloud(path, pos, min(1 << 20, left))
+            if not chunk:
+                break
+            self.wfile.write(chunk)
+            pos += len(chunk)
+            left -= len(chunk)
 
     def _lib_file(self, rel: str) -> Path:
         root = APP.store.root.resolve()
