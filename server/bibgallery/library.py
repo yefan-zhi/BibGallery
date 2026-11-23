@@ -114,6 +114,8 @@ class Store:
         self.version = 0
         self.log = []  # recent messages for the UI
         self.dirty = set()  # categories written by us, consumed by the watcher
+        self.theme_stars = {}  # {category: [theme, ...]} from Library/.starred-themes.json
+        self.theme_stars_mtime = None
         self.load_all()
 
     # ------------------------------------------------------------------ misc
@@ -199,8 +201,53 @@ class Store:
         h.update(repr(items).encode())
         return h.hexdigest()
 
+    # ----------------------------------------------------------- theme stars
+    @property
+    def theme_stars_path(self) -> Path:
+        return self.root / ".starred-themes.json"
+
+    def _load_theme_stars(self) -> bool:
+        """Reload if the file changed (also when Box syncs it). Returns True if reloaded."""
+        try:
+            m = self.theme_stars_path.stat().st_mtime_ns
+        except FileNotFoundError:
+            m = None
+        if m == self.theme_stars_mtime:
+            return False
+        self.theme_stars_mtime = m
+        try:
+            with open(self.theme_stars_path, "r", encoding="utf-8") as f:
+                self.theme_stars = json.load(f) if m is not None else {}
+        except (OSError, ValueError):
+            self.theme_stars = {}
+        return True
+
+    def starred_themes(self, category: str) -> set:
+        return set(self.theme_stars.get(category, []))
+
+    def set_theme_star(self, category: str, theme: str, on: bool) -> list:
+        self.require_writable()
+        with self.lock:
+            self._cat(category)
+            themes = self.starred_themes(category)
+            themes = themes | {theme} if on else themes - {theme}
+            if themes:
+                self.theme_stars[category] = sorted(themes)
+            else:
+                self.theme_stars.pop(category, None)
+            tmp = self.theme_stars_path.with_suffix(".tmp")
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(self.theme_stars, f, indent=1, ensure_ascii=False, sort_keys=True)
+            tmp.replace(self.theme_stars_path)
+            self.theme_stars_mtime = self.theme_stars_path.stat().st_mtime_ns
+            self.dirty.add(category)
+            self.version += 1
+            self.note(f"{'★' if on else '☆'} theme {category}/{theme}")
+            return sorted(themes)
+
     def load_all(self):
         with self.lock:
+            self._load_theme_stars()
             self.categories = {}
             for name, (d, bib) in self.discover().items():
                 cat = Category(name, d, bib)
@@ -304,6 +351,8 @@ class Store:
         with self.lock:
             found = self.discover()
             known = self.all_keys()
+            if self._load_theme_stars():  # edited on the other machine / by hand
+                changed += list(found)
             for name in list(self.categories):
                 if name not in found:
                     del self.categories[name]

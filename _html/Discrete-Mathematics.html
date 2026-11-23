@@ -65,6 +65,9 @@ h2 { padding-left: 10pt; color: #D0121B; }
 body.only-incomplete .entry:not(.is-incomplete) { display: none; }
 body.only-incomplete .theme-box:not(:has(.entry.is-incomplete)) { display: none; }
 body.only-incomplete #themes p:not(.has-incomplete) { display: none; }
+.theme-star { border: 0; background: none; cursor: pointer; font-size: 0.9em; color: #c58b00; padding: 0 6px 0 0; vertical-align: 1px; opacity: .35; }
+h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
+.theme-starred > h2 { color: #c58b00; }
 </style>
 <script>
 // "Only incomplete" switch (static and live pages); remembered per browser.

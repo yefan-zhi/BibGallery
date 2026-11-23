@@ -46,6 +46,18 @@ connect();
 $("#catsel")?.addEventListener("change", (e) => (location.href = "/c/" + encodeURIComponent(e.target.value)));
 $("#newentry")?.addEventListener("click", () => window.open("/new" + (CATEGORY ? "?category=" + encodeURIComponent(CATEGORY) : ""), "_blank"));
 
+// ---------------------------------------------------------------- theme stars
+document.addEventListener("click", async (ev) => {
+  const b = ev.target.closest(".theme-star");
+  if (!b) return;
+  ev.preventDefault();
+  const on = b.dataset.on === "1", theme = b.dataset.theme;
+  try {
+    await post("theme/star", { category: CATEGORY, theme, star: on });
+    toast((on ? "★ Starred theme " : "☆ Unstarred theme ") + theme); refresh();
+  } catch (e) { alert(e.message); }
+});
+
 // ---------------------------------------------------------------- card actions
 document.addEventListener("click", async (ev) => {
   const btn = ev.target.closest(".tools button");

@@ -74,13 +74,20 @@ def category_body(store, name, dynamic=True, static_prefix=""):
         content.append("</div>")
         has = " has-incomplete" if any(v["incomplete"] for v in starred) else ""
         sidebar.append(f'<p class="starred-link{has}"><a href="#__starred" target="_self"><b>★ Starred</b></a></p>')
-    for theme in sorted(groups):
-        content.append(f'<span id="{escape(theme)}"></span><div class="theme-box"><h2>{escape(theme)}</h2>')
+    star_themes = store.starred_themes(name)
+    for theme in sorted(groups, key=lambda t: (t not in star_themes, t)):  # starred themes first
+        st_on = theme in star_themes
+        tbtn = (f'<button class="theme-star" data-theme="{escape(theme)}" data-on="{0 if st_on else 1}" '
+                f'title="{"Unstar" if st_on else "Star"} theme">{"★" if st_on else "☆"}</button>') if dynamic else (
+                "★ " if st_on else "")
+        content.append(f'<span id="{escape(theme)}"></span><div class="theme-box{" theme-starred" if st_on else ""}">'
+                       f'<h2>{tbtn}{escape(theme)}</h2>')
         ordered = sorted(groups[theme], key=lambda v: not v["star"])  # starred first, otherwise bib order
         content += [card(v, dynamic, static_prefix) for v in ordered]
         content.append("</div>")
         has = ' class="has-incomplete"' if any(v["incomplete"] for v in groups[theme]) else ""
-        sidebar.append(f'<p{has}><a href="#{escape(theme)}" target="_self">{escape(theme.replace("-", " "))}</a></p>')
+        mark = "★ " if st_on else ""
+        sidebar.append(f'<p{has}><a href="#{escape(theme)}" target="_self">{mark}{escape(theme.replace("-", " "))}</a></p>')
     return "\n".join(sidebar), "\n".join(content)
 
 
