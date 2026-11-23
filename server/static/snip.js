@@ -12,10 +12,6 @@ function toast(msg, ms = 3000) {
 const btn = document.createElement("button");
 btn.id = "bg-snip"; btn.textContent = "✂ Snip"; btn.title = "Screenshot a region into the library (Alt+S)";
 document.body.appendChild(btn);
-const back = document.createElement("a");
-back.id = "bg-back"; back.textContent = "▦ Gallery"; back.href = "/c/" + encodeURIComponent(REL.split("/")[0]);
-back.target = "_blank";
-document.body.appendChild(back);
 
 // ---- star toggle
 const starBtn = document.createElement("button");
