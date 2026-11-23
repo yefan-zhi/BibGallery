@@ -37,7 +37,7 @@ Citation key: `Author-Year-Theme[-n]`. The `theme` and `zuozhe` fields are deriv
 | Only my work | Sidebar switch: shows entries where one of the authors is you. Your names are set under Tools → *My names* (default “Yefan Zhi”). Word order doesn’t matter, so “Zhi, Yefan” also matches. It can be combined with *Only incomplete*. |
 | Delete an image | Hover an image and click ×. The image moves to `Library/.trash/` and is removed from the bib. |
 | Reorder images | Drag an image to a new position within its entry. The images are renamed so the order is stored in the file names (`<pdf name>.jpg`, `…2.jpg`, `…3.jpg`), and the bib is updated to match. |
-| Attach files | Drag PDFs or images onto a card, or use ＋. |
+| Attach files | Drag PDFs or images onto a card, or use ＋. The file is copied into the category folder and renamed. Each key has exactly one PDF: attaching a PDF replaces the current one, which moves to `.trash`. Images named after the old PDF are renamed to match the new one. |
 | Delete | 🗑 on a card. The entry and its files go to `Library/.trash/<time>-<key>/`. |
 | New entry without a PDF in Chrome | Gallery sidebar or popup → *New entry*. Enter a DOI or arXiv ID, or paste BibTeX. You can add a PDF file. |
 | Selected bib for a paper | Tools → choose a `.tex` or `.typ` file. Writes `yefan_selected.bib` and `yefan_latex_selected.bib` and lists keys missing from the library. |

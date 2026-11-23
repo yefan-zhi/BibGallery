@@ -66,6 +66,7 @@ $("#health").onclick = async () => {
     const h = await api("health");
     const fmt = (arr, f) => arr.length ? arr.map(f).join("\n  ") : "—";
     show("#healthout", [
+      `Entries with more than one PDF (${h.multiple_pdfs.length}):\n  ${fmt(h.multiple_pdfs, (x) => `${x.category}: ${x.key}\n      ${x.files.join("\n      ")}`)}`,
       `Entries without PDF (${h.no_pdf.length}):\n  ${fmt(h.no_pdf, (x) => `${x.category}: ${x.key}`)}`,
       `Linked files missing on disk (${h.missing_files.length}):\n  ${fmt(h.missing_files, (x) => `${x.key}: ${x.file}`)}`,
       `Files not linked in the bib (${h.unlinked_files.length}):\n  ${fmt(h.unlinked_files, (x) => `${x.category}/${x.file}${x.key ? "  → " + x.key : "  (no matching key)"}`)}`,

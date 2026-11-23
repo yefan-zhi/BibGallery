@@ -133,7 +133,9 @@ async function attachFiles(key, files) {
   for (const f of files) {
     await api(`entry/attach?key=${encodeURIComponent(key)}&filename=${encodeURIComponent(f.name)}`, { method: "POST", body: f });
   }
-  toast(`Attached ${files.length} file(s) to ${key}`); refresh();
+  const pdf = files.some((f) => f.name.toLowerCase().endsWith(".pdf"));
+  toast(pdf ? `PDF set for ${key} (renamed; any previous PDF moved to .trash)` : `Attached ${files.length} file(s) to ${key}`, 3500);
+  refresh();
 }
 function pickFiles(key) {
   const inp = document.createElement("input"); inp.type = "file"; inp.multiple = true; inp.accept = ".pdf,image/*";

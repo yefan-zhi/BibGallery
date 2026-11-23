@@ -624,14 +624,16 @@ class Store:
             self.note(f"- {key} (moved to {TRASH_NAME})")
 
     def attach_file(self, key: str, filename: str, data: bytes) -> dict:
+        """PDF: becomes THE pdf of the entry (one per key) as '<key> <Title>.pdf'; a previous PDF goes
+        to .trash and images named after it are renamed to the new stem. Images: next '<stem>N.ext'."""
         self.require_writable()
         with self.lock:
             cat, entry = self.find(key)
             ext = os.path.splitext(filename)[1].lower()
             title = field_str(entry, "title")
             if ext == ".pdf":
-                name = self._pdf_name(key, title, cat.dir)
-            elif ext in IMG_EXT:
+                return self._replace_pdf(cat, entry, data)
+            if ext in IMG_EXT:
                 name = self._next_image_name(cat, entry, self._image_stem(entry, title), ext)
             else:
                 name = f"{key} {os.path.basename(filename)}"
@@ -640,6 +642,48 @@ class Store:
             self._write(cat)
             self.note(f"+ file {name}")
             return self.entry_view(cat, entry, full=True)
+
+    def _replace_pdf(self, cat: Category, entry: Entry, data: bytes) -> dict:
+        key, title = entry.key, field_str(entry, "title")
+        files = split_files(field_str(entry, "file"))
+        old_pdfs = [b.replace("\\:", ":") for _, b, _ in files if b.lower().endswith(".pdf")]
+        old_stem = os.path.splitext(old_pdfs[0])[0] if old_pdfs else None
+        # retire the old PDF(s)
+        trash = None
+        for old in old_pdfs:
+            src = cat.dir / old
+            if src.exists():
+                trash = trash or self._trash_dir(f"{key}-old-pdf")
+                shutil.move(str(src), trash / src.name)
+        name = self._pdf_name(key, title, cat.dir)
+        (cat.dir / name).write_bytes(data)
+        new_stem = os.path.splitext(name)[0]
+        out, placed = [], False
+        for a, b, c in files:
+            n = b.replace("\\:", ":")
+            if n.lower().endswith(".pdf"):
+                if not placed:
+                    out.append(("", name, "PDF"))
+                    placed = True
+                continue
+            if old_stem and new_stem != old_stem and n.startswith(old_stem) and n.lower().endswith(IMG_EXT):
+                n2 = new_stem + n[len(old_stem):]
+                if (cat.dir / n).exists() and not (cat.dir / n2).exists():
+                    os.replace(cat.dir / n, cat.dir / n2)
+                    out.append((a, n2, c))
+                    continue
+            out.append((a, b, c))
+        if not placed:
+            out.insert(0, ("", name, "PDF"))
+        set_field(entry, "file", join_files(out))
+        self._write(cat)
+        self.note(f"+ pdf {name}" + (f" (replaced {len(old_pdfs)} old)" if old_pdfs else ""))
+        return self.entry_view(cat, entry, full=True)
+
+    def _trash_dir(self, label: str) -> Path:
+        d = self.root / TRASH_NAME / f"{datetime.now():%Y%m%d-%H%M%S}-{label}"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
 
     def _image_stem(self, entry: Entry, title: str):
         for _, b, _ in split_files(field_str(entry, "file")):
@@ -764,7 +808,7 @@ class Store:
 
     # ---------------------------------------------------------------- health
     def health(self) -> dict:
-        report = {"no_pdf": [], "missing_files": [], "unlinked_files": [], "bad_keys": [],
+        report = {"multiple_pdfs": [], "no_pdf": [], "missing_files": [], "unlinked_files": [], "bad_keys": [],
                   "odd_chars": [], "duplicate_keys": []}
         seen = {}
         odd = re.compile("[✅ ​﻿ ]")
@@ -780,6 +824,9 @@ class Store:
                         report["bad_keys"].append({"key": e.key, "category": cat.name})
                     if not v["pdf"]:
                         report["no_pdf"].append({"key": e.key, "category": cat.name})
+                    pdfs = [f for f in v["files"] if f.lower().endswith(".pdf")]
+                    if len(pdfs) > 1:
+                        report["multiple_pdfs"].append({"key": e.key, "category": cat.name, "files": pdfs})
                     for p in v["files"]:
                         linked.add(unicodedata.normalize("NFC", p))
                         if not (cat.dir / p).exists():
