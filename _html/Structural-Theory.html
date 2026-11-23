@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Structural-Theory</title>
+<base target="_blank">
+<style>html, body { height: 100%; margin: 0; }
+body { font-family: "Inter", -apple-system, "Segoe UI", system-ui, sans-serif; background: #fff; color: #111; }
+.layout { display: flex; height: 100vh; }
+.sidebar { width: 220px; background: #dfdfdf; padding: 24px; margin: 24px; margin-right: 12px;
+  overflow-y: auto; border-radius: 6pt; flex-shrink: 0; }
+.sidebar p { margin-top: 4pt; margin-bottom: 4pt; }
+.sidebar a { color: black; text-decoration: none; }
+.sidebar hr { border: 0; border-top: 1px solid #bbb; margin: 12px 0; }
+.sidebar select, .sidebar input, .sidebar .wide { width: 100%; box-sizing: border-box; margin: 4px 0;
+  font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
+.sidebar .wide { cursor: pointer; }
+.nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+#live { color: #aaa; font-size: 12px; }
+#live.on { color: #2a9d3f; }
+.content { flex: 1; padding: 24px; padding-left: 12px; overflow-y: auto; }
+h2 { padding-left: 10pt; color: #D0121B; }
+.entry { display: contents; }
+.image { display: inline-block; margin: 7.5px; padding: 0; height: 200px; vertical-align: top; }
+.image img { max-height: 100%; }
+.title-box { background-color: #dfdfdf; margin: 7.5px; padding: 7.5px 15px; height: 181.25px; width: 181.25px;
+  display: inline-flex; align-items: center; justify-content: center; text-align: center; vertical-align: top;
+  border-radius: 6pt; position: relative; overflow: hidden; }
+.title-box h4 { font-weight: 400; }
+.title-box h4 .s { font-size: 0.85em !important; }
+.title-box a { text-decoration: none; }
+.divider { margin-top: 3.5pt; }
+.title-box .tools { position: absolute; top: 4px; right: 4px; display: none; gap: 2px; }
+.title-box:hover .tools { display: flex; }
+.tools button { border: 0; background: #fff; border-radius: 4px; cursor: pointer; font-size: 12px; padding: 2px 5px; }
+.drop .title-box { outline: 3px dashed #D0121B; }
+.cat-tile { display: inline-flex; flex-direction: column; justify-content: center; gap: 6px; background: #dfdfdf;
+  margin: 7.5px; padding: 15px; width: 181px; height: 90px; border-radius: 6pt; color: #111; text-decoration: none; vertical-align: top; }
+.cat-tile span { font-size: 13px; color: #555; }
+/* modal */
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 10; }
+.modal { background: #fff; border-radius: 8px; padding: 20px; width: min(760px, 92vw); max-height: 90vh; overflow: auto;
+  box-shadow: 0 10px 40px rgba(0,0,0,.25); font-size: 14px; }
+.modal h3 { margin-top: 0; }
+.modal label { display: block; margin: 8px 0 2px; font-size: 12px; color: #555; }
+.modal input, .modal select, .modal textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 6px; border: 1px solid #bbb; border-radius: 4px; }
+.modal textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; min-height: 300px; }
+.modal .row { display: flex; gap: 8px; }
+.modal .row > * { flex: 1; }
+.modal .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.modal button { font: inherit; padding: 6px 14px; border-radius: 4px; border: 1px solid #bbb; background: #f3f3f3; cursor: pointer; }
+.modal button.primary { background: #D0121B; border-color: #D0121B; color: #fff; }
+.modal .err { color: #D0121B; white-space: pre-wrap; }
+.modal .thumbs { display: flex; flex-wrap: wrap; gap: 6px; }
+.modal .thumbs div { position: relative; }
+.modal .thumbs img { height: 70px; border-radius: 3px; cursor: grab; }
+.modal .thumbs button { position: absolute; top: 0; right: 0; padding: 0 4px; font-size: 11px; }
+.toast { position: fixed; bottom: 16px; right: 16px; background: #222; color: #fff; padding: 8px 14px; border-radius: 6px; font-size: 13px; z-index: 20; }
+</style>
+
+</head>
+<body data-category="Structural-Theory">
+<div class="layout">
+<nav class="sidebar"><div class="nav"><a href="index.html" target="_self"><b>All categories</b></a></div><details><summary>Switch</summary><p><a href="Additive-Manufacturing.html" target="_self">Additive Manufacturing</a></p><p><a href="Architectural-History-and-Theory.html" target="_self">Architectural History and Theory</a></p><p><a href="Architectural-Technology.html" target="_self">Architectural Technology</a></p><p><a href="Computational-Design.html" target="_self">Computational Design</a></p><p><a href="Computational-Origami.html" target="_self">Computational Origami</a></p><p><a href="Computer-Graphics.html" target="_self">Computer Graphics</a></p><p><a href="Discrete-Mathematics.html" target="_self">Discrete Mathematics</a></p><p><a href="Misc.html" target="_self">Misc</a></p><p><a href="Robotics.html" target="_self">Robotics</a></p><p><a href="Self-Forming.html" target="_self">Self Forming</a></p><p><a href="Structural-Design.html" target="_self">Structural Design</a></p><p><a href="Structural-Theory.html" target="_self">Structural Theory</a></p><p><a href="Temp.html" target="_self">Temp</a></p><p><a href="Theoretical-Computer-Science.html" target="_self">Theoretical Computer Science</a></p></details><hr><div id="themes"><p><a href="#Equilibrium" target="_self">Equilibrium</a></p>
+<p><a href="#Matrix-Analysis" target="_self">Matrix Analysis</a></p>
+<p><a href="#Rigid-Theory" target="_self">Rigid Theory</a></p>
+<p><a href="#Shell-Structures" target="_self">Shell Structures</a></p>
+<p><a href="#Structural-Theory" target="_self">Structural Theory</a></p>
+<p><a href="#Topological-Optimization" target="_self">Topological Optimization</a></p></div></nav>
+<main class="content"><span id="Equilibrium"></span><div class="theme-box"><h2>Equilibrium</h2>
+<div class="entry" data-key="Baker-2025-Equilibrium" data-category="Structural-Theory"><div class="title-box"><h4><div class="s">Baker-2025-Equilibrium</div><div class="divider"></div><a href="../Library/Structural-Theory/Baker-2025-Equilibrium%20The%20Geometry%20of%20Equilibrium.pdf">The Geometry of Equilibrium: James Clerk Maxwell and 21st-Century Structural Mechanics</a></h4></div>
+</div>
+</div>
+<span id="Matrix-Analysis"></span><div class="theme-box"><h2>Matrix-Analysis</h2>
+<div class="entry" data-key="Kassimali-2010-Matrix-Analysis" data-category="Structural-Theory"><div class="title-box"><h4><div class="s">Kassimali-2010-Matrix-Analysis</div><div class="divider"></div><a href="../Library/Structural-Theory/Kassimali-2010-Matrix-Analysis%20Matrix%20Analysis%20of%20Structures.pdf">Matrix Analysis of Structures</a></h4></div>
+</div>
+</div>
+<span id="Rigid-Theory"></span><div class="theme-box"><h2>Rigid-Theory</h2>
+<div class="entry" data-key="Graver-2001-Rigid-Theory" data-category="Structural-Theory"><div class="title-box"><h4><div class="s">Graver-2001-Rigid-Theory</div><div class="divider"></div><a href="../Library/Structural-Theory/Graver-2001-Rigid-Theory%20Counting%20on%20Frameworks%20Mathematics%20to%20Aid%20the%20Design%20of%20Rigid%20Structures.pdf">Counting on Frameworks: Mathematics to Aid the Design of Rigid Structures</a></h4></div>
+</div>
+</div>
+<span id="Shell-Structures"></span><div class="theme-box"><h2>Shell-Structures</h2>
+<div class="entry" data-key="Adriaenssens-2014-Shell-Structures" data-category="Structural-Theory"><div class="title-box"><h4><div class="s">Adriaenssens-2014-Shell-Structures</div><div class="divider"></div><a href="../Library/Structural-Theory/Adriaenssens-2014-Shell-Structures%20Shell%20Structures%20for%20Architecture%20Form%20Finding%20and%20Optimization.pdf">Shell Structures for Architecture: Form Finding and Optimization</a></h4></div>
+</div>
+<div class="entry" data-key="Block-2014-Shell-Structures" data-category="Structural-Theory"><div class="title-box"><h4><div class="s">Block-2014-Shell-Structures</div><div class="divider"></div>Thrust network analysis: Design of a cut-stone masonry vault</h4></div>
+</div>
+<div class="entry" data-key="Linkwitz-2014-Shell-Structures" data-category="Structural-Theory"><div class="title-box"><h4><div class="s">Linkwitz-2014-Shell-Structures</div><div class="divider"></div>Force density method: Design of a timber shell</h4></div>
+</div>
+</div>
+<span id="Structural-Theory"></span><div class="theme-box"><h2>Structural-Theory</h2>
+<div class="entry" data-key="Marti-2013-Structural-Theory" data-category="Structural-Theory"><div class="title-box"><h4><div class="s">Marti-2013-Structural-Theory</div><div class="divider"></div><a href="../Library/Structural-Theory/Marti-2013-Structural-Theory%20Theory%20of%20Structures%20Fundamentals%2C%20Framed%20Structures%2C%20Plates%20and%20Shells.pdf">Theory of structures</a></h4></div>
+</div>
+</div>
+<span id="Topological-Optimization"></span><div class="theme-box"><h2>Topological-Optimization</h2>
+<div class="entry" data-key="Huang-2010-Topological-Optimization" data-category="Structural-Theory"><div class="title-box"><h4><div class="s">Huang-2010-Topological-Optimization</div><div class="divider"></div>Evolutionary Topology Optimization of Continuum Structures</h4></div>
+</div>
+<div class="entry" data-key="Rozvany-2001-Topological-Optimization" data-category="Structural-Theory"><div class="title-box"><h4><div class="s">Rozvany-2001-Topological-Optimization</div><div class="divider"></div><a href="../Library/Structural-Theory/Rozvany-2001-Topological-Optimization.pdf">Aims, scope, methods, history and unified terminology of computer-aided topology optimization in structural mechanics</a></h4></div>
+</div>
+</div></main>
+</div>
+</body>
+</html>

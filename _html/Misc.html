@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Misc</title>
+<base target="_blank">
+<style>html, body { height: 100%; margin: 0; }
+body { font-family: "Inter", -apple-system, "Segoe UI", system-ui, sans-serif; background: #fff; color: #111; }
+.layout { display: flex; height: 100vh; }
+.sidebar { width: 220px; background: #dfdfdf; padding: 24px; margin: 24px; margin-right: 12px;
+  overflow-y: auto; border-radius: 6pt; flex-shrink: 0; }
+.sidebar p { margin-top: 4pt; margin-bottom: 4pt; }
+.sidebar a { color: black; text-decoration: none; }
+.sidebar hr { border: 0; border-top: 1px solid #bbb; margin: 12px 0; }
+.sidebar select, .sidebar input, .sidebar .wide { width: 100%; box-sizing: border-box; margin: 4px 0;
+  font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
+.sidebar .wide { cursor: pointer; }
+.nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+#live { color: #aaa; font-size: 12px; }
+#live.on { color: #2a9d3f; }
+.content { flex: 1; padding: 24px; padding-left: 12px; overflow-y: auto; }
+h2 { padding-left: 10pt; color: #D0121B; }
+.entry { display: contents; }
+.image { display: inline-block; margin: 7.5px; padding: 0; height: 200px; vertical-align: top; }
+.image img { max-height: 100%; }
+.title-box { background-color: #dfdfdf; margin: 7.5px; padding: 7.5px 15px; height: 181.25px; width: 181.25px;
+  display: inline-flex; align-items: center; justify-content: center; text-align: center; vertical-align: top;
+  border-radius: 6pt; position: relative; overflow: hidden; }
+.title-box h4 { font-weight: 400; }
+.title-box h4 .s { font-size: 0.85em !important; }
+.title-box a { text-decoration: none; }
+.divider { margin-top: 3.5pt; }
+.title-box .tools { position: absolute; top: 4px; right: 4px; display: none; gap: 2px; }
+.title-box:hover .tools { display: flex; }
+.tools button { border: 0; background: #fff; border-radius: 4px; cursor: pointer; font-size: 12px; padding: 2px 5px; }
+.drop .title-box { outline: 3px dashed #D0121B; }
+.cat-tile { display: inline-flex; flex-direction: column; justify-content: center; gap: 6px; background: #dfdfdf;
+  margin: 7.5px; padding: 15px; width: 181px; height: 90px; border-radius: 6pt; color: #111; text-decoration: none; vertical-align: top; }
+.cat-tile span { font-size: 13px; color: #555; }
+/* modal */
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 10; }
+.modal { background: #fff; border-radius: 8px; padding: 20px; width: min(760px, 92vw); max-height: 90vh; overflow: auto;
+  box-shadow: 0 10px 40px rgba(0,0,0,.25); font-size: 14px; }
+.modal h3 { margin-top: 0; }
+.modal label { display: block; margin: 8px 0 2px; font-size: 12px; color: #555; }
+.modal input, .modal select, .modal textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 6px; border: 1px solid #bbb; border-radius: 4px; }
+.modal textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; min-height: 300px; }
+.modal .row { display: flex; gap: 8px; }
+.modal .row > * { flex: 1; }
+.modal .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.modal button { font: inherit; padding: 6px 14px; border-radius: 4px; border: 1px solid #bbb; background: #f3f3f3; cursor: pointer; }
+.modal button.primary { background: #D0121B; border-color: #D0121B; color: #fff; }
+.modal .err { color: #D0121B; white-space: pre-wrap; }
+.modal .thumbs { display: flex; flex-wrap: wrap; gap: 6px; }
+.modal .thumbs div { position: relative; }
+.modal .thumbs img { height: 70px; border-radius: 3px; cursor: grab; }
+.modal .thumbs button { position: absolute; top: 0; right: 0; padding: 0 4px; font-size: 11px; }
+.toast { position: fixed; bottom: 16px; right: 16px; background: #222; color: #fff; padding: 8px 14px; border-radius: 6px; font-size: 13px; z-index: 20; }
+</style>
+
+</head>
+<body data-category="Misc">
+<div class="layout">
+<nav class="sidebar"><div class="nav"><a href="index.html" target="_self"><b>All categories</b></a></div><details><summary>Switch</summary><p><a href="Additive-Manufacturing.html" target="_self">Additive Manufacturing</a></p><p><a href="Architectural-History-and-Theory.html" target="_self">Architectural History and Theory</a></p><p><a href="Architectural-Technology.html" target="_self">Architectural Technology</a></p><p><a href="Computational-Design.html" target="_self">Computational Design</a></p><p><a href="Computational-Origami.html" target="_self">Computational Origami</a></p><p><a href="Computer-Graphics.html" target="_self">Computer Graphics</a></p><p><a href="Discrete-Mathematics.html" target="_self">Discrete Mathematics</a></p><p><a href="Misc.html" target="_self">Misc</a></p><p><a href="Robotics.html" target="_self">Robotics</a></p><p><a href="Self-Forming.html" target="_self">Self Forming</a></p><p><a href="Structural-Design.html" target="_self">Structural Design</a></p><p><a href="Structural-Theory.html" target="_self">Structural Theory</a></p><p><a href="Temp.html" target="_self">Temp</a></p><p><a href="Theoretical-Computer-Science.html" target="_self">Theoretical Computer Science</a></p></details><hr><div id="themes"><p><a href="#Bird-Watching" target="_self">Bird Watching</a></p>
+<p><a href="#Wi-Fi-and-Video-Data" target="_self">Wi Fi and Video Data</a></p></div></nav>
+<main class="content"><span id="Bird-Watching"></span><div class="theme-box"><h2>Bird-Watching</h2>
+<div class="entry" data-key="Zhi-2020-Bird-Watching" data-category="Misc"><div class="title-box"><h4><div class="s">Zhi-2020-Bird-Watching</div><div class="divider"></div>Forming Norms in a Small Community: a Sociological Study of Birdwatching (小圈子的规范如何建立：观鸟的社会学研究)</h4></div>
+</div>
+</div>
+<span id="Wi-Fi-and-Video-Data"></span><div class="theme-box"><h2>Wi-Fi-and-Video-Data</h2>
+<div class="entry" data-key="Zhi-2021-Wi-Fi-and-Video-Data" data-category="Misc"><div class="title-box"><h4><div class="s">Zhi-2021-Wi-Fi-and-Video-Data</div><div class="divider"></div>A Wi-Fi and Video Data-Based Study on Spatial-Temporal Characteristics of Rural Space Behavior (基于Wi-Fi和视频数据的农村空间行为时空特征研究)</h4></div>
+</div>
+</div></main>
+</div>
+</body>
+</html>
