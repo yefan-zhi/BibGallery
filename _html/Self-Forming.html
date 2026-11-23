@@ -59,21 +59,46 @@ h2 { padding-left: 10pt; color: #D0121B; }
 .star-badge { position: absolute; top: 4px; left: 7px; color: #e0a100; font-size: 16px; }
 .title-box.starred { box-shadow: inset 0 0 0 2px #e0a100; }
 .starred-box h2 { color: #c58b00; }
+.title-box.incomplete { background-color: #f2a7a7; }
+.sidebar .filter { display: flex; align-items: center; gap: 6px; margin: 6px 0 10px; font-size: 13px; cursor: pointer; }
+.sidebar .filter .count { margin-left: auto; background: #f2a7a7; border-radius: 9px; padding: 0 7px; font-size: 12px; }
+body.only-incomplete .entry:not(.is-incomplete) { display: none; }
+body.only-incomplete .theme-box:not(:has(.entry.is-incomplete)) { display: none; }
+body.only-incomplete #themes p:not(.has-incomplete) { display: none; }
 </style>
-
+<script>
+// "Only incomplete" switch (static and live pages); remembered per browser.
+(function () {
+  var K = "bg-only-incomplete";
+  function get() { try { return localStorage.getItem(K) === "1"; } catch (e) { return false; } }
+  window.bgSyncFilter = function () {
+    var on = get();
+    document.body.classList.toggle("only-incomplete", on);
+    var cb = document.getElementById("only-incomplete");
+    if (cb) cb.checked = on;
+  };
+  document.addEventListener("change", function (e) {
+    if (e.target.id !== "only-incomplete") return;
+    try { localStorage.setItem(K, e.target.checked ? "1" : "0"); } catch (err) {}
+    window.bgSyncFilter();
+  });
+  document.addEventListener("DOMContentLoaded", window.bgSyncFilter);
+})();
+</script>
 </head>
 <body data-category="Self-Forming">
 <div class="layout">
-<nav class="sidebar"><div class="nav"><a href="index.html" target="_self"><b>All categories</b></a></div><details><summary>Switch</summary><p><a href="Additive-Manufacturing.html" target="_self">Additive Manufacturing</a></p><p><a href="Architectural-History-and-Theory.html" target="_self">Architectural History and Theory</a></p><p><a href="Architectural-Technology.html" target="_self">Architectural Technology</a></p><p><a href="Computational-Design.html" target="_self">Computational Design</a></p><p><a href="Computational-Origami.html" target="_self">Computational Origami</a></p><p><a href="Computer-Graphics.html" target="_self">Computer Graphics</a></p><p><a href="Discrete-Mathematics.html" target="_self">Discrete Mathematics</a></p><p><a href="Misc.html" target="_self">Misc</a></p><p><a href="Robotics.html" target="_self">Robotics</a></p><p><a href="Self-Forming.html" target="_self">Self Forming</a></p><p><a href="Structural-Design.html" target="_self">Structural Design</a></p><p><a href="Structural-Theory.html" target="_self">Structural Theory</a></p><p><a href="Temp.html" target="_self">Temp</a></p><p><a href="Theoretical-Computer-Science.html" target="_self">Theoretical Computer Science</a></p></details><hr><div id="themes"><p><a href="#4D-Printing-Review" target="_self">4D Printing Review</a></p>
-<p><a href="#Agarose" target="_self">Agarose</a></p>
+<nav class="sidebar"><div class="nav"><a href="index.html" target="_self"><b>All categories</b></a></div><details><summary>Switch</summary><p><a href="Additive-Manufacturing.html" target="_self">Additive Manufacturing</a></p><p><a href="Architectural-History-and-Theory.html" target="_self">Architectural History and Theory</a></p><p><a href="Architectural-Technology.html" target="_self">Architectural Technology</a></p><p><a href="Computational-Design.html" target="_self">Computational Design</a></p><p><a href="Computational-Origami.html" target="_self">Computational Origami</a></p><p><a href="Computer-Graphics.html" target="_self">Computer Graphics</a></p><p><a href="Discrete-Mathematics.html" target="_self">Discrete Mathematics</a></p><p><a href="Misc.html" target="_self">Misc</a></p><p><a href="Robotics.html" target="_self">Robotics</a></p><p><a href="Self-Forming.html" target="_self">Self Forming</a></p><p><a href="Structural-Design.html" target="_self">Structural Design</a></p><p><a href="Structural-Theory.html" target="_self">Structural Theory</a></p><p><a href="Temp.html" target="_self">Temp</a></p><p><a href="Theoretical-Computer-Science.html" target="_self">Theoretical Computer Science</a></p></details><hr><div id="themes"><label class="filter"><input type="checkbox" id="only-incomplete"> Only incomplete <span class="count">4</span></label>
+<p><a href="#4D-Printing-Review" target="_self">4D Printing Review</a></p>
+<p class="has-incomplete"><a href="#Agarose" target="_self">Agarose</a></p>
 <p><a href="#Foldable-Satellite" target="_self">Foldable Satellite</a></p>
 <p><a href="#Self-Assembly" target="_self">Self Assembly</a></p>
-<p><a href="#Self-Folding" target="_self">Self Folding</a></p>
+<p class="has-incomplete"><a href="#Self-Folding" target="_self">Self Folding</a></p>
 <p><a href="#Self-Forming" target="_self">Self Forming</a></p>
 <p><a href="#Self-Forming-Building-Block" target="_self">Self Forming Building Block</a></p>
 <p><a href="#Self-Morphing" target="_self">Self Morphing</a></p>
 <p><a href="#Self-Morphing-Building-Blocks" target="_self">Self Morphing Building Blocks</a></p>
-<p><a href="#Shape-Memory-Polymers" target="_self">Shape Memory Polymers</a></p>
+<p class="has-incomplete"><a href="#Shape-Memory-Polymers" target="_self">Shape Memory Polymers</a></p>
 <p><a href="#Shape-Morphing" target="_self">Shape Morphing</a></p></div></nav>
 <main class="content"><span id="4D-Printing-Review"></span><div class="theme-box"><h2>4D-Printing-Review</h2>
 <div class="entry" data-key="Ahmed-2020-4D-Printing-Review" data-category="Self-Forming"><div class="title-box"><h4><div class="s">Ahmed-2020-4D-Printing-Review</div><div class="divider"></div><a href="../Library/Self-Forming/Ahmed-2020-4D-Printing-Review%20Review%E2%80%94Recent%20Progresses%20in%204D%20Printing%20of%20Gel%20Materials.pdf">Review—Recent Progresses in 4D Printing of Gel Materials</a></h4></div>
@@ -113,7 +138,7 @@ h2 { padding-left: 10pt; color: #D0121B; }
 </div>
 </div>
 <span id="Agarose"></span><div class="theme-box"><h2>Agarose</h2>
-<div class="entry" data-key="Singer-2025-Agarose" data-category="Self-Forming"><div class="title-box"><h4><div class="s">Singer-2025-Agarose</div><div class="divider"></div><a href="../Library/Self-Forming/Singer-2025-Agarose%20Plasticized%20agarose%20films%20A%20physiochemical%2C%20mechanical%20and%20thermal%20study.pdf">Plasticized agarose films: A physiochemical, mechanical and thermal study</a></h4></div>
+<div class="entry is-incomplete" data-key="Singer-2025-Agarose" data-category="Self-Forming"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Singer-2025-Agarose</div><div class="divider"></div><a href="../Library/Self-Forming/Singer-2025-Agarose%20Plasticized%20agarose%20films%20A%20physiochemical%2C%20mechanical%20and%20thermal%20study.pdf">Plasticized agarose films: A physiochemical, mechanical and thermal study</a></h4></div>
 </div>
 </div>
 <span id="Foldable-Satellite"></span><div class="theme-box"><h2>Foldable-Satellite</h2>
@@ -151,7 +176,7 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Self-Forming/Felton-2014-Self-Folding%20A%20method%20for%20building%20self-folding%20machines.pdf"><div class="image"><img loading="lazy" src="../Library/Self-Forming/Felton-2014-Self-Folding%20A%20method%20for%20building%20self-folding%20machines.png" data-file="Felton-2014-Self-Folding A method for building self-folding machines.png"></div></a>
 <a href="../Library/Self-Forming/Felton-2014-Self-Folding%20A%20method%20for%20building%20self-folding%20machines.pdf"><div class="image"><img loading="lazy" src="../Library/Self-Forming/Felton-2014-Self-Folding%20A%20method%20for%20building%20self-folding%20machines2.png" data-file="Felton-2014-Self-Folding A method for building self-folding machines2.png"></div></a>
 </div>
-<div class="entry" data-key="Kotikian-2019-Self-Folding" data-category="Self-Forming"><div class="title-box"><h4><div class="s">Kotikian-2019-Self-Folding</div><div class="divider"></div><a href="../Library/Self-Forming/Kotikian-2019-Self-Folding%20Untethered%20soft%20robotic%20matter%20with%20passive%20control%20of%20shape%20morphing%20and%20propulsion.pdf">Untethered soft robotic matter with passive control of shape morphing and propulsion</a></h4></div>
+<div class="entry is-incomplete" data-key="Kotikian-2019-Self-Folding" data-category="Self-Forming"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Kotikian-2019-Self-Folding</div><div class="divider"></div><a href="../Library/Self-Forming/Kotikian-2019-Self-Folding%20Untethered%20soft%20robotic%20matter%20with%20passive%20control%20of%20shape%20morphing%20and%20propulsion.pdf">Untethered soft robotic matter with passive control of shape morphing and propulsion</a></h4></div>
 </div>
 <div class="entry" data-key="Liu-2012-Self-Folding" data-category="Self-Forming"><div class="title-box"><h4><div class="s">Liu-2012-Self-Folding</div><div class="divider"></div><a href="../Library/Self-Forming/Liu-2012-Self-Folding%20Self-folding%20of%20polymer%20sheets%20using%20local%20light%20absorption.pdf">Self-folding of polymer sheets using local light absorption</a></h4></div>
 <a href="../Library/Self-Forming/Liu-2012-Self-Folding%20Self-folding%20of%20polymer%20sheets%20using%20local%20light%20absorption.pdf"><div class="image"><img loading="lazy" src="../Library/Self-Forming/Liu-2012-Self-Folding%20Self-folding%20of%20polymer%20sheets%20using%20local%20light%20absorption.jpg" data-file="Liu-2012-Self-Folding Self-folding of polymer sheets using local light absorption.jpg"></div></a>
@@ -175,7 +200,7 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Self-Forming/Tolley-2014-Self-Folding%20Self-folding%20origami%20shape%20memory%20composites%20activated%20by%20uniform%20heating.pdf"><div class="image"><img loading="lazy" src="../Library/Self-Forming/Tolley-2014-Self-Folding%20Self-folding%20origami%20shape%20memory%20composites%20activated%20by%20uniform%20heating2.jpg" data-file="Tolley-2014-Self-Folding Self-folding origami shape memory composites activated by uniform heating2.jpg"></div></a>
 <a href="../Library/Self-Forming/Tolley-2014-Self-Folding%20Self-folding%20origami%20shape%20memory%20composites%20activated%20by%20uniform%20heating.pdf"><div class="image"><img loading="lazy" src="../Library/Self-Forming/Tolley-2014-Self-Folding%20Self-folding%20origami%20shape%20memory%20composites%20activated%20by%20uniform%20heating3.jpg" data-file="Tolley-2014-Self-Folding Self-folding origami shape memory composites activated by uniform heating3.jpg"></div></a>
 </div>
-<div class="entry" data-key="Teng-2026-Self-Folding" data-category="Self-Forming"><div class="title-box"><h4><div class="s">Teng-2026-Self-Folding</div><div class="divider"></div>3D-Printed Multi-Material Deployable Structures: Programmable Shape Transformation through Additive Manufacturing</h4></div>
+<div class="entry is-incomplete" data-key="Teng-2026-Self-Folding" data-category="Self-Forming"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Teng-2026-Self-Folding</div><div class="divider"></div>3D-Printed Multi-Material Deployable Structures: Programmable Shape Transformation through Additive Manufacturing</h4></div>
 </div>
 </div>
 <span id="Self-Forming"></span><div class="theme-box"><h2>Self-Forming</h2>
@@ -277,7 +302,7 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Self-Forming/Liu-2014-Shape-Memory-Polymers%20Shape%20memory%20polymers%20and%20their%20composites%20in%20aerospace%20applications%20a%20review.pdf"><div class="image"><img loading="lazy" src="../Library/Self-Forming/Liu-2014-Shape-Memory-Polymers%20Shape%20memory%20polymers%20and%20their%20composites%20in%20aerospace%20applications%20a%20review.jpg" data-file="Liu-2014-Shape-Memory-Polymers Shape memory polymers and their composites in aerospace applications a review.jpg"></div></a>
 <a href="../Library/Self-Forming/Liu-2014-Shape-Memory-Polymers%20Shape%20memory%20polymers%20and%20their%20composites%20in%20aerospace%20applications%20a%20review.pdf"><div class="image"><img loading="lazy" src="../Library/Self-Forming/Liu-2014-Shape-Memory-Polymers%20Shape%20memory%20polymers%20and%20their%20composites%20in%20aerospace%20applications%20a%20review2.jpg" data-file="Liu-2014-Shape-Memory-Polymers Shape memory polymers and their composites in aerospace applications a review2.jpg"></div></a>
 </div>
-<div class="entry" data-key="Liu-2016-Shape-Memory-Polymers" data-category="Self-Forming"><div class="title-box"><h4><div class="s">Liu-2016-Shape-Memory-Polymers</div><div class="divider"></div><a href="../Library/Self-Forming/Liu-2016-Shape-Memory-Polymers%20%E2%80%9C2D%20or%20not%202D%E2%80%9D%20Shape-programming%20polymer%20sheets.pdf">“2D or not 2D”: Shape-programming polymer sheets</a></h4></div>
+<div class="entry is-incomplete" data-key="Liu-2016-Shape-Memory-Polymers" data-category="Self-Forming"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Liu-2016-Shape-Memory-Polymers</div><div class="divider"></div><a href="../Library/Self-Forming/Liu-2016-Shape-Memory-Polymers%20%E2%80%9C2D%20or%20not%202D%E2%80%9D%20Shape-programming%20polymer%20sheets.pdf">“2D or not 2D”: Shape-programming polymer sheets</a></h4></div>
 </div>
 </div>
 <span id="Shape-Morphing"></span><div class="theme-box"><h2>Shape-Morphing</h2>

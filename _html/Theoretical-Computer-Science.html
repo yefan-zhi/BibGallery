@@ -59,14 +59,39 @@ h2 { padding-left: 10pt; color: #D0121B; }
 .star-badge { position: absolute; top: 4px; left: 7px; color: #e0a100; font-size: 16px; }
 .title-box.starred { box-shadow: inset 0 0 0 2px #e0a100; }
 .starred-box h2 { color: #c58b00; }
+.title-box.incomplete { background-color: #f2a7a7; }
+.sidebar .filter { display: flex; align-items: center; gap: 6px; margin: 6px 0 10px; font-size: 13px; cursor: pointer; }
+.sidebar .filter .count { margin-left: auto; background: #f2a7a7; border-radius: 9px; padding: 0 7px; font-size: 12px; }
+body.only-incomplete .entry:not(.is-incomplete) { display: none; }
+body.only-incomplete .theme-box:not(:has(.entry.is-incomplete)) { display: none; }
+body.only-incomplete #themes p:not(.has-incomplete) { display: none; }
 </style>
-
+<script>
+// "Only incomplete" switch (static and live pages); remembered per browser.
+(function () {
+  var K = "bg-only-incomplete";
+  function get() { try { return localStorage.getItem(K) === "1"; } catch (e) { return false; } }
+  window.bgSyncFilter = function () {
+    var on = get();
+    document.body.classList.toggle("only-incomplete", on);
+    var cb = document.getElementById("only-incomplete");
+    if (cb) cb.checked = on;
+  };
+  document.addEventListener("change", function (e) {
+    if (e.target.id !== "only-incomplete") return;
+    try { localStorage.setItem(K, e.target.checked ? "1" : "0"); } catch (err) {}
+    window.bgSyncFilter();
+  });
+  document.addEventListener("DOMContentLoaded", window.bgSyncFilter);
+})();
+</script>
 </head>
 <body data-category="Theoretical-Computer-Science">
 <div class="layout">
-<nav class="sidebar"><div class="nav"><a href="index.html" target="_self"><b>All categories</b></a></div><details><summary>Switch</summary><p><a href="Additive-Manufacturing.html" target="_self">Additive Manufacturing</a></p><p><a href="Architectural-History-and-Theory.html" target="_self">Architectural History and Theory</a></p><p><a href="Architectural-Technology.html" target="_self">Architectural Technology</a></p><p><a href="Computational-Design.html" target="_self">Computational Design</a></p><p><a href="Computational-Origami.html" target="_self">Computational Origami</a></p><p><a href="Computer-Graphics.html" target="_self">Computer Graphics</a></p><p><a href="Discrete-Mathematics.html" target="_self">Discrete Mathematics</a></p><p><a href="Misc.html" target="_self">Misc</a></p><p><a href="Robotics.html" target="_self">Robotics</a></p><p><a href="Self-Forming.html" target="_self">Self Forming</a></p><p><a href="Structural-Design.html" target="_self">Structural Design</a></p><p><a href="Structural-Theory.html" target="_self">Structural Theory</a></p><p><a href="Temp.html" target="_self">Temp</a></p><p><a href="Theoretical-Computer-Science.html" target="_self">Theoretical Computer Science</a></p></details><hr><div id="themes"><p><a href="#Algorithm" target="_self">Algorithm</a></p></div></nav>
+<nav class="sidebar"><div class="nav"><a href="index.html" target="_self"><b>All categories</b></a></div><details><summary>Switch</summary><p><a href="Additive-Manufacturing.html" target="_self">Additive Manufacturing</a></p><p><a href="Architectural-History-and-Theory.html" target="_self">Architectural History and Theory</a></p><p><a href="Architectural-Technology.html" target="_self">Architectural Technology</a></p><p><a href="Computational-Design.html" target="_self">Computational Design</a></p><p><a href="Computational-Origami.html" target="_self">Computational Origami</a></p><p><a href="Computer-Graphics.html" target="_self">Computer Graphics</a></p><p><a href="Discrete-Mathematics.html" target="_self">Discrete Mathematics</a></p><p><a href="Misc.html" target="_self">Misc</a></p><p><a href="Robotics.html" target="_self">Robotics</a></p><p><a href="Self-Forming.html" target="_self">Self Forming</a></p><p><a href="Structural-Design.html" target="_self">Structural Design</a></p><p><a href="Structural-Theory.html" target="_self">Structural Theory</a></p><p><a href="Temp.html" target="_self">Temp</a></p><p><a href="Theoretical-Computer-Science.html" target="_self">Theoretical Computer Science</a></p></details><hr><div id="themes"><label class="filter"><input type="checkbox" id="only-incomplete"> Only incomplete <span class="count">1</span></label>
+<p class="has-incomplete"><a href="#Algorithm" target="_self">Algorithm</a></p></div></nav>
 <main class="content"><span id="Algorithm"></span><div class="theme-box"><h2>Algorithm</h2>
-<div class="entry" data-key="Cormen-2009-Algorithm" data-category="Theoretical-Computer-Science"><div class="title-box"><h4><div class="s">Cormen-2009-Algorithm</div><div class="divider"></div>Introduction to Algorithms</h4></div>
+<div class="entry is-incomplete" data-key="Cormen-2009-Algorithm" data-category="Theoretical-Computer-Science"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Cormen-2009-Algorithm</div><div class="divider"></div>Introduction to Algorithms</h4></div>
 </div>
 </div></main>
 </div>

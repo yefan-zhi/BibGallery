@@ -83,8 +83,12 @@ def set_field(entry: Entry, name: str, value: str):
         entry.set_field(Field(name, value))
 
 
+def is_flag(entry: Entry, name: str) -> bool:
+    return field_str(entry, name).strip().lower() in ("true", "1", "yes")
+
+
 def is_starred(entry: Entry) -> bool:
-    return field_str(entry, "star").strip().lower() in ("true", "1", "yes")
+    return is_flag(entry, "star")
 
 
 def display_text(s: str) -> str:
@@ -339,6 +343,8 @@ class Store:
             "year": field_str(entry, "year") or (year or ""),
             "doi": field_str(entry, "doi"),
             "star": is_starred(entry),
+            "manual_complete": is_flag(entry, "complete"),
+            "incomplete": not is_flag(entry, "complete") and (not pdf or not images),
             "pdf": pdf,
             "images": images,
             "files": paths,
@@ -635,17 +641,21 @@ class Store:
             set_field(entry, "file", join_files(files))
             self._write(cat)
 
-    def set_star(self, key: str, on: bool) -> dict:
+    def set_flag(self, key: str, name: str, on: bool) -> dict:
+        """Boolean bib field (star / complete): present as {true} or absent."""
         self.require_writable()
         with self.lock:
             cat, entry = self.find(key)
             if on:
-                set_field(entry, "star", "true")
-            elif "star" in entry.fields_dict:
-                entry.pop("star")
+                set_field(entry, name, "true")
+            elif name in entry.fields_dict:
+                entry.pop(name)
             self._write(cat)
-            self.note(("★ " if on else "☆ ") + key)
+            self.note(f"{name}={'on' if on else 'off'} {key}")
             return self.entry_view(cat, entry)
+
+    def set_star(self, key: str, on: bool) -> dict:
+        return self.set_flag(key, "star", on)
 
     # --------------------------------------------------------------- uploads
     def save_tmp(self, data: bytes) -> str:

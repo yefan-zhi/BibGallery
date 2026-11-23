@@ -35,13 +35,22 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
     tools = ""
     star = '<span class="star-badge" title="Starred">★</span>' if v.get("star") else ""
     if dynamic:
-        tools = ('<div class="tools">'
+        complete_btn = ""
+        if v.get("incomplete"):
+            complete_btn = '<button data-act="complete" data-on="1" title="Mark as complete (keeps it white even without PDF/image)">✓</button>'
+        elif v.get("manual_complete"):
+            complete_btn = '<button data-act="complete" data-on="0" title="Undo manual complete">↺</button>'
+        tools = ('<div class="tools">' + complete_btn +
                  f'<button data-act="star" title="{"Unstar" if v.get("star") else "Star"}">{"★" if v.get("star") else "☆"}</button>'
                  '<button data-act="edit" title="Edit">✎</button>'
                  '<button data-act="attach" title="Attach files (or drop them here)">＋</button>'
                  '<button data-act="delete" title="Delete">🗑</button></div>')
-    out = [f'<div class="entry" data-key="{key}" data-category="{escape(cat)}">'
-           f'<div class="title-box{' starred' if v.get('star') else ''}">{star}{tools}<h4><div class="s">{key}</div><div class="divider"></div>{link}</h4></div>']
+    missing = [w for w, ok in (("PDF", v["pdf"]), ("image", v["images"])) if not ok]
+    tip = (f' title="Incomplete: missing {" and ".join(missing)}"' if v.get("incomplete")
+           else ' title="Marked complete manually"' if v.get("manual_complete") and missing else "")
+    box_cls = "title-box" + (" starred" if v.get("star") else "") + (" incomplete" if v.get("incomplete") else "")
+    out = [f'<div class="entry{" is-incomplete" if v.get("incomplete") else ""}" data-key="{key}" data-category="{escape(cat)}">'
+           f'<div class="{box_cls}"{tip}>{star}{tools}<h4><div class="s">{key}</div><div class="divider"></div>{link}</h4></div>']
     for img in v["images"]:
         src = f"/files/{_q(cat)}/{_q(img)}" if dynamic else f"{static_prefix}{_q(cat)}/{_q(img)}"
         inner = f'<div class="image"><img loading="lazy" src="{src}" data-file="{escape(img)}"></div>'
@@ -56,19 +65,22 @@ def category_body(store, name, dynamic=True, static_prefix=""):
     for e in cat.lib.entries:
         v = store.entry_view(cat, e)
         groups.setdefault(v["theme"], []).append(v)
-    content, sidebar = [], []
+    n_inc = sum(v["incomplete"] for vs in groups.values() for v in vs)
+    content, sidebar = [], [f'<label class="filter"><input type="checkbox" id="only-incomplete"> Only incomplete <span class="count">{n_inc}</span></label>']
     starred = [v for theme in sorted(groups) for v in groups[theme] if v["star"]]
     if starred:
         content.append('<span id="__starred"></span><div class="theme-box starred-box"><h2>★ Starred</h2>')
         content += [card(v, dynamic, static_prefix) for v in starred]
         content.append("</div>")
-        sidebar.append('<p><a href="#__starred" target="_self"><b>★ Starred</b></a></p>')
+        has = " has-incomplete" if any(v["incomplete"] for v in starred) else ""
+        sidebar.append(f'<p class="starred-link{has}"><a href="#__starred" target="_self"><b>★ Starred</b></a></p>')
     for theme in sorted(groups):
         content.append(f'<span id="{escape(theme)}"></span><div class="theme-box"><h2>{escape(theme)}</h2>')
         ordered = sorted(groups[theme], key=lambda v: not v["star"])  # starred first, otherwise bib order
         content += [card(v, dynamic, static_prefix) for v in ordered]
         content.append("</div>")
-        sidebar.append(f'<p><a href="#{escape(theme)}" target="_self">{escape(theme.replace("-", " "))}</a></p>')
+        has = ' class="has-incomplete"' if any(v["incomplete"] for v in groups[theme]) else ""
+        sidebar.append(f'<p{has}><a href="#{escape(theme)}" target="_self">{escape(theme.replace("-", " "))}</a></p>')
     return "\n".join(sidebar), "\n".join(content)
 
 
@@ -86,8 +98,29 @@ def _nav(store, current, dynamic):
             '<button id="newentry" class="wide">＋ New entry (DOI / arXiv / BibTeX)</button><hr>')
 
 
+FILTER_JS = """<script>
+// "Only incomplete" switch (static and live pages); remembered per browser.
+(function () {
+  var K = "bg-only-incomplete";
+  function get() { try { return localStorage.getItem(K) === "1"; } catch (e) { return false; } }
+  window.bgSyncFilter = function () {
+    var on = get();
+    document.body.classList.toggle("only-incomplete", on);
+    var cb = document.getElementById("only-incomplete");
+    if (cb) cb.checked = on;
+  };
+  document.addEventListener("change", function (e) {
+    if (e.target.id !== "only-incomplete") return;
+    try { localStorage.setItem(K, e.target.checked ? "1" : "0"); } catch (err) {}
+    window.bgSyncFilter();
+  });
+  document.addEventListener("DOMContentLoaded", window.bgSyncFilter);
+})();
+</script>"""
+
+
 def page(title, sidebar, content, dynamic, category=""):
-    script = ('<script src="/static/gallery.js" defer></script>' if dynamic else "")
+    script = ('<script src="/static/gallery.js" defer></script>' if dynamic else "") + FILTER_JS
     return f"""<!DOCTYPE html>
 <html>
 <head>

@@ -361,6 +361,8 @@ class Handler(BaseHTTPRequestHandler):
             return st.create_entry(body["category"], etype, fields, key, body.get("pdf_tmp"), body.get("force", False))
         if name == "entry/update":
             return st.update_entry(body["key"], body["bibtex"], body.get("category"))
+        if name == "entry/complete":
+            return st.set_flag(body["key"], "complete", bool(body.get("complete", True)))
         if name == "entry/star":
             return st.set_star(body["key"], bool(body.get("star", True)))
         if name == "entry/delete":

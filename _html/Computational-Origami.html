@@ -59,21 +59,46 @@ h2 { padding-left: 10pt; color: #D0121B; }
 .star-badge { position: absolute; top: 4px; left: 7px; color: #e0a100; font-size: 16px; }
 .title-box.starred { box-shadow: inset 0 0 0 2px #e0a100; }
 .starred-box h2 { color: #c58b00; }
+.title-box.incomplete { background-color: #f2a7a7; }
+.sidebar .filter { display: flex; align-items: center; gap: 6px; margin: 6px 0 10px; font-size: 13px; cursor: pointer; }
+.sidebar .filter .count { margin-left: auto; background: #f2a7a7; border-radius: 9px; padding: 0 7px; font-size: 12px; }
+body.only-incomplete .entry:not(.is-incomplete) { display: none; }
+body.only-incomplete .theme-box:not(:has(.entry.is-incomplete)) { display: none; }
+body.only-incomplete #themes p:not(.has-incomplete) { display: none; }
 </style>
-
+<script>
+// "Only incomplete" switch (static and live pages); remembered per browser.
+(function () {
+  var K = "bg-only-incomplete";
+  function get() { try { return localStorage.getItem(K) === "1"; } catch (e) { return false; } }
+  window.bgSyncFilter = function () {
+    var on = get();
+    document.body.classList.toggle("only-incomplete", on);
+    var cb = document.getElementById("only-incomplete");
+    if (cb) cb.checked = on;
+  };
+  document.addEventListener("change", function (e) {
+    if (e.target.id !== "only-incomplete") return;
+    try { localStorage.setItem(K, e.target.checked ? "1" : "0"); } catch (err) {}
+    window.bgSyncFilter();
+  });
+  document.addEventListener("DOMContentLoaded", window.bgSyncFilter);
+})();
+</script>
 </head>
 <body data-category="Computational-Origami">
 <div class="layout">
-<nav class="sidebar"><div class="nav"><a href="index.html" target="_self"><b>All categories</b></a></div><details><summary>Switch</summary><p><a href="Additive-Manufacturing.html" target="_self">Additive Manufacturing</a></p><p><a href="Architectural-History-and-Theory.html" target="_self">Architectural History and Theory</a></p><p><a href="Architectural-Technology.html" target="_self">Architectural Technology</a></p><p><a href="Computational-Design.html" target="_self">Computational Design</a></p><p><a href="Computational-Origami.html" target="_self">Computational Origami</a></p><p><a href="Computer-Graphics.html" target="_self">Computer Graphics</a></p><p><a href="Discrete-Mathematics.html" target="_self">Discrete Mathematics</a></p><p><a href="Misc.html" target="_self">Misc</a></p><p><a href="Robotics.html" target="_self">Robotics</a></p><p><a href="Self-Forming.html" target="_self">Self Forming</a></p><p><a href="Structural-Design.html" target="_self">Structural Design</a></p><p><a href="Structural-Theory.html" target="_self">Structural Theory</a></p><p><a href="Temp.html" target="_self">Temp</a></p><p><a href="Theoretical-Computer-Science.html" target="_self">Theoretical Computer Science</a></p></details><hr><div id="themes"><p><a href="#Computational-Origami" target="_self">Computational Origami</a></p>
-<p><a href="#Curved-Folding" target="_self">Curved Folding</a></p>
-<p><a href="#Inflatable-Origami" target="_self">Inflatable Origami</a></p>
+<nav class="sidebar"><div class="nav"><a href="index.html" target="_self"><b>All categories</b></a></div><details><summary>Switch</summary><p><a href="Additive-Manufacturing.html" target="_self">Additive Manufacturing</a></p><p><a href="Architectural-History-and-Theory.html" target="_self">Architectural History and Theory</a></p><p><a href="Architectural-Technology.html" target="_self">Architectural Technology</a></p><p><a href="Computational-Design.html" target="_self">Computational Design</a></p><p><a href="Computational-Origami.html" target="_self">Computational Origami</a></p><p><a href="Computer-Graphics.html" target="_self">Computer Graphics</a></p><p><a href="Discrete-Mathematics.html" target="_self">Discrete Mathematics</a></p><p><a href="Misc.html" target="_self">Misc</a></p><p><a href="Robotics.html" target="_self">Robotics</a></p><p><a href="Self-Forming.html" target="_self">Self Forming</a></p><p><a href="Structural-Design.html" target="_self">Structural Design</a></p><p><a href="Structural-Theory.html" target="_self">Structural Theory</a></p><p><a href="Temp.html" target="_self">Temp</a></p><p><a href="Theoretical-Computer-Science.html" target="_self">Theoretical Computer Science</a></p></details><hr><div id="themes"><label class="filter"><input type="checkbox" id="only-incomplete"> Only incomplete <span class="count">9</span></label>
+<p class="has-incomplete"><a href="#Computational-Origami" target="_self">Computational Origami</a></p>
+<p class="has-incomplete"><a href="#Curved-Folding" target="_self">Curved Folding</a></p>
+<p class="has-incomplete"><a href="#Inflatable-Origami" target="_self">Inflatable Origami</a></p>
 <p><a href="#Non-Rigid-Origami" target="_self">Non Rigid Origami</a></p>
-<p><a href="#Origami-Simulation" target="_self">Origami Simulation</a></p>
-<p><a href="#Origami-Tessellation" target="_self">Origami Tessellation</a></p>
+<p class="has-incomplete"><a href="#Origami-Simulation" target="_self">Origami Simulation</a></p>
+<p class="has-incomplete"><a href="#Origami-Tessellation" target="_self">Origami Tessellation</a></p>
 <p><a href="#Pneumatic-Origami" target="_self">Pneumatic Origami</a></p>
 <p><a href="#Polyhedron-Folding" target="_self">Polyhedron Folding</a></p>
 <p><a href="#Strip-Method" target="_self">Strip Method</a></p>
-<p><a href="#Thick-Folding" target="_self">Thick Folding</a></p>
+<p class="has-incomplete"><a href="#Thick-Folding" target="_self">Thick Folding</a></p>
 <p><a href="#Tuck-Folding" target="_self">Tuck Folding</a></p></div></nav>
 <main class="content"><span id="Computational-Origami"></span><div class="theme-box"><h2>Computational-Origami</h2>
 <div class="entry" data-key="Balkcom-2008-Computational-Origami" data-category="Computational-Origami"><div class="title-box"><h4><div class="s">Balkcom-2008-Computational-Origami</div><div class="divider"></div><a href="../Library/Computational-Origami/Balkcom-2008-Computational-Origami%20Robotic%20Origami%20Folding.pdf">Robotic origami folding</a></h4></div>
@@ -101,19 +126,19 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <div class="entry" data-key="Hernandez-2019-Computational-Origami" data-category="Computational-Origami"><div class="title-box"><h4><div class="s">Hernandez-2019-Computational-Origami</div><div class="divider"></div><a href="../Library/Computational-Origami/Hernandez-2019-Computational-Origami%20Active%20Origami%20Modeling%2C%20Design%2C%20and%20Applications.pdf">Active origami</a></h4></div>
 <a href="../Library/Computational-Origami/Hernandez-2019-Computational-Origami%20Active%20Origami%20Modeling%2C%20Design%2C%20and%20Applications.pdf"><div class="image"><img loading="lazy" src="../Library/Computational-Origami/Hernandez-2019-Computational-Origami%20Active%20Origami%20Modeling%2C%20Design%2C%20and%20Applications.jpg" data-file="Hernandez-2019-Computational-Origami Active Origami Modeling, Design, and Applications.jpg"></div></a>
 </div>
-<div class="entry" data-key="Ida-2020-Computational-Origami" data-category="Computational-Origami"><div class="title-box"><h4><div class="s">Ida-2020-Computational-Origami</div><div class="divider"></div><a href="../Library/Computational-Origami/Ida-2020-Computational-Origami%20An%20Introduction%20to%20Computational%20Origami.pdf">An introduction to computational origami</a></h4></div>
+<div class="entry is-incomplete" data-key="Ida-2020-Computational-Origami" data-category="Computational-Origami"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Ida-2020-Computational-Origami</div><div class="divider"></div><a href="../Library/Computational-Origami/Ida-2020-Computational-Origami%20An%20Introduction%20to%20Computational%20Origami.pdf">An introduction to computational origami</a></h4></div>
 </div>
-<div class="entry" data-key="Uehara-2020-Computational-Origami" data-category="Computational-Origami"><div class="title-box"><h4><div class="s">Uehara-2020-Computational-Origami</div><div class="divider"></div><a href="../Library/Computational-Origami/Uehara-2020-Computational-Origami%20Introduction%20to%20Computational%20Origami%20The%20World%20of%20New%20Computational%20Geometry.pdf">Introduction to Computational Origami</a></h4></div>
+<div class="entry is-incomplete" data-key="Uehara-2020-Computational-Origami" data-category="Computational-Origami"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Uehara-2020-Computational-Origami</div><div class="divider"></div><a href="../Library/Computational-Origami/Uehara-2020-Computational-Origami%20Introduction%20to%20Computational%20Origami%20The%20World%20of%20New%20Computational%20Geometry.pdf">Introduction to Computational Origami</a></h4></div>
 </div>
 </div>
 <span id="Curved-Folding"></span><div class="theme-box"><h2>Curved-Folding</h2>
-<div class="entry" data-key="Pérez-2017-Curved-Folding" data-category="Computational-Origami"><div class="title-box"><h4><div class="s">Pérez-2017-Curved-Folding</div><div class="divider"></div>Computational design and automated fabrication of kirchhoff-plateau surfaces</h4></div>
+<div class="entry is-incomplete" data-key="Pérez-2017-Curved-Folding" data-category="Computational-Origami"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Pérez-2017-Curved-Folding</div><div class="divider"></div>Computational design and automated fabrication of kirchhoff-plateau surfaces</h4></div>
 </div>
-<div class="entry" data-key="Sasaki-2022-Curved-Folding" data-category="Computational-Origami"><div class="title-box"><h4><div class="s">Sasaki-2022-Curved-Folding</div><div class="divider"></div><a href="../Library/Computational-Origami/Sasaki-2022-Curved-Folding%20Simple%20implementation%20and%20low%20computational%20cost%20simulation%20of%20curved%20folds%20based%20on%20ruling-aware%20triangulation.pdf">Simple implementation and low computational cost simulation of curved folds based on ruling-aware triangulation</a></h4></div>
+<div class="entry is-incomplete" data-key="Sasaki-2022-Curved-Folding" data-category="Computational-Origami"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Sasaki-2022-Curved-Folding</div><div class="divider"></div><a href="../Library/Computational-Origami/Sasaki-2022-Curved-Folding%20Simple%20implementation%20and%20low%20computational%20cost%20simulation%20of%20curved%20folds%20based%20on%20ruling-aware%20triangulation.pdf">Simple implementation and low computational cost simulation of curved folds based on ruling-aware triangulation</a></h4></div>
 </div>
 </div>
 <span id="Inflatable-Origami"></span><div class="theme-box"><h2>Inflatable-Origami</h2>
-<div class="entry" data-key="Melancon-2021-Inflatable-Origami" data-category="Computational-Origami"><div class="title-box"><h4><div class="s">Melancon-2021-Inflatable-Origami</div><div class="divider"></div><a href="../Library/Computational-Origami/Melancon-2021-Inflatable-Origami%20Multistable%20inflatable%20origami%20structures%20at%20the%20metre%20scale.pdf">Multistable inflatable origami structures at the metre scale</a></h4></div>
+<div class="entry is-incomplete" data-key="Melancon-2021-Inflatable-Origami" data-category="Computational-Origami"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Melancon-2021-Inflatable-Origami</div><div class="divider"></div><a href="../Library/Computational-Origami/Melancon-2021-Inflatable-Origami%20Multistable%20inflatable%20origami%20structures%20at%20the%20metre%20scale.pdf">Multistable inflatable origami structures at the metre scale</a></h4></div>
 </div>
 </div>
 <span id="Non-Rigid-Origami"></span><div class="theme-box"><h2>Non-Rigid-Origami</h2>
@@ -123,9 +148,9 @@ h2 { padding-left: 10pt; color: #D0121B; }
 </div>
 </div>
 <span id="Origami-Simulation"></span><div class="theme-box"><h2>Origami-Simulation</h2>
-<div class="entry" data-key="Ghassaei-2018-Origami-Simulation" data-category="Computational-Origami"><div class="title-box"><h4><div class="s">Ghassaei-2018-Origami-Simulation</div><div class="divider"></div><a href="../Library/Computational-Origami/Ghassaei-2018-Origami-Simulation%20Fast%2C%20Interactive%20Origami%20Simulation%20using%20GPU%20Computation.pdf">Fast, Interactive Origami Simulation using GPU Computation</a></h4></div>
+<div class="entry is-incomplete" data-key="Ghassaei-2018-Origami-Simulation" data-category="Computational-Origami"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Ghassaei-2018-Origami-Simulation</div><div class="divider"></div><a href="../Library/Computational-Origami/Ghassaei-2018-Origami-Simulation%20Fast%2C%20Interactive%20Origami%20Simulation%20using%20GPU%20Computation.pdf">Fast, Interactive Origami Simulation using GPU Computation</a></h4></div>
 </div>
-<div class="entry" data-key="Suto-2023-Origami-Simulation" data-category="Computational-Origami"><div class="title-box"><h4><div class="s">Suto-2023-Origami-Simulation</div><div class="divider"></div>Crane: An Integrated Computational Design Platform for Functional, Foldable, and Fabricable Origami Products</h4></div>
+<div class="entry is-incomplete" data-key="Suto-2023-Origami-Simulation" data-category="Computational-Origami"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Suto-2023-Origami-Simulation</div><div class="divider"></div>Crane: An Integrated Computational Design Platform for Functional, Foldable, and Fabricable Origami Products</h4></div>
 </div>
 <div class="entry" data-key="Tachi-2009-Origami-Simulation" data-category="Computational-Origami"><div class="title-box"><h4><div class="s">Tachi-2009-Origami-Simulation</div><div class="divider"></div><a href="../Library/Computational-Origami/Tachi-2009-Origami-Simulation%20Simulation%20of%20Rigid%20Origami.pdf">Simulation of Rigid Origami</a></h4></div>
 <a href="../Library/Computational-Origami/Tachi-2009-Origami-Simulation%20Simulation%20of%20Rigid%20Origami.pdf"><div class="image"><img loading="lazy" src="../Library/Computational-Origami/Tachi-2009-Origami-Simulation%20Simulation%20of%20Rigid%20Origami.jpg" data-file="Tachi-2009-Origami-Simulation Simulation of Rigid Origami.jpg"></div></a>
@@ -134,7 +159,7 @@ h2 { padding-left: 10pt; color: #D0121B; }
 </div>
 </div>
 <span id="Origami-Tessellation"></span><div class="theme-box"><h2>Origami-Tessellation</h2>
-<div class="entry" data-key="Callens-2018-Origami-Tessellation" data-category="Computational-Origami"><div class="title-box"><h4><div class="s">Callens-2018-Origami-Tessellation</div><div class="divider"></div><a href="../Library/Computational-Origami/Callens-2018-Origami-Tessellation%20From%20flat%20sheets%20to%20curved%20geometries%20Origami%20and%20kirigami%20approaches.pdf">From flat sheets to curved geometries: Origami and kirigami approaches</a></h4></div>
+<div class="entry is-incomplete" data-key="Callens-2018-Origami-Tessellation" data-category="Computational-Origami"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Callens-2018-Origami-Tessellation</div><div class="divider"></div><a href="../Library/Computational-Origami/Callens-2018-Origami-Tessellation%20From%20flat%20sheets%20to%20curved%20geometries%20Origami%20and%20kirigami%20approaches.pdf">From flat sheets to curved geometries: Origami and kirigami approaches</a></h4></div>
 </div>
 <div class="entry" data-key="Castle-2014-Origami-Tessellation" data-category="Computational-Origami"><div class="title-box"><h4><div class="s">Castle-2014-Origami-Tessellation</div><div class="divider"></div><a href="../Library/Computational-Origami/Castle-2014-Origami-Tessellation%20Making%20the%20Cut%20LatticeiKirigamiiRules.pdf">Making the Cut: LatticeKirigamiRules</a></h4></div>
 <a href="../Library/Computational-Origami/Castle-2014-Origami-Tessellation%20Making%20the%20Cut%20LatticeiKirigamiiRules.pdf"><div class="image"><img loading="lazy" src="../Library/Computational-Origami/Castle-2014-Origami-Tessellation%20Making%20the%20Cut%20LatticeiKirigamiiRules.png" data-file="Castle-2014-Origami-Tessellation Making the Cut LatticeiKirigamiiRules.png"></div></a>
@@ -220,7 +245,7 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Computational-Origami/Ku-2016-Thick-Folding%20Folding%20Flat%20Crease%20Patterns%20With%20Thick%20Materials.pdf"><div class="image"><img loading="lazy" src="../Library/Computational-Origami/Ku-2016-Thick-Folding%20Folding%20Flat%20Crease%20Patterns%20With%20Thick%20Materials2.jpg" data-file="Ku-2016-Thick-Folding Folding Flat Crease Patterns With Thick Materials2.jpg"></div></a>
 <a href="../Library/Computational-Origami/Ku-2016-Thick-Folding%20Folding%20Flat%20Crease%20Patterns%20With%20Thick%20Materials.pdf"><div class="image"><img loading="lazy" src="../Library/Computational-Origami/Ku-2016-Thick-Folding%20Folding%20Flat%20Crease%20Patterns%20With%20Thick%20Materials3.jpg" data-file="Ku-2016-Thick-Folding Folding Flat Crease Patterns With Thick Materials3.jpg"></div></a>
 </div>
-<div class="entry" data-key="Osório-2023-Thick-Folding" data-category="Computational-Origami"><div class="title-box"><h4><div class="s">Osório-2023-Thick-Folding</div><div class="divider"></div>A kinetic origami surfaces methodology</h4></div>
+<div class="entry is-incomplete" data-key="Osório-2023-Thick-Folding" data-category="Computational-Origami"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Osório-2023-Thick-Folding</div><div class="divider"></div>A kinetic origami surfaces methodology</h4></div>
 </div>
 <div class="entry" data-key="Peng-2025-Thick-Folding" data-category="Computational-Origami"><div class="title-box"><h4><div class="s">Peng-2025-Thick-Folding</div><div class="divider"></div><a href="../Library/Computational-Origami/Peng-2025-Thick-Folding%20Thick-panel%20origami%20structures%20forming%20seamless%20surfaces.pdf">Thick-panel origami structures forming seamless surfaces</a></h4></div>
 <a href="../Library/Computational-Origami/Peng-2025-Thick-Folding%20Thick-panel%20origami%20structures%20forming%20seamless%20surfaces.pdf"><div class="image"><img loading="lazy" src="../Library/Computational-Origami/Peng-2025-Thick-Folding%20Thick-panel%20origami%20structures%20forming%20seamless%20surfaces.png" data-file="Peng-2025-Thick-Folding Thick-panel origami structures forming seamless surfaces.png"></div></a>

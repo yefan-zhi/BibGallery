@@ -59,67 +59,97 @@ h2 { padding-left: 10pt; color: #D0121B; }
 .star-badge { position: absolute; top: 4px; left: 7px; color: #e0a100; font-size: 16px; }
 .title-box.starred { box-shadow: inset 0 0 0 2px #e0a100; }
 .starred-box h2 { color: #c58b00; }
+.title-box.incomplete { background-color: #f2a7a7; }
+.sidebar .filter { display: flex; align-items: center; gap: 6px; margin: 6px 0 10px; font-size: 13px; cursor: pointer; }
+.sidebar .filter .count { margin-left: auto; background: #f2a7a7; border-radius: 9px; padding: 0 7px; font-size: 12px; }
+body.only-incomplete .entry:not(.is-incomplete) { display: none; }
+body.only-incomplete .theme-box:not(:has(.entry.is-incomplete)) { display: none; }
+body.only-incomplete #themes p:not(.has-incomplete) { display: none; }
 </style>
-
+<script>
+// "Only incomplete" switch (static and live pages); remembered per browser.
+(function () {
+  var K = "bg-only-incomplete";
+  function get() { try { return localStorage.getItem(K) === "1"; } catch (e) { return false; } }
+  window.bgSyncFilter = function () {
+    var on = get();
+    document.body.classList.toggle("only-incomplete", on);
+    var cb = document.getElementById("only-incomplete");
+    if (cb) cb.checked = on;
+  };
+  document.addEventListener("change", function (e) {
+    if (e.target.id !== "only-incomplete") return;
+    try { localStorage.setItem(K, e.target.checked ? "1" : "0"); } catch (err) {}
+    window.bgSyncFilter();
+  });
+  document.addEventListener("DOMContentLoaded", window.bgSyncFilter);
+})();
+</script>
 </head>
 <body data-category="Additive-Manufacturing">
 <div class="layout">
-<nav class="sidebar"><div class="nav"><a href="index.html" target="_self"><b>All categories</b></a></div><details><summary>Switch</summary><p><a href="Additive-Manufacturing.html" target="_self">Additive Manufacturing</a></p><p><a href="Architectural-History-and-Theory.html" target="_self">Architectural History and Theory</a></p><p><a href="Architectural-Technology.html" target="_self">Architectural Technology</a></p><p><a href="Computational-Design.html" target="_self">Computational Design</a></p><p><a href="Computational-Origami.html" target="_self">Computational Origami</a></p><p><a href="Computer-Graphics.html" target="_self">Computer Graphics</a></p><p><a href="Discrete-Mathematics.html" target="_self">Discrete Mathematics</a></p><p><a href="Misc.html" target="_self">Misc</a></p><p><a href="Robotics.html" target="_self">Robotics</a></p><p><a href="Self-Forming.html" target="_self">Self Forming</a></p><p><a href="Structural-Design.html" target="_self">Structural Design</a></p><p><a href="Structural-Theory.html" target="_self">Structural Theory</a></p><p><a href="Temp.html" target="_self">Temp</a></p><p><a href="Theoretical-Computer-Science.html" target="_self">Theoretical Computer Science</a></p></details><hr><div id="themes"><p><a href="#3DP-Beam" target="_self">3DP Beam</a></p>
-<p><a href="#3DP-Biomaterial" target="_self">3DP Biomaterial</a></p>
+<nav class="sidebar"><div class="nav"><a href="index.html" target="_self"><b>All categories</b></a></div><details><summary>Switch</summary><p><a href="Additive-Manufacturing.html" target="_self">Additive Manufacturing</a></p><p><a href="Architectural-History-and-Theory.html" target="_self">Architectural History and Theory</a></p><p><a href="Architectural-Technology.html" target="_self">Architectural Technology</a></p><p><a href="Computational-Design.html" target="_self">Computational Design</a></p><p><a href="Computational-Origami.html" target="_self">Computational Origami</a></p><p><a href="Computer-Graphics.html" target="_self">Computer Graphics</a></p><p><a href="Discrete-Mathematics.html" target="_self">Discrete Mathematics</a></p><p><a href="Misc.html" target="_self">Misc</a></p><p><a href="Robotics.html" target="_self">Robotics</a></p><p><a href="Self-Forming.html" target="_self">Self Forming</a></p><p><a href="Structural-Design.html" target="_self">Structural Design</a></p><p><a href="Structural-Theory.html" target="_self">Structural Theory</a></p><p><a href="Temp.html" target="_self">Temp</a></p><p><a href="Theoretical-Computer-Science.html" target="_self">Theoretical Computer Science</a></p></details><hr><div id="themes"><label class="filter"><input type="checkbox" id="only-incomplete"> Only incomplete <span class="count">48</span></label>
+<p class="starred-link has-incomplete"><a href="#__starred" target="_self"><b>★ Starred</b></a></p>
+<p class="has-incomplete"><a href="#3DP-Beam" target="_self">3DP Beam</a></p>
+<p class="has-incomplete"><a href="#3DP-Biomaterial" target="_self">3DP Biomaterial</a></p>
 <p><a href="#3DP-Bridge" target="_self">3DP Bridge</a></p>
 <p><a href="#3DP-Building" target="_self">3DP Building</a></p>
-<p><a href="#3DP-Canopy" target="_self">3DP Canopy</a></p>
+<p class="has-incomplete"><a href="#3DP-Canopy" target="_self">3DP Canopy</a></p>
 <p><a href="#3DP-Ceiling" target="_self">3DP Ceiling</a></p>
-<p><a href="#3DP-Chair" target="_self">3DP Chair</a></p>
+<p class="has-incomplete"><a href="#3DP-Chair" target="_self">3DP Chair</a></p>
 <p><a href="#3DP-Column" target="_self">3DP Column</a></p>
 <p><a href="#3DP-Concrete-Review" target="_self">3DP Concrete Review</a></p>
 <p><a href="#3DP-Concrete-Shrinkage" target="_self">3DP Concrete Shrinkage</a></p>
-<p><a href="#3DP-Cylinder" target="_self">3DP Cylinder</a></p>
-<p><a href="#3DP-Dome" target="_self">3DP Dome</a></p>
+<p class="has-incomplete"><a href="#3DP-Cylinder" target="_self">3DP Cylinder</a></p>
+<p class="has-incomplete"><a href="#3DP-Dome" target="_self">3DP Dome</a></p>
 <p><a href="#3DP-Earth" target="_self">3DP Earth</a></p>
 <p><a href="#3DP-Earth-Review" target="_self">3DP Earth Review</a></p>
 <p><a href="#3DP-Facade" target="_self">3DP Facade</a></p>
-<p><a href="#3DP-Floor" target="_self">3DP Floor</a></p>
-<p><a href="#3DP-Formwork" target="_self">3DP Formwork</a></p>
-<p><a href="#3DP-Glass-Review" target="_self">3DP Glass Review</a></p>
+<p class="has-incomplete"><a href="#3DP-Floor" target="_self">3DP Floor</a></p>
+<p class="has-incomplete"><a href="#3DP-Formwork" target="_self">3DP Formwork</a></p>
+<p class="has-incomplete"><a href="#3DP-Glass-Review" target="_self">3DP Glass Review</a></p>
 <p><a href="#3DP-House" target="_self">3DP House</a></p>
 <p><a href="#3DP-Infill" target="_self">3DP Infill</a></p>
 <p><a href="#3DP-Joint" target="_self">3DP Joint</a></p>
-<p><a href="#3DP-Lattice" target="_self">3DP Lattice</a></p>
-<p><a href="#3DP-Material" target="_self">3DP Material</a></p>
-<p><a href="#3DP-Pavilion" target="_self">3DP Pavilion</a></p>
+<p class="has-incomplete"><a href="#3DP-Lattice" target="_self">3DP Lattice</a></p>
+<p class="has-incomplete"><a href="#3DP-Material" target="_self">3DP Material</a></p>
+<p class="has-incomplete"><a href="#3DP-Pavilion" target="_self">3DP Pavilion</a></p>
 <p><a href="#3DP-Performance" target="_self">3DP Performance</a></p>
-<p><a href="#3DP-Reinforcement" target="_self">3DP Reinforcement</a></p>
-<p><a href="#3DP-Review" target="_self">3DP Review</a></p>
+<p class="has-incomplete"><a href="#3DP-Reinforcement" target="_self">3DP Reinforcement</a></p>
+<p class="has-incomplete"><a href="#3DP-Review" target="_self">3DP Review</a></p>
 <p><a href="#3DP-Rheology" target="_self">3DP Rheology</a></p>
-<p><a href="#3DP-Shell" target="_self">3DP Shell</a></p>
-<p><a href="#3DP-Simulation" target="_self">3DP Simulation</a></p>
+<p class="has-incomplete"><a href="#3DP-Shell" target="_self">3DP Shell</a></p>
+<p class="has-incomplete"><a href="#3DP-Simulation" target="_self">3DP Simulation</a></p>
 <p><a href="#3DP-System" target="_self">3DP System</a></p>
 <p><a href="#3DP-Topological-Optimization" target="_self">3DP Topological Optimization</a></p>
 <p><a href="#3DP-Topology" target="_self">3DP Topology</a></p>
 <p><a href="#3DP-Tower" target="_self">3DP Tower</a></p>
 <p><a href="#3DP-Truss" target="_self">3DP Truss</a></p>
-<p><a href="#3DP-Vault" target="_self">3DP Vault</a></p>
-<p><a href="#3DP-Wall" target="_self">3DP Wall</a></p>
+<p class="has-incomplete"><a href="#3DP-Vault" target="_self">3DP Vault</a></p>
+<p class="has-incomplete"><a href="#3DP-Wall" target="_self">3DP Wall</a></p>
 <p><a href="#Adaptive-Extrusion" target="_self">Adaptive Extrusion</a></p>
 <p><a href="#Additive-and-Subtractive" target="_self">Additive and Subtractive</a></p>
-<p><a href="#Artificial-Reef" target="_self">Artificial Reef</a></p>
-<p><a href="#Biopolymer" target="_self">Biopolymer</a></p>
-<p><a href="#Continuous-Path" target="_self">Continuous Path</a></p>
-<p><a href="#Detail" target="_self">Detail</a></p>
+<p class="has-incomplete"><a href="#Artificial-Reef" target="_self">Artificial Reef</a></p>
+<p class="has-incomplete"><a href="#Biopolymer" target="_self">Biopolymer</a></p>
+<p class="has-incomplete"><a href="#Continuous-Path" target="_self">Continuous Path</a></p>
+<p class="has-incomplete"><a href="#Detail" target="_self">Detail</a></p>
 <p><a href="#Extrusion-Behavior" target="_self">Extrusion Behavior</a></p>
 <p><a href="#Functionally-Graded-3DP" target="_self">Functionally Graded 3DP</a></p>
 <p><a href="#Multi-Axis-Printing" target="_self">Multi Axis Printing</a></p>
-<p><a href="#Multi-Material-3DP" target="_self">Multi Material 3DP</a></p>
+<p class="has-incomplete"><a href="#Multi-Material-3DP" target="_self">Multi Material 3DP</a></p>
 <p><a href="#Non-Parallel-3DP" target="_self">Non Parallel 3DP</a></p>
 <p><a href="#Non-Standard-Nozzle" target="_self">Non Standard Nozzle</a></p>
-<p><a href="#Overhang" target="_self">Overhang</a></p>
+<p class="has-incomplete"><a href="#Overhang" target="_self">Overhang</a></p>
 <p><a href="#Path-Deviation" target="_self">Path Deviation</a></p>
 <p><a href="#Path-Orientation" target="_self">Path Orientation</a></p>
 <p><a href="#Rapid-Prototyping" target="_self">Rapid Prototyping</a></p>
 <p><a href="#Spatial-Printing" target="_self">Spatial Printing</a></p>
-<p><a href="#Support-Structure" target="_self">Support Structure</a></p></div></nav>
-<main class="content"><span id="3DP-Beam"></span><div class="theme-box"><h2>3DP-Beam</h2>
+<p class="has-incomplete"><a href="#Support-Structure" target="_self">Support Structure</a></p></div></nav>
+<main class="content"><span id="__starred"></span><div class="theme-box starred-box"><h2>★ Starred</h2>
+<div class="entry is-incomplete" data-key="Xing-2021-Overhang" data-category="Additive-Manufacturing"><div class="title-box starred incomplete" title="Incomplete: missing image"><span class="star-badge" title="Starred">★</span><h4><div class="s">Xing-2021-Overhang</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Xing-2021-Overhang.pdf">Shell thickening for extrusion-based ceramics printing</a></h4></div>
+</div>
+</div>
+<span id="3DP-Beam"></span><div class="theme-box"><h2>3DP-Beam</h2>
 <div class="entry" data-key="Asprone-2018-3DP-Beam" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Asprone-2018-3DP-Beam</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Asprone-2018-3DP-Beam%203D%20printing%20of%20reinforced%20concrete%20elements%20Technology%20and%20design%20approach.pdf">3D printing of reinforced concrete elements: Technology and design approach</a></h4></div>
 <a href="../Library/Additive-Manufacturing/Asprone-2018-3DP-Beam%203D%20printing%20of%20reinforced%20concrete%20elements%20Technology%20and%20design%20approach.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Asprone-2018-3DP-Beam%203D%20printing%20of%20reinforced%20concrete%20elements%20Technology%20and%20design%20approach.jpg" data-file="Asprone-2018-3DP-Beam 3D printing of reinforced concrete elements Technology and design approach.jpg"></div></a>
 <a href="../Library/Additive-Manufacturing/Asprone-2018-3DP-Beam%203D%20printing%20of%20reinforced%20concrete%20elements%20Technology%20and%20design%20approach.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Asprone-2018-3DP-Beam%203D%20printing%20of%20reinforced%20concrete%20elements%20Technology%20and%20design%20approach2.jpg" data-file="Asprone-2018-3DP-Beam 3D printing of reinforced concrete elements Technology and design approach2.jpg"></div></a>
@@ -173,7 +203,7 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Additive-Manufacturing/Vantyghem-2020-3DP-Beam%203D%20printing%20of%20a%20post-tensioned%20concrete%20girder%20designed%20by%20topology%20optimization.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Vantyghem-2020-3DP-Beam%203D%20printing%20of%20a%20post-tensioned%20concrete%20girder%20designed%20by%20topology%20optimization.jpg" data-file="Vantyghem-2020-3DP-Beam 3D printing of a post-tensioned concrete girder designed by topology optimization.jpg"></div></a>
 <a href="../Library/Additive-Manufacturing/Vantyghem-2020-3DP-Beam%203D%20printing%20of%20a%20post-tensioned%20concrete%20girder%20designed%20by%20topology%20optimization.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Vantyghem-2020-3DP-Beam%203D%20printing%20of%20a%20post-tensioned%20concrete%20girder%20designed%20by%20topology%20optimization2.jpg" data-file="Vantyghem-2020-3DP-Beam 3D printing of a post-tensioned concrete girder designed by topology optimization2.jpg"></div></a>
 </div>
-<div class="entry" data-key="Bolhassani-2024-3DP-Beam" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Bolhassani-2024-3DP-Beam</div><div class="divider"></div>The effect of post-tensioning on the behavior of small-scale 3D-printed concrete beams</h4></div>
+<div class="entry is-incomplete" data-key="Bolhassani-2024-3DP-Beam" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Bolhassani-2024-3DP-Beam</div><div class="divider"></div>The effect of post-tensioning on the behavior of small-scale 3D-printed concrete beams</h4></div>
 </div>
 </div>
 <span id="3DP-Biomaterial"></span><div class="theme-box"><h2>3DP-Biomaterial</h2>
@@ -181,9 +211,9 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Additive-Manufacturing/Diniz-2022-3DP-Biomaterial%20Living%20Systems%20Thinking%20and%20Making%203D%20Printing%20with%20Mycelium%20and%20Upcyled%20Waste%20Materials.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Diniz-2022-3DP-Biomaterial%20Living%20Systems%20Thinking%20and%20Making%203D%20Printing%20with%20Mycelium%20and%20Upcyled%20Waste%20Materials.jpg" data-file="Diniz-2022-3DP-Biomaterial Living Systems Thinking and Making 3D Printing with Mycelium and Upcyled Waste Materials.jpg"></div></a>
 <a href="../Library/Additive-Manufacturing/Diniz-2022-3DP-Biomaterial%20Living%20Systems%20Thinking%20and%20Making%203D%20Printing%20with%20Mycelium%20and%20Upcyled%20Waste%20Materials.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Diniz-2022-3DP-Biomaterial%20Living%20Systems%20Thinking%20and%20Making%203D%20Printing%20with%20Mycelium%20and%20Upcyled%20Waste%20Materials2.jpg" data-file="Diniz-2022-3DP-Biomaterial Living Systems Thinking and Making 3D Printing with Mycelium and Upcyled Waste Materials2.jpg"></div></a>
 </div>
-<div class="entry" data-key="Sanandiya-2018-3DP-Biomaterial" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Sanandiya-2018-3DP-Biomaterial</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Sanandiya-2018-3DP-Biomaterial.pdf">Large-scale additive manufacturing with bioinspired cellulosic materials</a></h4></div>
+<div class="entry is-incomplete" data-key="Sanandiya-2018-3DP-Biomaterial" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Sanandiya-2018-3DP-Biomaterial</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Sanandiya-2018-3DP-Biomaterial.pdf">Large-scale additive manufacturing with bioinspired cellulosic materials</a></h4></div>
 </div>
-<div class="entry" data-key="Dritsas-2020-3DP-Biomaterial" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Dritsas-2020-3DP-Biomaterial</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Dritsas-2020-3DP-Biomaterial.pdf">CELLULOSIC BIOCOMPOSITES FOR SUSTAINABLE MANUFACTURING</a></h4></div>
+<div class="entry is-incomplete" data-key="Dritsas-2020-3DP-Biomaterial" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Dritsas-2020-3DP-Biomaterial</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Dritsas-2020-3DP-Biomaterial.pdf">CELLULOSIC BIOCOMPOSITES FOR SUSTAINABLE MANUFACTURING</a></h4></div>
 </div>
 </div>
 <span id="3DP-Bridge"></span><div class="theme-box"><h2>3DP-Bridge</h2>
@@ -244,15 +274,15 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <div class="entry" data-key="Ororbia-2024-3DP-Canopy" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Ororbia-2024-3DP-Canopy</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Ororbia-2024-3DP-Canopy%20Experimental%20study%20of%20a%20funicular%20concrete%20beam%20prototype.pdf">Experimental study of a funicular concrete beam prototype</a></h4></div>
 <a href="../Library/Additive-Manufacturing/Ororbia-2024-3DP-Canopy%20Experimental%20study%20of%20a%20funicular%20concrete%20beam%20prototype.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Ororbia-2024-3DP-Canopy%20Experimental%20study%20of%20a%20funicular%20concrete%20beam%20prototype.jpg" data-file="Ororbia-2024-3DP-Canopy Experimental study of a funicular concrete beam prototype.jpg"></div></a>
 </div>
-<div class="entry" data-key="Ororbia-2025-3DP-Canopy" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Ororbia-2025-3DP-Canopy</div><div class="divider"></div>Design of Concrete 3D Printed, Post-Tensioned Spanning Structures with Embedded Triply Periodic Minimal Surfaces</h4></div>
+<div class="entry is-incomplete" data-key="Ororbia-2025-3DP-Canopy" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Ororbia-2025-3DP-Canopy</div><div class="divider"></div>Design of Concrete 3D Printed, Post-Tensioned Spanning Structures with Embedded Triply Periodic Minimal Surfaces</h4></div>
 </div>
-<div class="entry" data-key="Yavartanoo-2025-3DP-Canopy" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Yavartanoo-2025-3DP-Canopy</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Yavartanoo-2025-3DP-Canopy%20-%20Advanced%20Finite%20Element%20Modeling%20of%203D%20Printed%20Post%20Tensioned%20Concrete%20Beams%20with%20Experimental%20Validation.pdf">Advanced Finite Element Modeling of 3D-Printed Post-Tensioned Concrete Beams with Experimental Validation</a></h4></div>
+<div class="entry is-incomplete" data-key="Yavartanoo-2025-3DP-Canopy" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Yavartanoo-2025-3DP-Canopy</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Yavartanoo-2025-3DP-Canopy%20-%20Advanced%20Finite%20Element%20Modeling%20of%203D%20Printed%20Post%20Tensioned%20Concrete%20Beams%20with%20Experimental%20Validation.pdf">Advanced Finite Element Modeling of 3D-Printed Post-Tensioned Concrete Beams with Experimental Validation</a></h4></div>
 </div>
 <div class="entry" data-key="Chai-2026-3DP-Canopy" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Chai-2026-3DP-Canopy</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Chai-2026-3DP-Canopy%20Design-to-fabrication%20workflow%20for%203D%20concrete%20printed%20structures%20with%20embedded%20periodic%20anticlastic%20surfaces.pdf">Design-to-fabrication workflow for 3D concrete printed structures with embedded periodic anticlastic surfaces</a></h4></div>
 <a href="../Library/Additive-Manufacturing/Chai-2026-3DP-Canopy%20Design-to-fabrication%20workflow%20for%203D%20concrete%20printed%20structures%20with%20embedded%20periodic%20anticlastic%20surfaces.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Chai-2026-3DP-Canopy%20Design-to-fabrication%20workflow%20for%203D%20concrete%20printed%20structures%20with%20embedded%20periodic%20anticlastic%20surfaces.png" data-file="Chai-2026-3DP-Canopy Design-to-fabrication workflow for 3D concrete printed structures with embedded periodic anticlastic surfaces.png"></div></a>
 <a href="../Library/Additive-Manufacturing/Chai-2026-3DP-Canopy%20Design-to-fabrication%20workflow%20for%203D%20concrete%20printed%20structures%20with%20embedded%20periodic%20anticlastic%20surfaces.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Chai-2026-3DP-Canopy%20Design-to-fabrication%20workflow%20for%203D%20concrete%20printed%20structures%20with%20embedded%20periodic%20anticlastic%20surfaces2.png" data-file="Chai-2026-3DP-Canopy Design-to-fabrication workflow for 3D concrete printed structures with embedded periodic anticlastic surfaces2.png"></div></a>
 </div>
-<div class="entry" data-key="Akbarzadeh-2026-3DP-Canopy" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Akbarzadeh-2026-3DP-Canopy</div><div class="divider"></div>3D-Printed, Post-Tensioned High-Performance Concrete Canopy</h4></div>
+<div class="entry is-incomplete" data-key="Akbarzadeh-2026-3DP-Canopy" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Akbarzadeh-2026-3DP-Canopy</div><div class="divider"></div>3D-Printed, Post-Tensioned High-Performance Concrete Canopy</h4></div>
 </div>
 </div>
 <span id="3DP-Ceiling"></span><div class="theme-box"><h2>3DP-Ceiling</h2>
@@ -263,7 +293,7 @@ h2 { padding-left: 10pt; color: #D0121B; }
 </div>
 </div>
 <span id="3DP-Chair"></span><div class="theme-box"><h2>3DP-Chair</h2>
-<div class="entry" data-key="Bae-2025-3DP-Chair" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Bae-2025-3DP-Chair</div><div class="divider"></div>KlimaStol: 3D-printed Cooling Chair for Mitigating Outdoor Heat Stress</h4></div>
+<div class="entry is-incomplete" data-key="Bae-2025-3DP-Chair" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Bae-2025-3DP-Chair</div><div class="divider"></div>KlimaStol: 3D-printed Cooling Chair for Mitigating Outdoor Heat Stress</h4></div>
 </div>
 </div>
 <span id="3DP-Column"></span><div class="theme-box"><h2>3DP-Column</h2>
@@ -444,7 +474,7 @@ h2 { padding-left: 10pt; color: #D0121B; }
 </div>
 </div>
 <span id="3DP-Cylinder"></span><div class="theme-box"><h2>3DP-Cylinder</h2>
-<div class="entry" data-key="Vertico-2023-3DP-Cylinder" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Vertico-2023-3DP-Cylinder</div><div class="divider"></div>Serial production for concrete 3D printing.</h4></div>
+<div class="entry is-incomplete" data-key="Vertico-2023-3DP-Cylinder" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Vertico-2023-3DP-Cylinder</div><div class="divider"></div>Serial production for concrete 3D printing.</h4></div>
 </div>
 </div>
 <span id="3DP-Dome"></span><div class="theme-box"><h2>3DP-Dome</h2>
@@ -455,7 +485,7 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <div class="entry" data-key="Prasittisopin-2021-3DP-Dome" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Prasittisopin-2021-3DP-Dome</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Prasittisopin-2021-3DP-Dome%20Design%20and%20Construction%20Method%20of%20a%203D%20Concrete%20Printing%20Self-Supporting%20Curvilinear%20Pavilion.pdf">Design and Construction Method of a 3D Concrete Printing Self-Supporting Curvilinear Pavilion</a></h4></div>
 <a href="../Library/Additive-Manufacturing/Prasittisopin-2021-3DP-Dome%20Design%20and%20Construction%20Method%20of%20a%203D%20Concrete%20Printing%20Self-Supporting%20Curvilinear%20Pavilion.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Prasittisopin-2021-3DP-Dome%20Design%20and%20Construction%20Method%20of%20a%203D%20Concrete%20Printing%20Self-Supporting%20Curvilinear%20Pavilion.jpg" data-file="Prasittisopin-2021-3DP-Dome Design and Construction Method of a 3D Concrete Printing Self-Supporting Curvilinear Pavilion.jpg"></div></a>
 </div>
-<div class="entry" data-key="Xu-2021-3DP-Dome" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Xu-2021-3DP-Dome</div><div class="divider"></div>A Robot-3D Printed Concrete Book Cabin / Professor XU Weiguo&#x27;s Team | ArchDaily</h4></div>
+<div class="entry is-incomplete" data-key="Xu-2021-3DP-Dome" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Xu-2021-3DP-Dome</div><div class="divider"></div>A Robot-3D Printed Concrete Book Cabin / Professor XU Weiguo&#x27;s Team | ArchDaily</h4></div>
 </div>
 </div>
 <span id="3DP-Earth"></span><div class="theme-box"><h2>3DP-Earth</h2>
@@ -540,9 +570,9 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <div class="entry" data-key="Zhi-2025-3DP-Floor" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Zhi-2025-3DP-Floor</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Zhi-2025-3DP-Floor%20Toolpath%20Optimization%20for%20a%20Post-Tensioned%20Concrete%203D-Printed%20Floor%20Structure.pdf">Toolpath Optimization for a Post-Tensioned Concrete 3D-Printed Floor Structure</a></h4></div>
 <a href="../Library/Additive-Manufacturing/Zhi-2025-3DP-Floor%20Toolpath%20Optimization%20for%20a%20Post-Tensioned%20Concrete%203D-Printed%20Floor%20Structure.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Zhi-2025-3DP-Floor%20Toolpath%20Optimization%20for%20a%20Post-Tensioned%20Concrete%203D-Printed%20Floor%20Structure.png" data-file="Zhi-2025-3DP-Floor Toolpath Optimization for a Post-Tensioned Concrete 3D-Printed Floor Structure.png"></div></a>
 </div>
-<div class="entry" data-key="Zhi-2026-3DP-Floor" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Zhi-2026-3DP-Floor</div><div class="divider"></div>Toolpath Optimization of Complex 3D Concrete Printed Modular Structures</h4></div>
+<div class="entry is-incomplete" data-key="Zhi-2026-3DP-Floor" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Zhi-2026-3DP-Floor</div><div class="divider"></div>Toolpath Optimization of Complex 3D Concrete Printed Modular Structures</h4></div>
 </div>
-<div class="entry" data-key="Motavaselian-2026-3DP-Floor" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Motavaselian-2026-3DP-Floor</div><div class="divider"></div>3D-Printed Dual-Banded Post-Tensioned Funicular Concrete Floor</h4></div>
+<div class="entry is-incomplete" data-key="Motavaselian-2026-3DP-Floor" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Motavaselian-2026-3DP-Floor</div><div class="divider"></div>3D-Printed Dual-Banded Post-Tensioned Funicular Concrete Floor</h4></div>
 </div>
 </div>
 <span id="3DP-Formwork"></span><div class="theme-box"><h2>3DP-Formwork</h2>
@@ -553,13 +583,13 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Additive-Manufacturing/Wang-2020-3DP-Formwork%203d-Printed%20Bending-Active%20Formwork%20for%20Shell%20Structures.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Wang-2020-3DP-Formwork%203d-Printed%20Bending-Active%20Formwork%20for%20Shell%20Structures4.png" data-file="Wang-2020-3DP-Formwork 3d-Printed Bending-Active Formwork for Shell Structures4.png"></div></a>
 <a href="../Library/Additive-Manufacturing/Wang-2020-3DP-Formwork%203d-Printed%20Bending-Active%20Formwork%20for%20Shell%20Structures.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Wang-2020-3DP-Formwork%203d-Printed%20Bending-Active%20Formwork%20for%20Shell%20Structures5.png" data-file="Wang-2020-3DP-Formwork 3d-Printed Bending-Active Formwork for Shell Structures5.png"></div></a>
 </div>
-<div class="entry" data-key="Wang-2022-3DP-Formwork" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Wang-2022-3DP-Formwork</div><div class="divider"></div>Interfacial bonding properties of 3D printed permanent formwork with the post-casted concrete</h4></div>
+<div class="entry is-incomplete" data-key="Wang-2022-3DP-Formwork" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Wang-2022-3DP-Formwork</div><div class="divider"></div>Interfacial bonding properties of 3D printed permanent formwork with the post-casted concrete</h4></div>
 </div>
 </div>
 <span id="3DP-Glass-Review"></span><div class="theme-box"><h2>3DP-Glass-Review</h2>
-<div class="entry" data-key="Zhang-2021-3DP-Glass-Review" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Zhang-2021-3DP-Glass-Review</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Zhang-2021-3DP-Glass-Review.pdf">3D printing of glass by additive manufacturing techniques: a review</a></h4></div>
+<div class="entry is-incomplete" data-key="Zhang-2021-3DP-Glass-Review" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Zhang-2021-3DP-Glass-Review</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Zhang-2021-3DP-Glass-Review.pdf">3D printing of glass by additive manufacturing techniques: a review</a></h4></div>
 </div>
-<div class="entry" data-key="Xin-2023-3DP-Glass-Review" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Xin-2023-3DP-Glass-Review</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Xin-2023-3DP-Glass-Review.pdf">A comprehensive review on additive manufacturing of glass: Recent progress and future outlook</a></h4></div>
+<div class="entry is-incomplete" data-key="Xin-2023-3DP-Glass-Review" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Xin-2023-3DP-Glass-Review</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Xin-2023-3DP-Glass-Review.pdf">A comprehensive review on additive manufacturing of glass: Recent progress and future outlook</a></h4></div>
 </div>
 </div>
 <span id="3DP-House"></span><div class="theme-box"><h2>3DP-House</h2>
@@ -647,11 +677,11 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Additive-Manufacturing/Zhang-2022-3DP-Lattice%20Mechanical%20behaviors%20regulation%20of%20triply%20periodic%20minimal%20surface%20structures%20with%20crystal%20twinning.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Zhang-2022-3DP-Lattice%20Mechanical%20behaviors%20regulation%20of%20triply%20periodic%20minimal%20surface%20structures%20with%20crystal%20twinning.jpg" data-file="Zhang-2022-3DP-Lattice Mechanical behaviors regulation of triply periodic minimal surface structures with crystal twinning.jpg"></div></a>
 <a href="../Library/Additive-Manufacturing/Zhang-2022-3DP-Lattice%20Mechanical%20behaviors%20regulation%20of%20triply%20periodic%20minimal%20surface%20structures%20with%20crystal%20twinning.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Zhang-2022-3DP-Lattice%20Mechanical%20behaviors%20regulation%20of%20triply%20periodic%20minimal%20surface%20structures%20with%20crystal%20twinning2.jpg" data-file="Zhang-2022-3DP-Lattice Mechanical behaviors regulation of triply periodic minimal surface structures with crystal twinning2.jpg"></div></a>
 </div>
-<div class="entry" data-key="Yu-2025-3DP-Lattice" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Yu-2025-3DP-Lattice</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Yu-2025-3DP-Lattice%20-%203D%20Concrete%20Printing%20of%20Triply%20Periodic%20Minimum%20Surfaces%20for%20Enhanced%20Carbon%20Capture%20and%20Storage.pdf">3D Concrete Printing of Triply Periodic Minimum Surfaces for Enhanced Carbon Capture and Storage</a></h4></div>
+<div class="entry is-incomplete" data-key="Yu-2025-3DP-Lattice" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Yu-2025-3DP-Lattice</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Yu-2025-3DP-Lattice%20-%203D%20Concrete%20Printing%20of%20Triply%20Periodic%20Minimum%20Surfaces%20for%20Enhanced%20Carbon%20Capture%20and%20Storage.pdf">3D Concrete Printing of Triply Periodic Minimum Surfaces for Enhanced Carbon Capture and Storage</a></h4></div>
 </div>
 </div>
 <span id="3DP-Material"></span><div class="theme-box"><h2>3DP-Material</h2>
-<div class="entry" data-key="Compton-2014-3DP-Material" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Compton-2014-3DP-Material</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Compton-2014-3DP-Material%203D%E2%80%90Printing%20of%20Lightweight%20Cellular%20Composites.pdf">3D‐Printing of Lightweight Cellular Composites</a></h4></div>
+<div class="entry is-incomplete" data-key="Compton-2014-3DP-Material" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Compton-2014-3DP-Material</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Compton-2014-3DP-Material%203D%E2%80%90Printing%20of%20Lightweight%20Cellular%20Composites.pdf">3D‐Printing of Lightweight Cellular Composites</a></h4></div>
 </div>
 </div>
 <span id="3DP-Pavilion"></span><div class="theme-box"><h2>3DP-Pavilion</h2>
@@ -663,7 +693,7 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Additive-Manufacturing/Wu-2022-3DP-Pavilion%20Digital%20Design%20and%20Fabrication%20of%20a%203D%20Concrete%20Printed%20Funicular%20Spatial%20Structure.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Wu-2022-3DP-Pavilion%20Digital%20Design%20and%20Fabrication%20of%20a%203D%20Concrete%20Printed%20Funicular%20Spatial%20Structure5.jpg" data-file="Wu-2022-3DP-Pavilion Digital Design and Fabrication of a 3D Concrete Printed Funicular Spatial Structure5.jpg"></div></a>
 <a href="../Library/Additive-Manufacturing/Wu-2022-3DP-Pavilion%20Digital%20Design%20and%20Fabrication%20of%20a%203D%20Concrete%20Printed%20Funicular%20Spatial%20Structure.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Wu-2022-3DP-Pavilion%20Digital%20Design%20and%20Fabrication%20of%20a%203D%20Concrete%20Printed%20Funicular%20Spatial%20Structure6.jpg" data-file="Wu-2022-3DP-Pavilion Digital Design and Fabrication of a 3D Concrete Printed Funicular Spatial Structure6.jpg"></div></a>
 </div>
-<div class="entry" data-key="Vertico-2025-3DP-Pavilion" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Vertico-2025-3DP-Pavilion</div><div class="divider"></div>Architectural Marvel: 3D-Printed HPA Pavilion | Vertico</h4></div>
+<div class="entry is-incomplete" data-key="Vertico-2025-3DP-Pavilion" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Vertico-2025-3DP-Pavilion</div><div class="divider"></div>Architectural Marvel: 3D-Printed HPA Pavilion | Vertico</h4></div>
 </div>
 </div>
 <span id="3DP-Performance"></span><div class="theme-box"><h2>3DP-Performance</h2>
@@ -768,9 +798,9 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Additive-Manufacturing/Zhuo-2021-3DP-Reinforcement%20Material%20extrusion%20additive%20manufacturing%20of%20continuous%20fibre%20reinforced%20polymer%20matrix%20composites%20A%20review%20and%20outlook.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Zhuo-2021-3DP-Reinforcement%20Material%20extrusion%20additive%20manufacturing%20of%20continuous%20fibre%20reinforced%20polymer%20matrix%20composites%20A%20review%20and%20outlook3.jpg" data-file="Zhuo-2021-3DP-Reinforcement Material extrusion additive manufacturing of continuous fibre reinforced polymer matrix composites A review and outlook3.jpg"></div></a>
 <a href="../Library/Additive-Manufacturing/Zhuo-2021-3DP-Reinforcement%20Material%20extrusion%20additive%20manufacturing%20of%20continuous%20fibre%20reinforced%20polymer%20matrix%20composites%20A%20review%20and%20outlook.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Zhuo-2021-3DP-Reinforcement%20Material%20extrusion%20additive%20manufacturing%20of%20continuous%20fibre%20reinforced%20polymer%20matrix%20composites%20A%20review%20and%20outlook4.jpg" data-file="Zhuo-2021-3DP-Reinforcement Material extrusion additive manufacturing of continuous fibre reinforced polymer matrix composites A review and outlook4.jpg"></div></a>
 </div>
-<div class="entry" data-key="Nerella-2018-3DP-Reinforcement" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Nerella-2018-3DP-Reinforcement</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Nerella-2018-3DP-Reinforcement%20Incorporating%20reinforcement%20into%20digital%20concrete%20construction.pdf">Incorporating reinforcement into digital concrete construction</a></h4></div>
+<div class="entry is-incomplete" data-key="Nerella-2018-3DP-Reinforcement" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Nerella-2018-3DP-Reinforcement</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Nerella-2018-3DP-Reinforcement%20Incorporating%20reinforcement%20into%20digital%20concrete%20construction.pdf">Incorporating reinforcement into digital concrete construction</a></h4></div>
 </div>
-<div class="entry" data-key="Shimizu-Corporation-2025-3DP-Reinforcement" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Shimizu-Corporation-2025-3DP-Reinforcement</div><div class="divider"></div>From the Institute of Technology Succeeding to create Massive Columns Having a Free-form Curved Surface With 3 ... u Corporation</h4></div>
+<div class="entry is-incomplete" data-key="Shimizu-Corporation-2025-3DP-Reinforcement" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Shimizu-Corporation-2025-3DP-Reinforcement</div><div class="divider"></div>From the Institute of Technology Succeeding to create Massive Columns Having a Free-form Curved Surface With 3 ... u Corporation</h4></div>
 </div>
 </div>
 <span id="3DP-Review"></span><div class="theme-box"><h2>3DP-Review</h2>
@@ -818,7 +848,7 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <div class="entry" data-key="Pignatelli-2022-3DP-Review" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Pignatelli-2022-3DP-Review</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Pignatelli-2022-3DP-Review.pdf">An application- and market-oriented review on large format additive manufacturing, focusing on polymer pellet-based 3D printing</a></h4></div>
 <a href="../Library/Additive-Manufacturing/Pignatelli-2022-3DP-Review.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Pignatelli-2022-3DP-Review.png" data-file="Pignatelli-2022-3DP-Review.png"></div></a>
 </div>
-<div class="entry" data-key="Vicente-2023-3DP-Review" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Vicente-2023-3DP-Review</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Vicente-2023-3DP-Review.pdf">Large-format additive manufacturing of polymer extrusion-based deposition systems: review and applications</a></h4></div>
+<div class="entry is-incomplete" data-key="Vicente-2023-3DP-Review" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Vicente-2023-3DP-Review</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Vicente-2023-3DP-Review.pdf">Large-format additive manufacturing of polymer extrusion-based deposition systems: review and applications</a></h4></div>
 </div>
 </div>
 <span id="3DP-Rheology"></span><div class="theme-box"><h2>3DP-Rheology</h2>
@@ -849,7 +879,7 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Additive-Manufacturing/Brodmann-2024-3DP-Shell.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Brodmann-2024-3DP-Shell%202.png" data-file="Brodmann-2024-3DP-Shell 2.png"></div></a>
 <a href="../Library/Additive-Manufacturing/Brodmann-2024-3DP-Shell.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Brodmann-2024-3DP-Shell.png" data-file="Brodmann-2024-3DP-Shell.png"></div></a>
 </div>
-<div class="entry" data-key="AM-Chronicle-2024-3DP-Shell" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">AM-Chronicle-2024-3DP-Shell</div><div class="divider"></div>ICON Develops 3D Printer To Build Enclosed Multi-storey Structures</h4></div>
+<div class="entry is-incomplete" data-key="AM-Chronicle-2024-3DP-Shell" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">AM-Chronicle-2024-3DP-Shell</div><div class="divider"></div>ICON Develops 3D Printer To Build Enclosed Multi-storey Structures</h4></div>
 </div>
 </div>
 <span id="3DP-Simulation"></span><div class="theme-box"><h2>3DP-Simulation</h2>
@@ -885,16 +915,16 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Additive-Manufacturing/Vantyghem-2021-3DP-Simulation%20VoxelPrint%20A%20Grasshopper%20plug-in%20for%20voxel-based%20numerical%20simulation%20of%20concrete%20printing.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Vantyghem-2021-3DP-Simulation%20VoxelPrint%20A%20Grasshopper%20plug-in%20for%20voxel-based%20numerical%20simulation%20of%20concrete%20printing4.jpg" data-file="Vantyghem-2021-3DP-Simulation VoxelPrint A Grasshopper plug-in for voxel-based numerical simulation of concrete printing4.jpg"></div></a>
 <a href="../Library/Additive-Manufacturing/Vantyghem-2021-3DP-Simulation%20VoxelPrint%20A%20Grasshopper%20plug-in%20for%20voxel-based%20numerical%20simulation%20of%20concrete%20printing.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Vantyghem-2021-3DP-Simulation%20VoxelPrint%20A%20Grasshopper%20plug-in%20for%20voxel-based%20numerical%20simulation%20of%20concrete%20printing5.jpg" data-file="Vantyghem-2021-3DP-Simulation VoxelPrint A Grasshopper plug-in for voxel-based numerical simulation of concrete printing5.jpg"></div></a>
 </div>
-<div class="entry" data-key="Wolfs-2018-3DP-Simulation" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Wolfs-2018-3DP-Simulation</div><div class="divider"></div>Early age mechanical behaviour of 3D printed concrete: Numerical modelling and experimental testing</h4></div>
+<div class="entry is-incomplete" data-key="Wolfs-2018-3DP-Simulation" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Wolfs-2018-3DP-Simulation</div><div class="divider"></div>Early age mechanical behaviour of 3D printed concrete: Numerical modelling and experimental testing</h4></div>
 </div>
 <div class="entry" data-key="Wolfs-2019-3DP-Simulation" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Wolfs-2019-3DP-Simulation</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Wolfs-2019-3DP-Simulation%20Structural%20failure%20during%20extrusion-based%203D%20printing%20processes.pdf">Structural failure during extrusion-based 3D printing processes</a></h4></div>
 <a href="../Library/Additive-Manufacturing/Wolfs-2019-3DP-Simulation%20Structural%20failure%20during%20extrusion-based%203D%20printing%20processes.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Wolfs-2019-3DP-Simulation%20Structural%20failure%20during%20extrusion-based%203D%20printing%20processes.jpg" data-file="Wolfs-2019-3DP-Simulation Structural failure during extrusion-based 3D printing processes.jpg"></div></a>
 <a href="../Library/Additive-Manufacturing/Wolfs-2019-3DP-Simulation%20Structural%20failure%20during%20extrusion-based%203D%20printing%20processes.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Wolfs-2019-3DP-Simulation%20Structural%20failure%20during%20extrusion-based%203D%20printing%20processes2.jpg" data-file="Wolfs-2019-3DP-Simulation Structural failure during extrusion-based 3D printing processes2.jpg"></div></a>
 <a href="../Library/Additive-Manufacturing/Wolfs-2019-3DP-Simulation%20Structural%20failure%20during%20extrusion-based%203D%20printing%20processes.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Wolfs-2019-3DP-Simulation%20Structural%20failure%20during%20extrusion-based%203D%20printing%20processes3.jpg" data-file="Wolfs-2019-3DP-Simulation Structural failure during extrusion-based 3D printing processes3.jpg"></div></a>
 </div>
-<div class="entry" data-key="Perez-2021-3DP-Simulation" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Perez-2021-3DP-Simulation</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Perez-2021-3DP-Simulation.pdf">3DP-2020-0109-ver9-Perez_2P 23..32</a></h4></div>
+<div class="entry is-incomplete" data-key="Perez-2021-3DP-Simulation" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Perez-2021-3DP-Simulation</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Perez-2021-3DP-Simulation.pdf">3DP-2020-0109-ver9-Perez_2P 23..32</a></h4></div>
 </div>
-<div class="entry" data-key="Kamhawi-2026-3DP-Simulation" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Kamhawi-2026-3DP-Simulation</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Kamhawi-2026-3DP-Simulation%20CMAME_Modeling-Buildability-in-3D-Concrete-Printing_-A-Discontinuous-Galerkin-Method-with-Cohesive-Interfaces.pdf">Modeling buildability in 3D concrete printing: A discontinuous Galerkin method with cohesive interfaces</a></h4></div>
+<div class="entry is-incomplete" data-key="Kamhawi-2026-3DP-Simulation" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Kamhawi-2026-3DP-Simulation</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Kamhawi-2026-3DP-Simulation%20CMAME_Modeling-Buildability-in-3D-Concrete-Printing_-A-Discontinuous-Galerkin-Method-with-Cohesive-Interfaces.pdf">Modeling buildability in 3D concrete printing: A discontinuous Galerkin method with cohesive interfaces</a></h4></div>
 </div>
 </div>
 <span id="3DP-System"></span><div class="theme-box"><h2>3DP-System</h2>
@@ -984,11 +1014,11 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Additive-Manufacturing/Duarte-2024-3DP-Vault%20Workflow%20for%20generating%2C%20simulating%2C%20and%20optimizing%20form%20and%20toolpath%20in%203D%20concrete%20printing%20of%20vaults.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Duarte-2024-3DP-Vault%20Workflow%20for%20generating%2C%20simulating%2C%20and%20optimizing%20form%20and%20toolpath%20in%203D%20concrete%20printing%20of%20vaults2.jpg" data-file="Duarte-2024-3DP-Vault Workflow for generating, simulating, and optimizing form and toolpath in 3D concrete printing of vaults2.jpg"></div></a>
 <a href="../Library/Additive-Manufacturing/Duarte-2024-3DP-Vault%20Workflow%20for%20generating%2C%20simulating%2C%20and%20optimizing%20form%20and%20toolpath%20in%203D%20concrete%20printing%20of%20vaults.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Duarte-2024-3DP-Vault%20Workflow%20for%20generating%2C%20simulating%2C%20and%20optimizing%20form%20and%20toolpath%20in%203D%20concrete%20printing%20of%20vaults3.png" data-file="Duarte-2024-3DP-Vault Workflow for generating, simulating, and optimizing form and toolpath in 3D concrete printing of vaults3.png"></div></a>
 </div>
-<div class="entry" data-key="Vertico-2025-3DP-Vault" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Vertico-2025-3DP-Vault</div><div class="divider"></div>Aevum by Zaha Hadid \&amp; Vertico: Concrete Innovation in Architecture</h4></div>
+<div class="entry is-incomplete" data-key="Vertico-2025-3DP-Vault" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Vertico-2025-3DP-Vault</div><div class="divider"></div>Aevum by Zaha Hadid \&amp; Vertico: Concrete Innovation in Architecture</h4></div>
 </div>
-<div class="entry" data-key="Vertico-2025-3DP-Vault-2" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Vertico-2025-3DP-Vault-2</div><div class="divider"></div>Minimal surface | 3D Concrete Printing \&amp; Robotic Fabrication</h4></div>
+<div class="entry is-incomplete" data-key="Vertico-2025-3DP-Vault-2" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Vertico-2025-3DP-Vault-2</div><div class="divider"></div>Minimal surface | 3D Concrete Printing \&amp; Robotic Fabrication</h4></div>
 </div>
-<div class="entry" data-key="Carvalho-2018-3DP-Vault" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Carvalho-2018-3DP-Vault</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Carvalho-2018-3DP-Vault.pdf">Proceedings of the IASS Symposium 2018 Creativity in Structural Design</a></h4></div>
+<div class="entry is-incomplete" data-key="Carvalho-2018-3DP-Vault" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Carvalho-2018-3DP-Vault</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Carvalho-2018-3DP-Vault.pdf">Proceedings of the IASS Symposium 2018 Creativity in Structural Design</a></h4></div>
 </div>
 </div>
 <span id="3DP-Wall"></span><div class="theme-box"><h2>3DP-Wall</h2>
@@ -1002,15 +1032,15 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Additive-Manufacturing/Peters-2014-3DP-Wall%20Building%20Bytes%203D-Printed%20Bricks.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Peters-2014-3DP-Wall%20Building%20Bytes%203D-Printed%20Bricks.jpg" data-file="Peters-2014-3DP-Wall Building Bytes 3D-Printed Bricks.jpg"></div></a>
 <a href="../Library/Additive-Manufacturing/Peters-2014-3DP-Wall%20Building%20Bytes%203D-Printed%20Bricks.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Peters-2014-3DP-Wall%20Building%20Bytes%203D-Printed%20Bricks2.jpg" data-file="Peters-2014-3DP-Wall Building Bytes 3D-Printed Bricks2.jpg"></div></a>
 </div>
-<div class="entry" data-key="Baumit-2025-3DP-Wall" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Baumit-2025-3DP-Wall</div><div class="divider"></div>Baumit Bauminator 3D Concrete Printing System</h4></div>
+<div class="entry is-incomplete" data-key="Baumit-2025-3DP-Wall" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Baumit-2025-3DP-Wall</div><div class="divider"></div>Baumit Bauminator 3D Concrete Printing System</h4></div>
 </div>
-<div class="entry" data-key="ICON-2025-3DP-Wall" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">ICON-2025-3DP-Wall</div><div class="divider"></div>Announcing CarbonX - ICON</h4></div>
+<div class="entry is-incomplete" data-key="ICON-2025-3DP-Wall" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">ICON-2025-3DP-Wall</div><div class="divider"></div>Announcing CarbonX - ICON</h4></div>
 </div>
-<div class="entry" data-key="Luo-2023-3DP-Wall" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Luo-2023-3DP-Wall</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Luo-2023-3DP-Wall.pdf">Fabrication of Reinforced 3D Concrete Printing Formwork</a></h4></div>
+<div class="entry is-incomplete" data-key="Luo-2023-3DP-Wall" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Luo-2023-3DP-Wall</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Luo-2023-3DP-Wall.pdf">Fabrication of Reinforced 3D Concrete Printing Formwork</a></h4></div>
 </div>
-<div class="entry" data-key="Ribeiro-2025-3DP-Wall" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Ribeiro-2025-3DP-Wall</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Ribeiro-2025-3DP-Wall.pdf">3DCP composite systems: Additive manufacturing of a concrete and cellulose interlocking wall</a></h4></div>
+<div class="entry is-incomplete" data-key="Ribeiro-2025-3DP-Wall" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Ribeiro-2025-3DP-Wall</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Ribeiro-2025-3DP-Wall.pdf">3DCP composite systems: Additive manufacturing of a concrete and cellulose interlocking wall</a></h4></div>
 </div>
-<div class="entry" data-key="Sadakorn-2024-3DP-Wall" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Sadakorn-2024-3DP-Wall</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Sadakorn-2024-3DP-Wall.pdf">Improving the structural efficiency of textured three-dimensional concrete printing wall by architectural design</a></h4></div>
+<div class="entry is-incomplete" data-key="Sadakorn-2024-3DP-Wall" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Sadakorn-2024-3DP-Wall</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Sadakorn-2024-3DP-Wall.pdf">Improving the structural efficiency of textured three-dimensional concrete printing wall by architectural design</a></h4></div>
 </div>
 </div>
 <span id="Adaptive-Extrusion"></span><div class="theme-box"><h2>Adaptive-Extrusion</h2>
@@ -1040,15 +1070,15 @@ h2 { padding-left: 10pt; color: #D0121B; }
 </div>
 </div>
 <span id="Artificial-Reef"></span><div class="theme-box"><h2>Artificial-Reef</h2>
-<div class="entry" data-key="Machado-Romero-2026-Artificial-Reef" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Machado-Romero-2026-Artificial-Reef</div><div class="divider"></div>Harnessing Offshore Renewable Energy from High-Intensity Focused Ocean Waves Using 3D-Printed Undulating Porous Structures</h4></div>
+<div class="entry is-incomplete" data-key="Machado-Romero-2026-Artificial-Reef" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Machado-Romero-2026-Artificial-Reef</div><div class="divider"></div>Harnessing Offshore Renewable Energy from High-Intensity Focused Ocean Waves Using 3D-Printed Undulating Porous Structures</h4></div>
 </div>
 </div>
 <span id="Biopolymer"></span><div class="theme-box"><h2>Biopolymer</h2>
-<div class="entry" data-key="Akbari-2023-Biopolymer" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Akbari-2023-Biopolymer</div><div class="divider"></div>Bio-based Composite Spatial Shell Structures</h4></div>
+<div class="entry is-incomplete" data-key="Akbari-2023-Biopolymer" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Akbari-2023-Biopolymer</div><div class="divider"></div>Bio-based Composite Spatial Shell Structures</h4></div>
 </div>
-<div class="entry" data-key="MogasSoldevila-2024-Biopolymer" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">MogasSoldevila-2024-Biopolymer</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/MogasSoldevila-2024-Biopolymer%20Driving%20macro-scale%20transformations%20in%20three-dimensional-printed%20biopolymer%20through%20controlled%20induction%20of%20molecular%20anisotropy%20at%20the%20nan.pdf">Driving macro-scale transformations in three-dimensional-printed biopolymers through controlled induction of m ... the nanoscale</a></h4></div>
+<div class="entry is-incomplete" data-key="MogasSoldevila-2024-Biopolymer" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">MogasSoldevila-2024-Biopolymer</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/MogasSoldevila-2024-Biopolymer%20Driving%20macro-scale%20transformations%20in%20three-dimensional-printed%20biopolymer%20through%20controlled%20induction%20of%20molecular%20anisotropy%20at%20the%20nan.pdf">Driving macro-scale transformations in three-dimensional-printed biopolymers through controlled induction of m ... the nanoscale</a></h4></div>
 </div>
-<div class="entry" data-key="MogasSoldevila-2025-Biopolymer" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">MogasSoldevila-2025-Biopolymer</div><div class="divider"></div>Designing with Printed Responsive Biomaterials: A Review</h4></div>
+<div class="entry is-incomplete" data-key="MogasSoldevila-2025-Biopolymer" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">MogasSoldevila-2025-Biopolymer</div><div class="divider"></div>Designing with Printed Responsive Biomaterials: A Review</h4></div>
 </div>
 </div>
 <span id="Continuous-Path"></span><div class="theme-box"><h2>Continuous-Path</h2>
@@ -1197,11 +1227,11 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <div class="entry" data-key="Zhong-2022-Continuous-Path" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Zhong-2022-Continuous-Path</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Zhong-2022-Continuous-Path%20As-Continuous-As-Possible%20Extrusion%20Fabrication%20of%20Surface%20Models.pdf">As-Continuous-As-Possible Extrusion-Based Fabrication of Surface Models</a></h4></div>
 <a href="../Library/Additive-Manufacturing/Zhong-2022-Continuous-Path%20As-Continuous-As-Possible%20Extrusion%20Fabrication%20of%20Surface%20Models.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Zhong-2022-Continuous-Path%20As-Continuous-As-Possible%20Extrusion%20Fabrication%20of%20Surface%20Models.jpg" data-file="Zhong-2022-Continuous-Path As-Continuous-As-Possible Extrusion Fabrication of Surface Models.jpg"></div></a>
 </div>
-<div class="entry" data-key="Cuevas-2020-Continuous-Path" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Cuevas-2020-Continuous-Path</div><div class="divider"></div>Advanced 3D Printing with Grasshopper®: Clay and FDM</h4></div>
+<div class="entry is-incomplete" data-key="Cuevas-2020-Continuous-Path" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Cuevas-2020-Continuous-Path</div><div class="divider"></div>Advanced 3D Printing with Grasshopper®: Clay and FDM</h4></div>
 </div>
 </div>
 <span id="Detail"></span><div class="theme-box"><h2>Detail</h2>
-<div class="entry" data-key="Zhi-2025-Detail" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Zhi-2025-Detail</div><div class="divider"></div>Prototyping 3D-Printed Compression-Dominant Funicular Floors Using Scaled Fabrication Models</h4></div>
+<div class="entry is-incomplete" data-key="Zhi-2025-Detail" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Zhi-2025-Detail</div><div class="divider"></div>Prototyping 3D-Printed Compression-Dominant Funicular Floors Using Scaled Fabrication Models</h4></div>
 </div>
 </div>
 <span id="Extrusion-Behavior"></span><div class="theme-box"><h2>Extrusion-Behavior</h2>
@@ -1334,7 +1364,7 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <div class="entry" data-key="Babaei-2017-Multi-Material-3DP" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Babaei-2017-Multi-Material-3DP</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Babaei-2017-Multi-Material-3DP%20Color%20contoning%20for%203D%20printing.pdf">Color contoning for 3D printing</a></h4></div>
 <a href="../Library/Additive-Manufacturing/Babaei-2017-Multi-Material-3DP%20Color%20contoning%20for%203D%20printing.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Babaei-2017-Multi-Material-3DP%20Color%20contoning%20for%203D%20printing.jpg" data-file="Babaei-2017-Multi-Material-3DP Color contoning for 3D printing.jpg"></div></a>
 </div>
-<div class="entry" data-key="Brown-2025-Multi-Material-3DP" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Brown-2025-Multi-Material-3DP</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Brown-2025-Multi-Material-3DP%20Multimaterial%20extrusion%203D%20printing%20printheads.pdf">Multimaterial extrusion 3D printing printheads</a></h4></div>
+<div class="entry is-incomplete" data-key="Brown-2025-Multi-Material-3DP" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Brown-2025-Multi-Material-3DP</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Brown-2025-Multi-Material-3DP%20Multimaterial%20extrusion%203D%20printing%20printheads.pdf">Multimaterial extrusion 3D printing printheads</a></h4></div>
 </div>
 <div class="entry" data-key="Chen-2013-Multi-Material-3DP" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Chen-2013-Multi-Material-3DP</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Chen-2013-Multi-Material-3DP%20Spec2Fab.pdf">Spec2Fab</a></h4></div>
 <a href="../Library/Additive-Manufacturing/Chen-2013-Multi-Material-3DP%20Spec2Fab.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Chen-2013-Multi-Material-3DP%20Spec2Fab2.jpg" data-file="Chen-2013-Multi-Material-3DP Spec2Fab2.jpg"></div></a>
@@ -1423,11 +1453,11 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Additive-Manufacturing/Vidimce-2013-Multi-Material-3DP%20OpenFab.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Vidimce-2013-Multi-Material-3DP%20OpenFab.jpg" data-file="Vidimce-2013-Multi-Material-3DP OpenFab.jpg"></div></a>
 <a href="../Library/Additive-Manufacturing/Vidimce-2013-Multi-Material-3DP%20OpenFab.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Vidimce-2013-Multi-Material-3DP%20OpenFab2.jpg" data-file="Vidimce-2013-Multi-Material-3DP OpenFab2.jpg"></div></a>
 </div>
-<div class="entry" data-key="Zhi-2026-Multi-Material-3DP" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Zhi-2026-Multi-Material-3DP</div><div class="divider"></div>As-Continuous-As-Possible Multi-Material Extrusion with Gradient Composition and Transition</h4></div>
+<div class="entry is-incomplete" data-key="Zhi-2026-Multi-Material-3DP" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Zhi-2026-Multi-Material-3DP</div><div class="divider"></div>As-Continuous-As-Possible Multi-Material Extrusion with Gradient Composition and Transition</h4></div>
 </div>
-<div class="entry" data-key="Lee-2024-Multi-Material-3DP" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Lee-2024-Multi-Material-3DP</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Lee-2024-Multi-Material-3DP.pdf">Multi-material Direct Ink Writing 3D Food Printing using Multi-channel Nozzle</a></h4></div>
+<div class="entry is-incomplete" data-key="Lee-2024-Multi-Material-3DP" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Lee-2024-Multi-Material-3DP</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Lee-2024-Multi-Material-3DP.pdf">Multi-material Direct Ink Writing 3D Food Printing using Multi-channel Nozzle</a></h4></div>
 </div>
-<div class="entry" data-key="Teng-2026-Multi-Material-3DP" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Teng-2026-Multi-Material-3DP</div><div class="divider"></div>Embodied Material Gradients: Reframing 3D-Printed Footwear through Circular Multi-Material Fabrication</h4></div>
+<div class="entry is-incomplete" data-key="Teng-2026-Multi-Material-3DP" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Teng-2026-Multi-Material-3DP</div><div class="divider"></div>Embodied Material Gradients: Reframing 3D-Printed Footwear through Circular Multi-Material Fabrication</h4></div>
 </div>
 </div>
 <span id="Non-Parallel-3DP"></span><div class="theme-box"><h2>Non-Parallel-3DP</h2>
@@ -1474,6 +1504,8 @@ h2 { padding-left: 10pt; color: #D0121B; }
 </div>
 </div>
 <span id="Overhang"></span><div class="theme-box"><h2>Overhang</h2>
+<div class="entry is-incomplete" data-key="Xing-2021-Overhang" data-category="Additive-Manufacturing"><div class="title-box starred incomplete" title="Incomplete: missing image"><span class="star-badge" title="Starred">★</span><h4><div class="s">Xing-2021-Overhang</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Xing-2021-Overhang.pdf">Shell thickening for extrusion-based ceramics printing</a></h4></div>
+</div>
 <div class="entry" data-key="Fernandez-vicente-2015-Overhang" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Fernandez-vicente-2015-Overhang</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Fernandez-vicente-2015-Overhang%20Identifying%20limitations%20for%20design%20for%20manufacturing%20with%20desktop%20FFF%203D%20printers.pdf">Identifying limitations for design for manufacturing with desktop FFF 3D printers</a></h4></div>
 <a href="../Library/Additive-Manufacturing/Fernandez-vicente-2015-Overhang%20Identifying%20limitations%20for%20design%20for%20manufacturing%20with%20desktop%20FFF%203D%20printers.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Fernandez-vicente-2015-Overhang%20Identifying%20limitations%20for%20design%20for%20manufacturing%20with%20desktop%20FFF%203D%20printers.jpg" data-file="Fernandez-vicente-2015-Overhang Identifying limitations for design for manufacturing with desktop FFF 3D printers.jpg"></div></a>
 </div>
@@ -1494,19 +1526,17 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Additive-Manufacturing/Zhi-2023-Overhang%20Local%20Optimization%20of%20Self-Supporting%20Shell%20Structures%20in%203D%20Printing%20a%20Skeleton%20Method.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Zhi-2023-Overhang%20Local%20Optimization%20of%20Self-Supporting%20Shell%20Structures%20in%203D%20Printing%20a%20Skeleton%20Method3.jpg" data-file="Zhi-2023-Overhang Local Optimization of Self-Supporting Shell Structures in 3D Printing a Skeleton Method3.jpg"></div></a>
 <a href="../Library/Additive-Manufacturing/Zhi-2023-Overhang%20Local%20Optimization%20of%20Self-Supporting%20Shell%20Structures%20in%203D%20Printing%20a%20Skeleton%20Method.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Zhi-2023-Overhang%20Local%20Optimization%20of%20Self-Supporting%20Shell%20Structures%20in%203D%20Printing%20a%20Skeleton%20Method4.jpg" data-file="Zhi-2023-Overhang Local Optimization of Self-Supporting Shell Structures in 3D Printing a Skeleton Method4.jpg"></div></a>
 </div>
-<div class="entry" data-key="Zhi-2025-Overhang" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Zhi-2025-Overhang</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Zhi-2025-Overhang%20-%20Surface%20Toolpath%20Twins%20of%20Shell%20Components%20in%203D%20Concrete%20Printing%20for%20Optimized%20Buildability%20and%20Surface%20Quality.pdf">Surface-Toolpath Twins of Shell Components in 3D Concrete Printing for Optimized Buildability and Surface Quality</a></h4></div>
+<div class="entry is-incomplete" data-key="Zhi-2025-Overhang" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Zhi-2025-Overhang</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Zhi-2025-Overhang%20-%20Surface%20Toolpath%20Twins%20of%20Shell%20Components%20in%203D%20Concrete%20Printing%20for%20Optimized%20Buildability%20and%20Surface%20Quality.pdf">Surface-Toolpath Twins of Shell Components in 3D Concrete Printing for Optimized Buildability and Surface Quality</a></h4></div>
 </div>
-<div class="entry" data-key="Zhi-2025-Overhang-2" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Zhi-2025-Overhang-2</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Zhi-2025-Overhang-2%20Surface%E2%80%90Toolpath%20Twins%20of%20Shell%20Components%20in%203D%20Concrete%20Printing%20for%20Optimized%20Buildability%20and%20Surface%20Quality.pdf">Surface-Toolpath Twins of Shell Components in 3D Concrete Printing for Optimized Buildability and Surface Quality</a></h4></div>
+<div class="entry is-incomplete" data-key="Zhi-2025-Overhang-2" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Zhi-2025-Overhang-2</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Zhi-2025-Overhang-2%20Surface%E2%80%90Toolpath%20Twins%20of%20Shell%20Components%20in%203D%20Concrete%20Printing%20for%20Optimized%20Buildability%20and%20Surface%20Quality.pdf">Surface-Toolpath Twins of Shell Components in 3D Concrete Printing for Optimized Buildability and Surface Quality</a></h4></div>
 </div>
 <div class="entry" data-key="Huang-2024-Overhang" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Huang-2024-Overhang</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Huang-2024-Overhang.pdf">Self-supporting lamellae: Shape variation methods for the 3D concrete printing of large overhang structures</a></h4></div>
 <a href="../Library/Additive-Manufacturing/Huang-2024-Overhang.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Huang-2024-Overhang.png" data-file="Huang-2024-Overhang.png"></div></a>
 <a href="../Library/Additive-Manufacturing/Huang-2024-Overhang.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Huang-2024-Overhang2.png" data-file="Huang-2024-Overhang2.png"></div></a>
 </div>
-<div class="entry" data-key="Xing-2021-Overhang" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Xing-2021-Overhang</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Xing-2021-Overhang.pdf">Shell thickening for extrusion-based ceramics printing</a></h4></div>
+<div class="entry is-incomplete" data-key="Reiner-2016-Overhang" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Reiner-2016-Overhang</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Reiner-2016-Overhang.pdf">EUROGRAPHICS 2016/ T. Bashford-Rogers and L. P. Santos Short Paper</a></h4></div>
 </div>
-<div class="entry" data-key="Reiner-2016-Overhang" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Reiner-2016-Overhang</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Reiner-2016-Overhang.pdf">EUROGRAPHICS 2016/ T. Bashford-Rogers and L. P. Santos Short Paper</a></h4></div>
-</div>
-<div class="entry" data-key="Zhong-2020-Overhang" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Zhong-2020-Overhang</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Zhong-2020-Overhang.pdf">Ceramic 3D printed sweeping surfaces</a></h4></div>
+<div class="entry is-incomplete" data-key="Zhong-2020-Overhang" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Zhong-2020-Overhang</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Zhong-2020-Overhang.pdf">Ceramic 3D printed sweeping surfaces</a></h4></div>
 </div>
 </div>
 <span id="Path-Deviation"></span><div class="theme-box"><h2>Path-Deviation</h2>
@@ -1615,7 +1645,7 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Additive-Manufacturing/Jiang-2018-Support-Structure%20Support%20Structures%20for%20Additive%20Manufacturing%20A%20Review.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Jiang-2018-Support-Structure%20Support%20Structures%20for%20Additive%20Manufacturing%20A%20Review2.jpg" data-file="Jiang-2018-Support-Structure Support Structures for Additive Manufacturing A Review2.jpg"></div></a>
 <a href="../Library/Additive-Manufacturing/Jiang-2018-Support-Structure%20Support%20Structures%20for%20Additive%20Manufacturing%20A%20Review.pdf"><div class="image"><img loading="lazy" src="../Library/Additive-Manufacturing/Jiang-2018-Support-Structure%20Support%20Structures%20for%20Additive%20Manufacturing%20A%20Review3.jpg" data-file="Jiang-2018-Support-Structure Support Structures for Additive Manufacturing A Review3.jpg"></div></a>
 </div>
-<div class="entry" data-key="Tricard-2019-Support-Structure" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Tricard-2019-Support-Structure</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Tricard-2019-Support-Structure.pdf">Ribbed Support Vaults for 3D Printing of Hollowed Objects</a></h4></div>
+<div class="entry is-incomplete" data-key="Tricard-2019-Support-Structure" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Tricard-2019-Support-Structure</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Tricard-2019-Support-Structure.pdf">Ribbed Support Vaults for 3D Printing of Hollowed Objects</a></h4></div>
 </div>
 </div></main>
 </div>

@@ -59,40 +59,65 @@ h2 { padding-left: 10pt; color: #D0121B; }
 .star-badge { position: absolute; top: 4px; left: 7px; color: #e0a100; font-size: 16px; }
 .title-box.starred { box-shadow: inset 0 0 0 2px #e0a100; }
 .starred-box h2 { color: #c58b00; }
+.title-box.incomplete { background-color: #f2a7a7; }
+.sidebar .filter { display: flex; align-items: center; gap: 6px; margin: 6px 0 10px; font-size: 13px; cursor: pointer; }
+.sidebar .filter .count { margin-left: auto; background: #f2a7a7; border-radius: 9px; padding: 0 7px; font-size: 12px; }
+body.only-incomplete .entry:not(.is-incomplete) { display: none; }
+body.only-incomplete .theme-box:not(:has(.entry.is-incomplete)) { display: none; }
+body.only-incomplete #themes p:not(.has-incomplete) { display: none; }
 </style>
-
+<script>
+// "Only incomplete" switch (static and live pages); remembered per browser.
+(function () {
+  var K = "bg-only-incomplete";
+  function get() { try { return localStorage.getItem(K) === "1"; } catch (e) { return false; } }
+  window.bgSyncFilter = function () {
+    var on = get();
+    document.body.classList.toggle("only-incomplete", on);
+    var cb = document.getElementById("only-incomplete");
+    if (cb) cb.checked = on;
+  };
+  document.addEventListener("change", function (e) {
+    if (e.target.id !== "only-incomplete") return;
+    try { localStorage.setItem(K, e.target.checked ? "1" : "0"); } catch (err) {}
+    window.bgSyncFilter();
+  });
+  document.addEventListener("DOMContentLoaded", window.bgSyncFilter);
+})();
+</script>
 </head>
 <body data-category="Computer-Graphics">
 <div class="layout">
-<nav class="sidebar"><div class="nav"><a href="index.html" target="_self"><b>All categories</b></a></div><details><summary>Switch</summary><p><a href="Additive-Manufacturing.html" target="_self">Additive Manufacturing</a></p><p><a href="Architectural-History-and-Theory.html" target="_self">Architectural History and Theory</a></p><p><a href="Architectural-Technology.html" target="_self">Architectural Technology</a></p><p><a href="Computational-Design.html" target="_self">Computational Design</a></p><p><a href="Computational-Origami.html" target="_self">Computational Origami</a></p><p><a href="Computer-Graphics.html" target="_self">Computer Graphics</a></p><p><a href="Discrete-Mathematics.html" target="_self">Discrete Mathematics</a></p><p><a href="Misc.html" target="_self">Misc</a></p><p><a href="Robotics.html" target="_self">Robotics</a></p><p><a href="Self-Forming.html" target="_self">Self Forming</a></p><p><a href="Structural-Design.html" target="_self">Structural Design</a></p><p><a href="Structural-Theory.html" target="_self">Structural Theory</a></p><p><a href="Temp.html" target="_self">Temp</a></p><p><a href="Theoretical-Computer-Science.html" target="_self">Theoretical Computer Science</a></p></details><hr><div id="themes"><p><a href="#Computational-Geometry" target="_self">Computational Geometry</a></p>
+<nav class="sidebar"><div class="nav"><a href="index.html" target="_self"><b>All categories</b></a></div><details><summary>Switch</summary><p><a href="Additive-Manufacturing.html" target="_self">Additive Manufacturing</a></p><p><a href="Architectural-History-and-Theory.html" target="_self">Architectural History and Theory</a></p><p><a href="Architectural-Technology.html" target="_self">Architectural Technology</a></p><p><a href="Computational-Design.html" target="_self">Computational Design</a></p><p><a href="Computational-Origami.html" target="_self">Computational Origami</a></p><p><a href="Computer-Graphics.html" target="_self">Computer Graphics</a></p><p><a href="Discrete-Mathematics.html" target="_self">Discrete Mathematics</a></p><p><a href="Misc.html" target="_self">Misc</a></p><p><a href="Robotics.html" target="_self">Robotics</a></p><p><a href="Self-Forming.html" target="_self">Self Forming</a></p><p><a href="Structural-Design.html" target="_self">Structural Design</a></p><p><a href="Structural-Theory.html" target="_self">Structural Theory</a></p><p><a href="Temp.html" target="_self">Temp</a></p><p><a href="Theoretical-Computer-Science.html" target="_self">Theoretical Computer Science</a></p></details><hr><div id="themes"><label class="filter"><input type="checkbox" id="only-incomplete"> Only incomplete <span class="count">30</span></label>
+<p><a href="#Computational-Geometry" target="_self">Computational Geometry</a></p>
 <p><a href="#Constructive-Solid-Geometry" target="_self">Constructive Solid Geometry</a></p>
 <p><a href="#Convex-Hull" target="_self">Convex Hull</a></p>
-<p><a href="#Curvature" target="_self">Curvature</a></p>
+<p class="has-incomplete"><a href="#Curvature" target="_self">Curvature</a></p>
 <p><a href="#Delaunay-Triangulation" target="_self">Delaunay Triangulation</a></p>
 <p><a href="#Design-For-Manufacturing" target="_self">Design For Manufacturing</a></p>
 <p><a href="#Discrete-Differential-Geometry" target="_self">Discrete Differential Geometry</a></p>
-<p><a href="#Flattening" target="_self">Flattening</a></p>
+<p class="has-incomplete"><a href="#Flattening" target="_self">Flattening</a></p>
 <p><a href="#Geometric-Data-Structure" target="_self">Geometric Data Structure</a></p>
-<p><a href="#Graph-Theory" target="_self">Graph Theory</a></p>
+<p class="has-incomplete"><a href="#Graph-Theory" target="_self">Graph Theory</a></p>
 <p><a href="#Hybrid-Modeling" target="_self">Hybrid Modeling</a></p>
 <p><a href="#Medial-Axis" target="_self">Medial Axis</a></p>
 <p><a href="#Mesh" target="_self">Mesh</a></p>
 <p><a href="#Multi-Material-Modeling" target="_self">Multi Material Modeling</a></p>
-<p><a href="#NURBS" target="_self">NURBS</a></p>
-<p><a href="#PQ-Mesh" target="_self">PQ Mesh</a></p>
-<p><a href="#Polygon" target="_self">Polygon</a></p>
+<p class="has-incomplete"><a href="#NURBS" target="_self">NURBS</a></p>
+<p class="has-incomplete"><a href="#PQ-Mesh" target="_self">PQ Mesh</a></p>
+<p class="has-incomplete"><a href="#Polygon" target="_self">Polygon</a></p>
 <p><a href="#Polygon-Offset" target="_self">Polygon Offset</a></p>
 <p><a href="#Reeb-Graph" target="_self">Reeb Graph</a></p>
-<p><a href="#Shape-Stylization" target="_self">Shape Stylization</a></p>
-<p><a href="#Spatial-Data-Structure" target="_self">Spatial Data Structure</a></p>
-<p><a href="#Subdivision" target="_self">Subdivision</a></p>
-<p><a href="#Surface-Fabrication" target="_self">Surface Fabrication</a></p>
-<p><a href="#Surface-Reconstruction" target="_self">Surface Reconstruction</a></p>
+<p class="has-incomplete"><a href="#Shape-Stylization" target="_self">Shape Stylization</a></p>
+<p class="has-incomplete"><a href="#Spatial-Data-Structure" target="_self">Spatial Data Structure</a></p>
+<p class="has-incomplete"><a href="#Subdivision" target="_self">Subdivision</a></p>
+<p class="has-incomplete"><a href="#Surface-Fabrication" target="_self">Surface Fabrication</a></p>
+<p class="has-incomplete"><a href="#Surface-Reconstruction" target="_self">Surface Reconstruction</a></p>
 <p><a href="#TPMS" target="_self">TPMS</a></p>
 <p><a href="#Tetrahedron" target="_self">Tetrahedron</a></p>
 <p><a href="#Volumetric-Mesh" target="_self">Volumetric Mesh</a></p>
 <p><a href="#Volumetric-Modeling" target="_self">Volumetric Modeling</a></p>
-<p><a href="#Voronoi-Diagram" target="_self">Voronoi Diagram</a></p></div></nav>
+<p class="has-incomplete"><a href="#Voronoi-Diagram" target="_self">Voronoi Diagram</a></p></div></nav>
 <main class="content"><span id="Computational-Geometry"></span><div class="theme-box"><h2>Computational-Geometry</h2>
 <div class="entry" data-key="Boissonnat-2006-Computational-Geometry" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Boissonnat-2006-Computational-Geometry</div><div class="divider"></div><a href="../Library/Computer-Graphics/Boissonnat-2006-Computational-Geometry%20Effective%20computational%20geometry%20for%20curves%20and%20surfaces.pdf">Effective computational geometry for curves and surfaces</a></h4></div>
 <a href="../Library/Computer-Graphics/Boissonnat-2006-Computational-Geometry%20Effective%20computational%20geometry%20for%20curves%20and%20surfaces.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Boissonnat-2006-Computational-Geometry%20Effective%20computational%20geometry%20for%20curves%20and%20surfaces.jpg" data-file="Boissonnat-2006-Computational-Geometry Effective computational geometry for curves and surfaces.jpg"></div></a>
@@ -121,7 +146,7 @@ h2 { padding-left: 10pt; color: #D0121B; }
 </div>
 </div>
 <span id="Curvature"></span><div class="theme-box"><h2>Curvature</h2>
-<div class="entry" data-key="Wardetzky-2007-Curvature" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Wardetzky-2007-Curvature</div><div class="divider"></div>Discrete quadratic curvature energies</h4></div>
+<div class="entry is-incomplete" data-key="Wardetzky-2007-Curvature" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Wardetzky-2007-Curvature</div><div class="divider"></div>Discrete quadratic curvature energies</h4></div>
 </div>
 </div>
 <span id="Delaunay-Triangulation"></span><div class="theme-box"><h2>Delaunay-Triangulation</h2>
@@ -144,7 +169,7 @@ h2 { padding-left: 10pt; color: #D0121B; }
 </div>
 </div>
 <span id="Flattening"></span><div class="theme-box"><h2>Flattening</h2>
-<div class="entry" data-key="Inza-2023-Flattening" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Inza-2023-Flattening</div><div class="divider"></div><a href="../Library/Computer-Graphics/Inza-2023-Flattening%20Developable%20Quad%20Meshes%20and%20Contact%20Element%20Nets.pdf">Developable Quad Meshes and Contact Element Nets</a></h4></div>
+<div class="entry is-incomplete" data-key="Inza-2023-Flattening" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Inza-2023-Flattening</div><div class="divider"></div><a href="../Library/Computer-Graphics/Inza-2023-Flattening%20Developable%20Quad%20Meshes%20and%20Contact%20Element%20Nets.pdf">Developable Quad Meshes and Contact Element Nets</a></h4></div>
 </div>
 <div class="entry" data-key="Sawhney-2017-Flattening" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Sawhney-2017-Flattening</div><div class="divider"></div><a href="../Library/Computer-Graphics/Sawhney-2017-Flattening%20Boundary%20First%20Flattening.pdf">Boundary First Flattening</a></h4></div>
 <a href="../Library/Computer-Graphics/Sawhney-2017-Flattening%20Boundary%20First%20Flattening.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Sawhney-2017-Flattening%20Boundary%20First%20Flattening.jpg" data-file="Sawhney-2017-Flattening Boundary First Flattening.jpg"></div></a>
@@ -166,9 +191,9 @@ h2 { padding-left: 10pt; color: #D0121B; }
 </div>
 </div>
 <span id="Graph-Theory"></span><div class="theme-box"><h2>Graph-Theory</h2>
-<div class="entry" data-key="Ford-1956-Graph-Theory" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Ford-1956-Graph-Theory</div><div class="divider"></div>Maximal Flow Through a Network</h4></div>
+<div class="entry is-incomplete" data-key="Ford-1956-Graph-Theory" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Ford-1956-Graph-Theory</div><div class="divider"></div>Maximal Flow Through a Network</h4></div>
 </div>
-<div class="entry" data-key="Hierholzer-1873-Graph-Theory" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Hierholzer-1873-Graph-Theory</div><div class="divider"></div>Ueber die Möglichkeit, einen Linienzug ohne Wiederholung und ohne Unterbrechung zu umfahren</h4></div>
+<div class="entry is-incomplete" data-key="Hierholzer-1873-Graph-Theory" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Hierholzer-1873-Graph-Theory</div><div class="divider"></div>Ueber die Möglichkeit, einen Linienzug ohne Wiederholung und ohne Unterbrechung zu umfahren</h4></div>
 </div>
 </div>
 <span id="Hybrid-Modeling"></span><div class="theme-box"><h2>Hybrid-Modeling</h2>
@@ -209,11 +234,11 @@ h2 { padding-left: 10pt; color: #D0121B; }
 </div>
 </div>
 <span id="NURBS"></span><div class="theme-box"><h2>NURBS</h2>
-<div class="entry" data-key="Piegl-1997-NURBS" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Piegl-1997-NURBS</div><div class="divider"></div>The NURBS Book</h4></div>
+<div class="entry is-incomplete" data-key="Piegl-1997-NURBS" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Piegl-1997-NURBS</div><div class="divider"></div>The NURBS Book</h4></div>
 </div>
 </div>
 <span id="PQ-Mesh"></span><div class="theme-box"><h2>PQ-Mesh</h2>
-<div class="entry" data-key="Vouga-2012-PQ-Mesh" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Vouga-2012-PQ-Mesh</div><div class="divider"></div><a href="../Library/Computer-Graphics/Vouga-2012-PQ-Mesh.pdf">Design of self-supporting surfaces</a></h4></div>
+<div class="entry is-incomplete" data-key="Vouga-2012-PQ-Mesh" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Vouga-2012-PQ-Mesh</div><div class="divider"></div><a href="../Library/Computer-Graphics/Vouga-2012-PQ-Mesh.pdf">Design of self-supporting surfaces</a></h4></div>
 </div>
 </div>
 <span id="Polygon"></span><div class="theme-box"><h2>Polygon</h2>
@@ -238,13 +263,13 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Computer-Graphics/Weiler-1980-Polygon%20Polygon%20comparison%20using%20a%20graph%20representation.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Weiler-1980-Polygon%20Polygon%20comparison%20using%20a%20graph%20representation3.jpg" data-file="Weiler-1980-Polygon Polygon comparison using a graph representation3.jpg"></div></a>
 <a href="../Library/Computer-Graphics/Weiler-1980-Polygon%20Polygon%20comparison%20using%20a%20graph%20representation.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Weiler-1980-Polygon%20Polygon%20comparison%20using%20a%20graph%20representation4.jpg" data-file="Weiler-1980-Polygon Polygon comparison using a graph representation4.jpg"></div></a>
 </div>
-<div class="entry" data-key="OGC-2011-Polygon" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">OGC-2011-Polygon</div><div class="divider"></div>OpenGIS Implementation Standard for Geographic information - Simple feature access - Part 1: Common architecture</h4></div>
+<div class="entry is-incomplete" data-key="OGC-2011-Polygon" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">OGC-2011-Polygon</div><div class="divider"></div>OpenGIS Implementation Standard for Geographic information - Simple feature access - Part 1: Common architecture</h4></div>
 </div>
-<div class="entry" data-key="Vatti-1992-Polygon" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Vatti-1992-Polygon</div><div class="divider"></div>A generic solution to polygon clipping</h4></div>
+<div class="entry is-incomplete" data-key="Vatti-1992-Polygon" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Vatti-1992-Polygon</div><div class="divider"></div>A generic solution to polygon clipping</h4></div>
 </div>
-<div class="entry" data-key="Fogel-2026-Polygon" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Fogel-2026-Polygon</div><div class="divider"></div>2D Regularized Boolean Set-Operations</h4></div>
+<div class="entry is-incomplete" data-key="Fogel-2026-Polygon" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Fogel-2026-Polygon</div><div class="divider"></div>2D Regularized Boolean Set-Operations</h4></div>
 </div>
-<div class="entry" data-key="OpenCV-2016-Polygon" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">OpenCV-2016-Polygon</div><div class="divider"></div>Contours Hierarchy — OpenCV-Python Tutorials beta documentation</h4></div>
+<div class="entry is-incomplete" data-key="OpenCV-2016-Polygon" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">OpenCV-2016-Polygon</div><div class="divider"></div>Contours Hierarchy — OpenCV-Python Tutorials beta documentation</h4></div>
 </div>
 </div>
 <span id="Polygon-Offset"></span><div class="theme-box"><h2>Polygon-Offset</h2>
@@ -289,19 +314,19 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Computer-Graphics/Liu-2019-Shape-Stylization%20Cubic%20stylization.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Liu-2019-Shape-Stylization%20Cubic%20stylization4.png" data-file="Liu-2019-Shape-Stylization Cubic stylization4.png"></div></a>
 <a href="../Library/Computer-Graphics/Liu-2019-Shape-Stylization%20Cubic%20stylization.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Liu-2019-Shape-Stylization%20Cubic%20stylization5.png" data-file="Liu-2019-Shape-Stylization Cubic stylization5.png"></div></a>
 </div>
-<div class="entry" data-key="Liu-2021-Shape-Stylization" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Liu-2021-Shape-Stylization</div><div class="divider"></div>Normal-Driven Spherical Shape Analogies</h4></div>
+<div class="entry is-incomplete" data-key="Liu-2021-Shape-Stylization" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Liu-2021-Shape-Stylization</div><div class="divider"></div>Normal-Driven Spherical Shape Analogies</h4></div>
 </div>
 </div>
 <span id="Spatial-Data-Structure"></span><div class="theme-box"><h2>Spatial-Data-Structure</h2>
-<div class="entry" data-key="Guttman-1984-Spatial-Data-Structure" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Guttman-1984-Spatial-Data-Structure</div><div class="divider"></div><a href="../Library/Computer-Graphics/Guttman-1984-Spatial-Data-Structure%20R-trees.pdf">R-trees</a></h4></div>
+<div class="entry is-incomplete" data-key="Guttman-1984-Spatial-Data-Structure" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Guttman-1984-Spatial-Data-Structure</div><div class="divider"></div><a href="../Library/Computer-Graphics/Guttman-1984-Spatial-Data-Structure%20R-trees.pdf">R-trees</a></h4></div>
 </div>
 </div>
 <span id="Subdivision"></span><div class="theme-box"><h2>Subdivision</h2>
-<div class="entry" data-key="DeRose-1998-Subdivision" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">DeRose-1998-Subdivision</div><div class="divider"></div><a href="../Library/Computer-Graphics/DeRose-1998-Subdivision%20Subdivision%20surfaces%20in%20character%20animation.pdf">Subdivision surfaces in character animation</a></h4></div>
+<div class="entry is-incomplete" data-key="DeRose-1998-Subdivision" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">DeRose-1998-Subdivision</div><div class="divider"></div><a href="../Library/Computer-Graphics/DeRose-1998-Subdivision%20Subdivision%20surfaces%20in%20character%20animation.pdf">Subdivision surfaces in character animation</a></h4></div>
 </div>
 </div>
 <span id="Surface-Fabrication"></span><div class="theme-box"><h2>Surface-Fabrication</h2>
-<div class="entry" data-key="Gavriil-2019-Surface-Fabrication" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Gavriil-2019-Surface-Fabrication</div><div class="divider"></div><a href="../Library/Computer-Graphics/Gavriil-2019-Surface-Fabrication%20Optimizing%20B-spline%20surfaces%20for%20developability%20and%20paneling%20architectural%20freeform%20surfaces.pdf">Optimizing B-spline surfaces for developability and paneling architectural freeform surfaces</a></h4></div>
+<div class="entry is-incomplete" data-key="Gavriil-2019-Surface-Fabrication" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Gavriil-2019-Surface-Fabrication</div><div class="divider"></div><a href="../Library/Computer-Graphics/Gavriil-2019-Surface-Fabrication%20Optimizing%20B-spline%20surfaces%20for%20developability%20and%20paneling%20architectural%20freeform%20surfaces.pdf">Optimizing B-spline surfaces for developability and paneling architectural freeform surfaces</a></h4></div>
 </div>
 <div class="entry" data-key="Yuan-2025-Surface-Fabrication" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Yuan-2025-Surface-Fabrication</div><div class="divider"></div><a href="../Library/Computer-Graphics/Yuan-2025-Surface-Fabrication%20Complex%20Surface%20Fabrication%20via%20Developable%20Surface%20Approximation%20A%20Survey.pdf">Complex Surface Fabrication via Developable Surface Approximation: A Survey</a></h4></div>
 <a href="../Library/Computer-Graphics/Yuan-2025-Surface-Fabrication%20Complex%20Surface%20Fabrication%20via%20Developable%20Surface%20Approximation%20A%20Survey.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Yuan-2025-Surface-Fabrication%20Complex%20Surface%20Fabrication%20via%20Developable%20Surface%20Approximation%20A%20Survey.png" data-file="Yuan-2025-Surface-Fabrication Complex Surface Fabrication via Developable Surface Approximation A Survey.png"></div></a>
@@ -315,21 +340,21 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Computer-Graphics/Yuan-2025-Surface-Fabrication%20Complex%20Surface%20Fabrication%20via%20Developable%20Surface%20Approximation%20A%20Survey.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Yuan-2025-Surface-Fabrication%20Complex%20Surface%20Fabrication%20via%20Developable%20Surface%20Approximation%20A%20Survey8.png" data-file="Yuan-2025-Surface-Fabrication Complex Surface Fabrication via Developable Surface Approximation A Survey8.png"></div></a>
 <a href="../Library/Computer-Graphics/Yuan-2025-Surface-Fabrication%20Complex%20Surface%20Fabrication%20via%20Developable%20Surface%20Approximation%20A%20Survey.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Yuan-2025-Surface-Fabrication%20Complex%20Surface%20Fabrication%20via%20Developable%20Surface%20Approximation%20A%20Survey9.png" data-file="Yuan-2025-Surface-Fabrication Complex Surface Fabrication via Developable Surface Approximation A Survey9.png"></div></a>
 </div>
-<div class="entry" data-key="Panozzo-2013-Surface-Fabrication" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Panozzo-2013-Surface-Fabrication</div><div class="divider"></div><a href="../Library/Computer-Graphics/Panozzo-2013-Surface-Fabrication.pdf">Designing unreinforced masonry models</a></h4></div>
+<div class="entry is-incomplete" data-key="Panozzo-2013-Surface-Fabrication" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Panozzo-2013-Surface-Fabrication</div><div class="divider"></div><a href="../Library/Computer-Graphics/Panozzo-2013-Surface-Fabrication.pdf">Designing unreinforced masonry models</a></h4></div>
 </div>
 </div>
 <span id="Surface-Reconstruction"></span><div class="theme-box"><h2>Surface-Reconstruction</h2>
 <div class="entry" data-key="Altman-2024-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Altman-2024-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Altman-2024-Surface-Reconstruction%20ACM%20TechBrief%20Data%20Privacy%20Protection.pdf">ACM TechBrief: Data Privacy Protection</a></h4></div>
 <a href="../Library/Computer-Graphics/Altman-2024-Surface-Reconstruction%20ACM%20TechBrief%20Data%20Privacy%20Protection.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Altman-2024-Surface-Reconstruction%20ACM%20TechBrief%20Data%20Privacy%20Protection.jpg" data-file="Altman-2024-Surface-Reconstruction ACM TechBrief Data Privacy Protection.jpg"></div></a>
 </div>
-<div class="entry" data-key="Bajaj-1999-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Bajaj-1999-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Bajaj-1999-Surface-Reconstruction%20Tetrahedral%20meshes%20from%20planar%20cross-sections.pdf">Tetrahedral meshes from planar cross-sections</a></h4></div>
+<div class="entry is-incomplete" data-key="Bajaj-1999-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Bajaj-1999-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Bajaj-1999-Surface-Reconstruction%20Tetrahedral%20meshes%20from%20planar%20cross-sections.pdf">Tetrahedral meshes from planar cross-sections</a></h4></div>
 </div>
 <div class="entry" data-key="Barequet-1994-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Barequet-1994-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Barequet-1994-Surface-Reconstruction%20Piecewise-linear%20interpolation%20between%20polygonal%20slices.pdf">Piecewise-linear interpolation between polygonal slices</a></h4></div>
 <a href="../Library/Computer-Graphics/Barequet-1994-Surface-Reconstruction%20Piecewise-linear%20interpolation%20between%20polygonal%20slices.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Barequet-1994-Surface-Reconstruction%20Piecewise-linear%20interpolation%20between%20polygonal%20slices.jpg" data-file="Barequet-1994-Surface-Reconstruction Piecewise-linear interpolation between polygonal slices.jpg"></div></a>
 <a href="../Library/Computer-Graphics/Barequet-1994-Surface-Reconstruction%20Piecewise-linear%20interpolation%20between%20polygonal%20slices.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Barequet-1994-Surface-Reconstruction%20Piecewise-linear%20interpolation%20between%20polygonal%20slices2.jpg" data-file="Barequet-1994-Surface-Reconstruction Piecewise-linear interpolation between polygonal slices2.jpg"></div></a>
 <a href="../Library/Computer-Graphics/Barequet-1994-Surface-Reconstruction%20Piecewise-linear%20interpolation%20between%20polygonal%20slices.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Barequet-1994-Surface-Reconstruction%20Piecewise-linear%20interpolation%20between%20polygonal%20slices3.jpg" data-file="Barequet-1994-Surface-Reconstruction Piecewise-linear interpolation between polygonal slices3.jpg"></div></a>
 </div>
-<div class="entry" data-key="Bermano-2011-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Bermano-2011-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Bermano-2011-Surface-Reconstruction%20Online%20reconstruction%20of%203D%20objects%20from%20arbitrary%20cross-sections.pdf">Online reconstruction of 3D objects from arbitrary cross-sections</a></h4></div>
+<div class="entry is-incomplete" data-key="Bermano-2011-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Bermano-2011-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Bermano-2011-Surface-Reconstruction%20Online%20reconstruction%20of%203D%20objects%20from%20arbitrary%20cross-sections.pdf">Online reconstruction of 3D objects from arbitrary cross-sections</a></h4></div>
 </div>
 <div class="entry" data-key="Boissonnat-1988-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Boissonnat-1988-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Boissonnat-1988-Surface-Reconstruction%20Shape%20reconstruction%20from%20planar%20cross%20sections.pdf">Shape reconstruction from planar cross sections</a></h4></div>
 <a href="../Library/Computer-Graphics/Boissonnat-1988-Surface-Reconstruction%20Shape%20reconstruction%20from%20planar%20cross%20sections.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Boissonnat-1988-Surface-Reconstruction%20Shape%20reconstruction%20from%20planar%20cross%20sections.jpg" data-file="Boissonnat-1988-Surface-Reconstruction Shape reconstruction from planar cross sections.jpg"></div></a>
@@ -339,37 +364,37 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Computer-Graphics/Boissonnat-1988-Surface-Reconstruction%20Shape%20reconstruction%20from%20planar%20cross%20sections.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Boissonnat-1988-Surface-Reconstruction%20Shape%20reconstruction%20from%20planar%20cross%20sections5.jpg" data-file="Boissonnat-1988-Surface-Reconstruction Shape reconstruction from planar cross sections5.jpg"></div></a>
 <a href="../Library/Computer-Graphics/Boissonnat-1988-Surface-Reconstruction%20Shape%20reconstruction%20from%20planar%20cross%20sections.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Boissonnat-1988-Surface-Reconstruction%20Shape%20reconstruction%20from%20planar%20cross%20sections6.png" data-file="Boissonnat-1988-Surface-Reconstruction Shape reconstruction from planar cross sections6.png"></div></a>
 </div>
-<div class="entry" data-key="Cheng-1999-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Cheng-1999-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Cheng-1999-Surface-Reconstruction%20Improved%20constructions%20of%20Delaunay%20based%20contour%20surfaces.pdf">Improved constructions of Delaunay based contour surfaces</a></h4></div>
+<div class="entry is-incomplete" data-key="Cheng-1999-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Cheng-1999-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Cheng-1999-Surface-Reconstruction%20Improved%20constructions%20of%20Delaunay%20based%20contour%20surfaces.pdf">Improved constructions of Delaunay based contour surfaces</a></h4></div>
 </div>
-<div class="entry" data-key="DeForest-2001-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">DeForest-2001-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/DeForest-2001-Surface-Reconstruction%20Solar%20Polar%20Plume%20Lifetime%20and%20Coronal%20Hole%20Expansion%20Determination%20from%20Long%E2%80%90Term%20Observations.pdf">Solar Polar Plume Lifetime and Coronal Hole Expansion: Determination from Long‐Term Observations</a></h4></div>
+<div class="entry is-incomplete" data-key="DeForest-2001-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">DeForest-2001-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/DeForest-2001-Surface-Reconstruction%20Solar%20Polar%20Plume%20Lifetime%20and%20Coronal%20Hole%20Expansion%20Determination%20from%20Long%E2%80%90Term%20Observations.pdf">Solar Polar Plume Lifetime and Coronal Hole Expansion: Determination from Long‐Term Observations</a></h4></div>
 </div>
 <div class="entry" data-key="Fuchs-1977-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Fuchs-1977-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Fuchs-1977-Surface-Reconstruction%20Optimal%20surface%20reconstruction%20from%20planar%20contours.pdf">Optimal surface reconstruction from planar contours</a></h4></div>
 <a href="../Library/Computer-Graphics/Fuchs-1977-Surface-Reconstruction%20Optimal%20surface%20reconstruction%20from%20planar%20contours.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Fuchs-1977-Surface-Reconstruction%20Optimal%20surface%20reconstruction%20from%20planar%20contours.jpg" data-file="Fuchs-1977-Surface-Reconstruction Optimal surface reconstruction from planar contours.jpg"></div></a>
 <a href="../Library/Computer-Graphics/Fuchs-1977-Surface-Reconstruction%20Optimal%20surface%20reconstruction%20from%20planar%20contours.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Fuchs-1977-Surface-Reconstruction%20Optimal%20surface%20reconstruction%20from%20planar%20contours2.jpg" data-file="Fuchs-1977-Surface-Reconstruction Optimal surface reconstruction from planar contours2.jpg"></div></a>
 </div>
-<div class="entry" data-key="Ginnis-2017-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Ginnis-2017-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Ginnis-2017-Surface-Reconstruction%20Construction%20of%20smooth%20branching%20surfaces%20using%20T-splines.pdf">Construction of smooth branching surfaces using T-splines</a></h4></div>
+<div class="entry is-incomplete" data-key="Ginnis-2017-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Ginnis-2017-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Ginnis-2017-Surface-Reconstruction%20Construction%20of%20smooth%20branching%20surfaces%20using%20T-splines.pdf">Construction of smooth branching surfaces using T-splines</a></h4></div>
 </div>
-<div class="entry" data-key="Herbert-1995-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Herbert-1995-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Herbert-1995-Surface-Reconstruction%20Three-dimensional%20reconstruction%20of%20geoscientific%20objects%20from%20serial%20sections.pdf">Three-dimensional reconstruction of geoscientific objects from serial sections</a></h4></div>
+<div class="entry is-incomplete" data-key="Herbert-1995-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Herbert-1995-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Herbert-1995-Surface-Reconstruction%20Three-dimensional%20reconstruction%20of%20geoscientific%20objects%20from%20serial%20sections.pdf">Three-dimensional reconstruction of geoscientific objects from serial sections</a></h4></div>
 </div>
 <div class="entry" data-key="Keppel-1975-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Keppel-1975-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Keppel-1975-Surface-Reconstruction%20Approximating%20Complex%20Surfaces%20by%20Triangulation%20of%20Contour%20Lines.pdf">Approximating Complex Surfaces by Triangulation of Contour Lines</a></h4></div>
 <a href="../Library/Computer-Graphics/Keppel-1975-Surface-Reconstruction%20Approximating%20Complex%20Surfaces%20by%20Triangulation%20of%20Contour%20Lines.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Keppel-1975-Surface-Reconstruction%20Approximating%20Complex%20Surfaces%20by%20Triangulation%20of%20Contour%20Lines.jpg" data-file="Keppel-1975-Surface-Reconstruction Approximating Complex Surfaces by Triangulation of Contour Lines.jpg"></div></a>
 </div>
-<div class="entry" data-key="Lederman-2010-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Lederman-2010-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Lederman-2010-Surface-Reconstruction%20Tetrahedral%20mesh%20generation%20for%20medical%20images%20with%20multiple%20regions%20using%20active%20surfaces.pdf">Tetrahedral mesh generation for medical images with multiple regions using active surfaces</a></h4></div>
+<div class="entry is-incomplete" data-key="Lederman-2010-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Lederman-2010-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Lederman-2010-Surface-Reconstruction%20Tetrahedral%20mesh%20generation%20for%20medical%20images%20with%20multiple%20regions%20using%20active%20surfaces.pdf">Tetrahedral mesh generation for medical images with multiple regions using active surfaces</a></h4></div>
 </div>
-<div class="entry" data-key="Liang-2010-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Liang-2010-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Liang-2010-Surface-Reconstruction%203D%20reconstruction%20using%20silhouettes%20from%20unordered%20viewpoints.pdf">3D reconstruction using silhouettes from unordered viewpoints</a></h4></div>
+<div class="entry is-incomplete" data-key="Liang-2010-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Liang-2010-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Liang-2010-Surface-Reconstruction%203D%20reconstruction%20using%20silhouettes%20from%20unordered%20viewpoints.pdf">3D reconstruction using silhouettes from unordered viewpoints</a></h4></div>
 </div>
-<div class="entry" data-key="Liu-2008-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Liu-2008-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Liu-2008-Surface-Reconstruction%20Surface%20Reconstruction%20From%20Non%E2%80%90parallel%20Curve%20Networks.pdf">Surface Reconstruction From Non‐parallel Curve Networks</a></h4></div>
+<div class="entry is-incomplete" data-key="Liu-2008-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Liu-2008-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Liu-2008-Surface-Reconstruction%20Surface%20Reconstruction%20From%20Non%E2%80%90parallel%20Curve%20Networks.pdf">Surface Reconstruction From Non‐parallel Curve Networks</a></h4></div>
 </div>
 <div class="entry" data-key="Livesu-2019-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Livesu-2019-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Livesu-2019-Surface-Reconstruction%20slice2mesh%20A%20meshing%20tool%20for%20the%20simulation%20of%20additive%20manufacturing%20processes.pdf">slice2mesh: A meshing tool for the simulation of additive manufacturing processes</a></h4></div>
 <a href="../Library/Computer-Graphics/Livesu-2019-Surface-Reconstruction%20slice2mesh%20A%20meshing%20tool%20for%20the%20simulation%20of%20additive%20manufacturing%20processes.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Livesu-2019-Surface-Reconstruction%20slice2mesh%20A%20meshing%20tool%20for%20the%20simulation%20of%20additive%20manufacturing%20processes.jpg" data-file="Livesu-2019-Surface-Reconstruction slice2mesh A meshing tool for the simulation of additive manufacturing processes.jpg"></div></a>
 <a href="../Library/Computer-Graphics/Livesu-2019-Surface-Reconstruction%20slice2mesh%20A%20meshing%20tool%20for%20the%20simulation%20of%20additive%20manufacturing%20processes.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Livesu-2019-Surface-Reconstruction%20slice2mesh%20A%20meshing%20tool%20for%20the%20simulation%20of%20additive%20manufacturing%20processes2.jpg" data-file="Livesu-2019-Surface-Reconstruction slice2mesh A meshing tool for the simulation of additive manufacturing processes2.jpg"></div></a>
 <a href="../Library/Computer-Graphics/Livesu-2019-Surface-Reconstruction%20slice2mesh%20A%20meshing%20tool%20for%20the%20simulation%20of%20additive%20manufacturing%20processes.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Livesu-2019-Surface-Reconstruction%20slice2mesh%20A%20meshing%20tool%20for%20the%20simulation%20of%20additive%20manufacturing%20processes3.jpg" data-file="Livesu-2019-Surface-Reconstruction slice2mesh A meshing tool for the simulation of additive manufacturing processes3.jpg"></div></a>
 </div>
-<div class="entry" data-key="Meyers-1992-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Meyers-1992-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Meyers-1992-Surface-Reconstruction%20Surfaces%20from%20contours.pdf">Surfaces from contours</a></h4></div>
+<div class="entry is-incomplete" data-key="Meyers-1992-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Meyers-1992-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Meyers-1992-Surface-Reconstruction%20Surfaces%20from%20contours.pdf">Surfaces from contours</a></h4></div>
 </div>
-<div class="entry" data-key="Oblonsek-1998-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Oblonsek-1998-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Oblonsek-1998-Surface-Reconstruction%20A%20Fast%20Surface-Based%20Procedure%20for%20Object%20Reconstruction%20from%203D%20Scattered%20Points.pdf">A Fast Surface-Based Procedure for Object Reconstruction from 3D Scattered Points</a></h4></div>
+<div class="entry is-incomplete" data-key="Oblonsek-1998-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Oblonsek-1998-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Oblonsek-1998-Surface-Reconstruction%20A%20Fast%20Surface-Based%20Procedure%20for%20Object%20Reconstruction%20from%203D%20Scattered%20Points.pdf">A Fast Surface-Based Procedure for Object Reconstruction from 3D Scattered Points</a></h4></div>
 </div>
-<div class="entry" data-key="Wang-2005-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Wang-2005-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Wang-2005-Surface-Reconstruction%20Efficient%20surface%20reconstruction%20from%20contours%20based%20on%20two%E2%80%90dimensional%20Delaunay%20triangulation.pdf">Efficient surface reconstruction from contours based on two‐dimensional Delaunay triangulation</a></h4></div>
+<div class="entry is-incomplete" data-key="Wang-2005-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Wang-2005-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Wang-2005-Surface-Reconstruction%20Efficient%20surface%20reconstruction%20from%20contours%20based%20on%20two%E2%80%90dimensional%20Delaunay%20triangulation.pdf">Efficient surface reconstruction from contours based on two‐dimensional Delaunay triangulation</a></h4></div>
 </div>
 <div class="entry" data-key="Zou-2015-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Zou-2015-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Zou-2015-Surface-Reconstruction%20Topology-constrained%20surface%20reconstruction%20from%20cross-sections.pdf">Topology-constrained surface reconstruction from cross-sections</a></h4></div>
 <a href="../Library/Computer-Graphics/Zou-2015-Surface-Reconstruction%20Topology-constrained%20surface%20reconstruction%20from%20cross-sections.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Zou-2015-Surface-Reconstruction%20Topology-constrained%20surface%20reconstruction%20from%20cross-sections.jpg" data-file="Zou-2015-Surface-Reconstruction Topology-constrained surface reconstruction from cross-sections.jpg"></div></a>
@@ -377,7 +402,7 @@ h2 { padding-left: 10pt; color: #D0121B; }
 <a href="../Library/Computer-Graphics/Zou-2015-Surface-Reconstruction%20Topology-constrained%20surface%20reconstruction%20from%20cross-sections.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Zou-2015-Surface-Reconstruction%20Topology-constrained%20surface%20reconstruction%20from%20cross-sections3.jpg" data-file="Zou-2015-Surface-Reconstruction Topology-constrained surface reconstruction from cross-sections3.jpg"></div></a>
 <a href="../Library/Computer-Graphics/Zou-2015-Surface-Reconstruction%20Topology-constrained%20surface%20reconstruction%20from%20cross-sections.pdf"><div class="image"><img loading="lazy" src="../Library/Computer-Graphics/Zou-2015-Surface-Reconstruction%20Topology-constrained%20surface%20reconstruction%20from%20cross-sections4.jpg" data-file="Zou-2015-Surface-Reconstruction Topology-constrained surface reconstruction from cross-sections4.jpg"></div></a>
 </div>
-<div class="entry" data-key="Boissonnat-1993-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Boissonnat-1993-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Boissonnat-1993-Surface-Reconstruction%20Three-dimensional%20reconstruction%20of%20complex%20shapes%20based%20on%20the%20Delaunay%20triangulation.pdf">Three-dimensional reconstruction of complex shapes based on the Delaunay triangulation</a></h4></div>
+<div class="entry is-incomplete" data-key="Boissonnat-1993-Surface-Reconstruction" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Boissonnat-1993-Surface-Reconstruction</div><div class="divider"></div><a href="../Library/Computer-Graphics/Boissonnat-1993-Surface-Reconstruction%20Three-dimensional%20reconstruction%20of%20complex%20shapes%20based%20on%20the%20Delaunay%20triangulation.pdf">Three-dimensional reconstruction of complex shapes based on the Delaunay triangulation</a></h4></div>
 </div>
 </div>
 <span id="TPMS"></span><div class="theme-box"><h2>TPMS</h2>
@@ -418,9 +443,9 @@ h2 { padding-left: 10pt; color: #D0121B; }
 </div>
 </div>
 <span id="Voronoi-Diagram"></span><div class="theme-box"><h2>Voronoi-Diagram</h2>
-<div class="entry" data-key="Aurenhammer-1991-Voronoi-Diagram" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Aurenhammer-1991-Voronoi-Diagram</div><div class="divider"></div><a href="../Library/Computer-Graphics/Aurenhammer-1991-Voronoi-Diagram%20Voronoi%20diagrams%E2%80%94a%20survey%20of%20a%20fundamental%20geometric%20data%20structure.pdf">Voronoi diagrams—a survey of a fundamental geometric data structure</a></h4></div>
+<div class="entry is-incomplete" data-key="Aurenhammer-1991-Voronoi-Diagram" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Aurenhammer-1991-Voronoi-Diagram</div><div class="divider"></div><a href="../Library/Computer-Graphics/Aurenhammer-1991-Voronoi-Diagram%20Voronoi%20diagrams%E2%80%94a%20survey%20of%20a%20fundamental%20geometric%20data%20structure.pdf">Voronoi diagrams—a survey of a fundamental geometric data structure</a></h4></div>
 </div>
-<div class="entry" data-key="Brown-1979-Voronoi-Diagram" data-category="Computer-Graphics"><div class="title-box"><h4><div class="s">Brown-1979-Voronoi-Diagram</div><div class="divider"></div><a href="../Library/Computer-Graphics/Brown-1979-Voronoi-Diagram%20Voronoi%20diagrams%20from%20convex%20hulls.pdf">Voronoi diagrams from convex hulls</a></h4></div>
+<div class="entry is-incomplete" data-key="Brown-1979-Voronoi-Diagram" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Brown-1979-Voronoi-Diagram</div><div class="divider"></div><a href="../Library/Computer-Graphics/Brown-1979-Voronoi-Diagram%20Voronoi%20diagrams%20from%20convex%20hulls.pdf">Voronoi diagrams from convex hulls</a></h4></div>
 </div>
 </div></main>
 </div>

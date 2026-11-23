@@ -25,6 +25,7 @@ async function refresh() {
     const f = await api("fragment?category=" + encodeURIComponent(CATEGORY));
     $("#themes").innerHTML = f.sidebar;
     main.innerHTML = f.content;
+    window.bgSyncFilter?.();
     main.scrollTop = y;
   } catch (e) { console.warn(e); }
   refreshing = false;
@@ -53,6 +54,10 @@ document.addEventListener("click", async (ev) => {
   const key = btn.closest(".entry").dataset.key;
   const act = btn.dataset.act;
   try {
+    if (act === "complete") {
+      const on = btn.dataset.on === "1";
+      await post("entry/complete", { key, complete: on }); toast((on ? "✓ Marked complete: " : "↺ Back to automatic: ") + key); refresh(); return;
+    }
     if (act === "star") {
       const on = btn.textContent.trim() === "☆";
       await post("entry/star", { key, star: on }); toast((on ? "★ Starred " : "☆ Unstarred ") + key); refresh(); return;
