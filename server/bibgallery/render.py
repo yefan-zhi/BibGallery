@@ -206,9 +206,17 @@ def index_page(store, static=False):
 
 
 def search_content(store, q):
-    results = store.search(q) if q.strip() else []
-    head = (f'{len(results)} result{"" if len(results) == 1 else "s"} for “{escape(q)}”' if q.strip()
-            else "Type to search all categories")
+    if not q.strip():  # empty box: every entry, grouped by category
+        parts, results = [], []
+        for name, cat in sorted(store.categories.items()):
+            vs = [store.entry_view(cat, e) for e in cat.lib.entries]
+            vs.sort(key=lambda v: (not v["star"], v["theme"], v["key"]))
+            results += vs
+            parts.append(f'<div class="theme-box"><h2>{escape(name.replace("-", " "))}<span class="tcount">{len(vs)}</span></h2>'
+                         + "\n".join(card(v, True) for v in vs) + "</div>")
+        return results, (f'<div class="theme-box search-box"><h2>All {len(results)} entries</h2></div>' + "".join(parts))
+    results = store.search(q, limit=1000)
+    head = f'{len(results)} result{"" if len(results) == 1 else "s"} for “{escape(q)}”'
     return results, (f'<div class="theme-box search-box"><h2>{head}</h2>'
                      + "\n".join(card(v, True) for v in results) + "</div>")
 
