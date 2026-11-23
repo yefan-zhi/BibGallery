@@ -83,6 +83,10 @@ def set_field(entry: Entry, name: str, value: str):
         entry.set_field(Field(name, value))
 
 
+def is_starred(entry: Entry) -> bool:
+    return field_str(entry, "star").strip().lower() in ("true", "1", "yes")
+
+
 def display_text(s: str) -> str:
     return re.sub(r"<[^>]+>", "", (s or "").replace("{", "").replace("}", "")).strip()
 
@@ -200,7 +204,8 @@ class Store:
                 self._load(cat)
             self.version += 1
 
-    def _load(self, cat: Category):
+    def _load(self, cat: Category, known_keys=None):
+        """known_keys: keys present before this reload; entries not in it are new -> auto-starred."""
         with open(cat.bib_path, "r", encoding="utf-8") as f:
             text = f.read()
         cat.disk_text = text
@@ -210,6 +215,10 @@ class Store:
         changed = False
         for entry in cat.lib.entries:
             changed |= self._normalize(cat, entry)
+            if known_keys is not None and entry.key not in known_keys and not is_starred(entry):
+                set_field(entry, "star", "true")
+                changed = True
+                self.note(f"★ new entry {entry.key} (auto-starred)")
         new_text = bibtexparser.write_string(cat.lib)
         if (changed or new_text != text) and self.writable():
             self._write(cat, backup=True)
@@ -290,6 +299,7 @@ class Store:
         changed = []
         with self.lock:
             found = self.discover()
+            known = self.all_keys()
             for name in list(self.categories):
                 if name not in found:
                     del self.categories[name]
@@ -303,7 +313,7 @@ class Store:
                     continue
                 cat.bib_path = bib
                 try:
-                    self._load(cat)
+                    self._load(cat, known_keys=known if self.writable() else None)
                 except Exception as e:  # half-written file from Box/JabRef: retry next tick
                     self.note(f"! reload {name} failed: {e}")
                     continue
@@ -328,6 +338,7 @@ class Store:
             "author": display_text(field_str(entry, "author")),
             "year": field_str(entry, "year") or (year or ""),
             "doi": field_str(entry, "doi"),
+            "star": is_starred(entry),
             "pdf": pdf,
             "images": images,
             "files": paths,
@@ -482,6 +493,7 @@ class Store:
                 name = self._pdf_name(key, fields.get("title", ""), cat.dir)
                 shutil.move(str(src), cat.dir / name)
                 self._append_file(entry, name)
+            set_field(entry, "star", "true")  # new entries start starred
             self._normalize(cat, entry)
             cat.lib.add(entry)
             self._write(cat)
@@ -622,6 +634,18 @@ class Store:
             files.sort(key=lambda f: rank.get(f[1].replace("\\:", ":"), len(rank)))
             set_field(entry, "file", join_files(files))
             self._write(cat)
+
+    def set_star(self, key: str, on: bool) -> dict:
+        self.require_writable()
+        with self.lock:
+            cat, entry = self.find(key)
+            if on:
+                set_field(entry, "star", "true")
+            elif "star" in entry.fields_dict:
+                entry.pop("star")
+            self._write(cat)
+            self.note(("★ " if on else "☆ ") + key)
+            return self.entry_view(cat, entry)
 
     # --------------------------------------------------------------- uploads
     def save_tmp(self, data: bytes) -> str:

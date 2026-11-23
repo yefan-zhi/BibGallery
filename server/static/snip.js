@@ -17,6 +17,34 @@ back.id = "bg-back"; back.textContent = "▦ Gallery"; back.href = "/c/" + encod
 back.target = "_blank";
 document.body.appendChild(back);
 
+// ---- star toggle
+const starBtn = document.createElement("button");
+starBtn.id = "bg-star"; starBtn.textContent = "☆ Star"; starBtn.style.display = "none";
+document.body.appendChild(starBtn);
+let entryKey = null, starred = false;
+function paintStar() {
+  starBtn.textContent = starred ? "★ Starred" : "☆ Star";
+  starBtn.classList.toggle("on", starred);
+  starBtn.title = (starred ? "Unstar " : "Star ") + entryKey + " (Alt+D)";
+}
+(async () => {
+  try {
+    const r = await (await fetch("/api/resolve-file?path=" + encodeURIComponent(REL))).json();
+    if (!r.key) return;
+    entryKey = r.key;
+    starred = !!(await (await fetch("/api/entry?key=" + encodeURIComponent(entryKey))).json()).star;
+    paintStar(); starBtn.style.display = "";
+  } catch (e) { console.warn(e); }
+})();
+async function toggleStar() {
+  if (!entryKey) return;
+  const resp = await fetch("/api/entry/star", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: entryKey, star: !starred }) });
+  const j = await resp.json();
+  if (!resp.ok) return toast("Star failed: " + j.error, 5000);
+  starred = j.star; paintStar(); toast(starred ? "★ Starred " + entryKey : "☆ Unstarred " + entryKey);
+}
+starBtn.addEventListener("click", toggleStar);
+
 let overlay = null;
 function startSnip() {
   if (overlay) return stopSnip();
@@ -78,5 +106,6 @@ async function capture(sel) {
 btn.addEventListener("click", startSnip);
 window.addEventListener("keydown", (e) => {
   if (e.altKey && e.code === "KeyS") { e.preventDefault(); startSnip(); }
+  if (e.altKey && e.code === "KeyD") { e.preventDefault(); toggleStar(); }
   if (e.key === "Escape" && overlay) stopSnip();
 }, true);

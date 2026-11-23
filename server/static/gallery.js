@@ -53,6 +53,10 @@ document.addEventListener("click", async (ev) => {
   const key = btn.closest(".entry").dataset.key;
   const act = btn.dataset.act;
   try {
+    if (act === "star") {
+      const on = btn.textContent.trim() === "☆";
+      await post("entry/star", { key, star: on }); toast((on ? "★ Starred " : "☆ Unstarred ") + key); refresh(); return;
+    }
     if (act === "edit") return editEntry(key);
     if (act === "attach") return pickFiles(key);
     if (act === "delete") {

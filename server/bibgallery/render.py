@@ -33,13 +33,15 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
     key = escape(v["key"])
     link = f'<a href="{pdf_href}">{title}</a>' if pdf_href else title
     tools = ""
+    star = '<span class="star-badge" title="Starred">★</span>' if v.get("star") else ""
     if dynamic:
         tools = ('<div class="tools">'
+                 f'<button data-act="star" title="{"Unstar" if v.get("star") else "Star"}">{"★" if v.get("star") else "☆"}</button>'
                  '<button data-act="edit" title="Edit">✎</button>'
                  '<button data-act="attach" title="Attach files (or drop them here)">＋</button>'
                  '<button data-act="delete" title="Delete">🗑</button></div>')
     out = [f'<div class="entry" data-key="{key}" data-category="{escape(cat)}">'
-           f'<div class="title-box">{tools}<h4><div class="s">{key}</div><div class="divider"></div>{link}</h4></div>']
+           f'<div class="title-box{' starred' if v.get('star') else ''}">{star}{tools}<h4><div class="s">{key}</div><div class="divider"></div>{link}</h4></div>']
     for img in v["images"]:
         src = f"/files/{_q(cat)}/{_q(img)}" if dynamic else f"{static_prefix}{_q(cat)}/{_q(img)}"
         inner = f'<div class="image"><img loading="lazy" src="{src}" data-file="{escape(img)}"></div>'
@@ -55,9 +57,16 @@ def category_body(store, name, dynamic=True, static_prefix=""):
         v = store.entry_view(cat, e)
         groups.setdefault(v["theme"], []).append(v)
     content, sidebar = [], []
+    starred = [v for theme in sorted(groups) for v in groups[theme] if v["star"]]
+    if starred:
+        content.append('<span id="__starred"></span><div class="theme-box starred-box"><h2>★ Starred</h2>')
+        content += [card(v, dynamic, static_prefix) for v in starred]
+        content.append("</div>")
+        sidebar.append('<p><a href="#__starred" target="_self"><b>★ Starred</b></a></p>')
     for theme in sorted(groups):
         content.append(f'<span id="{escape(theme)}"></span><div class="theme-box"><h2>{escape(theme)}</h2>')
-        content += [card(v, dynamic, static_prefix) for v in groups[theme]]
+        ordered = sorted(groups[theme], key=lambda v: not v["star"])  # starred first, otherwise bib order
+        content += [card(v, dynamic, static_prefix) for v in ordered]
         content.append("</div>")
         sidebar.append(f'<p><a href="#{escape(theme)}" target="_self">{escape(theme.replace("-", " "))}</a></p>')
     return "\n".join(sidebar), "\n".join(content)
