@@ -242,6 +242,7 @@ Gallery 页面与插件中，每个条目卡片提供：
 - [x] 双机写锁（`Library/.bibgallery.lock`，机器 ID 稳定，不随网络变化）、只读模式、接管
 - [x] Chrome 插件 `extension/`：保存在线 PDF、本地 PDF 截图/导入、category 链接、全库搜索、Tools 页（导出目标列表、tex/typ 提取 selected bib、库体检/自动关联文件、重建、日志）
 - [x] mac/win 启动与开机自启脚本、README
-- [ ] 迁移到 `Library/`（需先关闭 JabRef：`python server/migrate_to_library.py`，同时删除旧 `_mac_html/_win_html`）
-- [ ] 在两台机器上安装自启 + 加载插件
+- [x] 迁移到 `Library/`（14 个 category，570 条目；旧 `_mac_html/_win_html` 已删除，改用 `_html/`）
+- [x] mac 已安装开机自启（launchd `com.yefan.bibgallery`），服务运行中
+- [ ] mac：Chrome 加载插件；win：运行 `install_autostart_win.ps1` + 加载插件
 - [ ] Q8（从出版商落地页 / Google Scholar 保存）留待以后
