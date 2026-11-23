@@ -91,9 +91,6 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 .title-box.incomplete { background: var(--incomplete); border-color: var(--incomplete-line); }
 .title-box.incomplete h4 .s { color: #8f1a14; }
 .title-box.incomplete .divider { background: var(--incomplete-line); }
-.title-box.misc { background: #fbf3d2; border-color: #e8d793; }
-.title-box.misc .divider { background: #e3cf85; }
-.title-box.misc .card-foot .misc { background: #f1e3ab; color: #6b5a1c; }
 .star-badge { position: absolute; top: 9px; left: 10px; font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 18px; line-height: 1; color: #e3a500; }
 .card-foot { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 6px; }
 .card-foot .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1;
@@ -173,7 +170,7 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 .modal .pdfrow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .modal .pdfrow button { flex: none; padding: 4px 10px; font-size: 13px; color: var(--accent); background: #fff; border-color: var(--incomplete-line); }
 .modal .pdfrow button:hover { color: #fff; background: var(--accent); border-color: var(--accent); }
-.card-foot .misc { color: #5f5a52; background: #e9e5dd; }
+.card-foot .misc { color: #6b5a1c; background: #f6e7a8; }
 .flip { display: inline-block; transform: scaleX(-1); }
 @keyframes bg-flash { 0%, 60% { box-shadow: 0 0 0 4px #e3a500, var(--shadow); } 100% { box-shadow: var(--shadow); } }
 .title-box.flash { animation: bg-flash 2.4s ease-out; }
