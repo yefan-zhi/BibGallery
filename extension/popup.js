@@ -24,6 +24,26 @@ async function init() {
   $("#tools").onclick = () => chrome.runtime.openOptionsPage();
   $("#newentry").onclick = () => openServer("/new");
   $("#q").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.value.trim()) openServer("/search?q=" + encodeURIComponent(e.target.value.trim())); });
+  let timer, seq = 0;
+  $("#q").addEventListener("input", () => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const q = $("#q").value.trim(), my = ++seq;
+      if (!q) return ($("#results").innerHTML = "");
+      const res = await api("search?q=" + encodeURIComponent(q)).catch(() => []);
+      if (my !== seq) return;
+      $("#results").innerHTML = res.slice(0, 10).map((v, i) => `<a data-i="${i}"><b>${esc(v.key)}</b><span>${esc(v.title)}</span></a>`).join("")
+        + (res.length > 10 ? `<div class="more">${res.length - 10} more — press Enter for all</div>` : "")
+        + (!res.length ? '<div class="more">No matches</div>' : "");
+      $("#results").onclick = (e) => {
+        const a = e.target.closest("a[data-i]"); if (!a) return;
+        const v = res[+a.dataset.i];
+        openServer(v.pdf ? "/view/" + encodeURIComponent(v.category) + "/" + encodeURIComponent(v.pdf)
+                         : "/c/" + encodeURIComponent(v.category) + "#" + encodeURIComponent(v.theme));
+      };
+    }, 150);
+  });
+  setTimeout(() => $("#q").focus(), 50);
 
   let st;
   try {

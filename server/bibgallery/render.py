@@ -140,7 +140,7 @@ def _nav(store, current, dynamic):
     return ('<div class="nav"><a href="/" target="_self"><b>BibGallery</b></a>'
             '<span id="live" title="live updates">●</span></div>'
             f'<select id="catsel">{opts}</select>'
-            '<form action="/search" target="_self"><input name="q" placeholder="Search all…"></form>'
+            '<form action="/search" target="_self"><input name="q" placeholder="Search all…" autocomplete="off"></form>'
             '<button id="newentry" class="wide">＋ New entry</button><hr>')
 
 
@@ -205,9 +205,15 @@ def index_page(store, static=False):
     return page("BibGallery", _nav(store, "", dynamic), content, dynamic)
 
 
-def search_page(store, q):
+def search_content(store, q):
     results = store.search(q) if q.strip() else []
-    content = (f'<div class="theme-box"><h2>{len(results)} results for “{escape(q)}”</h2>'
-               + "\n".join(card(v, True) for v in results) + "</div>")
+    head = (f'{len(results)} result{"" if len(results) == 1 else "s"} for “{escape(q)}”' if q.strip()
+            else "Type to search all categories")
+    return results, (f'<div class="theme-box search-box"><h2>{head}</h2>'
+                     + "\n".join(card(v, True) for v in results) + "</div>")
+
+
+def search_page(store, q):
+    results, content = search_content(store, q)
     return page(f"Search: {q}", _nav(store, "", True) + '<div id="themes">' + _filters(results) + "</div>",
                 content, True)

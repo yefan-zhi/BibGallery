@@ -18,6 +18,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 // ---------------------------------------------------------------- live refresh
 let refreshing = false;
 async function refresh() {
+  if (searchQ) return runSearch(searchQ);
   if (!CATEGORY || refreshing) return;
   refreshing = true;
   try {
@@ -37,9 +38,45 @@ function connect() {
   es.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
     if (m.type !== "change") return;
+    if (searchQ) { runSearch(searchQ); return; }
     if (CATEGORY) { if (m.categories.includes(CATEGORY)) { refresh(); toast("Updated"); } }
-    else if (!document.querySelector(".modal-bg")) location.reload();
+    else if (!document.querySelector(".modal-bg") && !IS_SEARCH) location.reload();
   };
+}
+
+// ---------------------------------------------------------------- live search
+const IS_SEARCH = location.pathname === "/search";
+let searchQ = "", searchTimer = null, searchSeq = 0, savedContent = null;
+async function runSearch(q) {
+  const seq = ++searchSeq;
+  const main = $("main.content");
+  const r = await api("search-html?q=" + encodeURIComponent(q));
+  if (seq !== searchSeq) return;  // a newer keystroke already answered
+  main.innerHTML = r.html;
+  main.scrollTop = 0;
+  window.bgSyncFilter?.();
+}
+const qbox = document.querySelector('.sidebar input[name=q]');
+if (qbox) {
+  if (IS_SEARCH) { qbox.value = new URLSearchParams(location.search).get("q") || ""; searchQ = qbox.value.trim(); }
+  qbox.closest("form").addEventListener("submit", (e) => e.preventDefault());
+  qbox.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(async () => {
+      const q = qbox.value.trim();
+      if (IS_SEARCH) history.replaceState(null, "", "/search?q=" + encodeURIComponent(q));
+      if (!q) {
+        searchQ = ""; searchSeq++;
+        if (CATEGORY) { if (savedContent !== null) { $("main.content").innerHTML = savedContent; savedContent = null; } refresh(); }
+        else runSearch("");
+        return;
+      }
+      if (!searchQ && CATEGORY && savedContent === null) savedContent = $("main.content").innerHTML;
+      searchQ = q;
+      runSearch(q).catch((e) => console.warn(e));
+    }, 180);
+  });
+  qbox.addEventListener("keydown", (e) => { if (e.key === "Escape") { qbox.value = ""; qbox.dispatchEvent(new Event("input")); } });
 }
 connect();
 
