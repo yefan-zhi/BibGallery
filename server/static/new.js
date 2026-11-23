@@ -18,6 +18,13 @@ async function api(path, opts = {}) {
 const post = (p, b) => api(p, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+// After a save/link, this tab becomes the stored PDF in the BibGallery reader.
+function openStored(r) {
+  if (!r.pdf) return false;
+  location.replace("/view/" + encodeURIComponent(r.category) + "/" + encodeURIComponent(r.pdf));
+  return true;
+}
+
 // ------------------------------------------------------------ identifiers
 const DOI_RE = /\b(10\.\d{4,9}\/[^\s"<>{}]+)/i;
 const ARXIV_RE = /arxiv[:\s/]*(?:abs\/|pdf\/)?(\d{4}\.\d{4,5})(v\d+)?/i;
@@ -182,6 +189,7 @@ $("#save").onclick = async () => {
       category: $("#cat").value, bibtex: $("#bib").value, key: p.key || key,
       pdf_tmp: pdfTmp, force: $("#force").checked,
     });
+    if (openStored(r)) return;
     const view = r.pdf ? `<a href="/view/${encodeURIComponent(r.category)}/${encodeURIComponent(r.pdf)}">open in reader (screenshots)</a> · ` : "";
     $("#savemsg").innerHTML = `<div class="ok">✓ Saved <b>${esc(r.key)}</b> to ${esc(r.category)}.\n${view}<a href="/c/${encodeURIComponent(r.category)}#${encodeURIComponent(r.theme)}">open gallery</a></div>`;
     $("#save").disabled = true;
@@ -264,6 +272,7 @@ async function linkTo(key) {
   try {
     const r = await post("entry/attach-tmp", { key, pdf_tmp: pdfTmp });
     pdfTmp = null;
+    if (openStored(r)) return;
     const view = `/view/${encodeURIComponent(r.category)}/${encodeURIComponent(r.pdf)}`;
     const html = `<div class="ok">✓ Linked to <b>${esc(r.key)}</b> as “${esc(r.pdf)}”.\n<a href="${view}">open in reader (screenshots)</a> · <a href="/c/${encodeURIComponent(r.category)}#${encodeURIComponent(r.theme)}">open gallery</a></div>`;
     $("#linkmsg").innerHTML = html; $("#savemsg").innerHTML = html;

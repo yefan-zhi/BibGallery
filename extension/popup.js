@@ -92,7 +92,7 @@ async function init() {
 
 async function savePdf(tab, url) {
   msg("Downloading PDF…");
-  const res = await send({ type: "save-pdf", url, title: tab.title });
+  const res = await send({ type: "save-pdf", url, title: tab.title, tabId: tab.id });
   if (!res.ok) throw new Error(res.error);
   window.close();
 }

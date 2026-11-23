@@ -9,7 +9,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         const buf = await fetchPdf(url);
         const id = await uploadTmp(buf);
         const q = new URLSearchParams({ tmp: id, url, title: msg.title || "" });
-        await openServer("/new?" + q.toString());
+        const target = (await serverUrl()) + "/new?" + q.toString();
+        // replace the online PDF's tab with the save page (no extra tab)
+        if (msg.tabId != null) await chrome.tabs.update(msg.tabId, { url: target });
+        else await chrome.tabs.create({ url: target });
         reply({ ok: true });
       } else if (msg.type === "capture") {
         const dataUrl = await chrome.tabs.captureVisibleTab(msg.windowId, { format: "png" });
