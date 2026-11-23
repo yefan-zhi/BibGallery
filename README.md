@@ -8,6 +8,7 @@ server/                    local service (Python stdlib + bibtexparser), setting
 extension/                 Chrome extension (load unpacked)
 _html/                     static offline galleries (auto-generated, relative links, mac + win)
 yefan.bib, yefan_latex.bib merged exports (auto-generated, copied to the export targets)
+_archive/                  old scripts and files that are no longer used
 ```
 
 Citation key: `Author-Year-Theme[-n]`. The `theme` and `zuozhe` fields are derived from the key on every load, so JabRef can show them.
@@ -54,4 +55,4 @@ Only one machine writes. Each service claims `Library/.bibgallery.lock` with a h
 
 - Every bib write first copies the old file to `server/state/bib_backups/<Category>/` (keeps 30).
 - The service listens on 127.0.0.1 only and rejects write requests from other websites.
-- One-shot rebuild without the service: `python server/run.py --once` (or the old `bib_update.py`).
+- One-shot rebuild without the service: `python server/run.py --once`.
