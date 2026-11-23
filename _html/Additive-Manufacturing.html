@@ -87,24 +87,22 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 /* ---------- cards */
 .entry { display: contents; }
 .title-box, .image { display: inline-flex; vertical-align: top; margin: 8px; }
-.title-box { position: relative; width: var(--card-w); height: var(--img-h); padding: 14px 14px 12px;
+.title-box { position: relative; width: var(--card-w); height: var(--img-h); padding: 12px 14px 12px;
   flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow: hidden;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
   transition: transform .12s ease, box-shadow .12s ease; }
 .title-box:hover { transform: translateY(-1px); box-shadow: var(--shadow-hi); }
 .title-box h4 { margin: 0; font-weight: 400; }
-.title-box h4 .s { font-size: 12.5px; color: var(--muted); letter-spacing: .02em; word-break: break-word; }
-.divider { width: 28px; height: 1px; margin: 9px auto; background: var(--line); }
-.title-box h4 a, .title-box h4 .t { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
-  font-size: 16.5px; line-height: 1.28; color: var(--ink); text-decoration: none; }
+.title-box h4 .s { font-size: 14px; font-weight: 700; color: var(--accent); letter-spacing: .01em; line-height: 1.2; word-break: break-word; }
+.divider { width: 32px; height: 2px; margin: 9px auto 8px; background: #e2c7c3; border-radius: 1px; }
+.title-box h4 a, .title-box h4 .t { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 18px; line-height: 1.24; color: #1a1815; text-decoration: none; }
 .title-box h4 a:hover { color: var(--accent); }
 
 .title-box.incomplete { background: var(--incomplete); border-color: var(--incomplete-line); }
-.title-box.incomplete h4 .s { color: #9b5a52; }
+.title-box.incomplete h4 .s { color: #8f1a14; }
 .title-box.incomplete .divider { background: var(--incomplete-line); }
-.star-badge { position: absolute; top: 7px; left: 7px; width: 30px; height: 30px; display: flex; align-items: center;
-  justify-content: center; font-size: 20px; line-height: 1; color: #e3a500; background: #fff; border-radius: 50%;
-  border: 1px solid #f0dfb0; box-shadow: 0 1px 4px rgba(120, 80, 0, .25); }
+.star-badge { position: absolute; top: 9px; left: 10px; font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 18px; line-height: 1; color: #e3a500; }
 .mine-badge { position: absolute; bottom: 7px; left: 0; right: 0; font-size: 11.5px; letter-spacing: .06em;
   text-transform: uppercase; color: var(--mine); }
 
@@ -123,8 +121,11 @@ a:hover > .image, .image:hover { transform: translateY(-1px); box-shadow: var(--
   background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 7px;
   opacity: 0; pointer-events: none; transition: opacity .12s; }
 .title-box:hover .tools { opacity: 1; pointer-events: auto; }
-.tools button { border: 0; background: none; border-radius: 5px; cursor: pointer; font-size: 13px; line-height: 1;
-  padding: 4px 6px; color: var(--ink); font-family: var(--font); }
+.tools button { display: inline-flex; align-items: center; justify-content: center; height: 24px; min-width: 24px;
+  border: 0; background: none; border-radius: 5px; cursor: pointer; font-size: 13px; line-height: 1;
+  padding: 0 5px; color: var(--ink); font-family: var(--font); }
+.tools button[data-act=star] { font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 16px;
+  color: #e3a500; padding-bottom: 2px; }
 .tools button:hover { background: var(--bg); color: var(--accent); }
 .drop .title-box { outline: 2px dashed var(--accent); outline-offset: 2px; }
 
@@ -1333,7 +1334,6 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 <div class="image"><a href="../Library/Additive-Manufacturing/Singh-2022-Continuous-Path%20Utilization%20of%20a%20TSP%20solver%20for%20generating%20non-retractable%2C%20direction%20favouring%20toolpath%20for%20additive%20manufacturing.pdf"><img loading="lazy" src="../Library/Additive-Manufacturing/Singh-2022-Continuous-Path%20Utilization%20of%20a%20TSP%20solver%20for%20generating%20non-retractable%2C%20direction%20favouring%20toolpath%20for%20additive%20manufacturing4.jpg" data-file="Singh-2022-Continuous-Path Utilization of a TSP solver for generating non-retractable, direction favouring toolpath for additive manufacturing4.jpg" draggable="false"></a></div>
 <div class="image"><a href="../Library/Additive-Manufacturing/Singh-2022-Continuous-Path%20Utilization%20of%20a%20TSP%20solver%20for%20generating%20non-retractable%2C%20direction%20favouring%20toolpath%20for%20additive%20manufacturing.pdf"><img loading="lazy" src="../Library/Additive-Manufacturing/Singh-2022-Continuous-Path%20Utilization%20of%20a%20TSP%20solver%20for%20generating%20non-retractable%2C%20direction%20favouring%20toolpath%20for%20additive%20manufacturing5.jpg" data-file="Singh-2022-Continuous-Path Utilization of a TSP solver for generating non-retractable, direction favouring toolpath for additive manufacturing5.jpg" draggable="false"></a></div>
 <div class="image"><a href="../Library/Additive-Manufacturing/Singh-2022-Continuous-Path%20Utilization%20of%20a%20TSP%20solver%20for%20generating%20non-retractable%2C%20direction%20favouring%20toolpath%20for%20additive%20manufacturing.pdf"><img loading="lazy" src="../Library/Additive-Manufacturing/Singh-2022-Continuous-Path%20Utilization%20of%20a%20TSP%20solver%20for%20generating%20non-retractable%2C%20direction%20favouring%20toolpath%20for%20additive%20manufacturing6.jpg" data-file="Singh-2022-Continuous-Path Utilization of a TSP solver for generating non-retractable, direction favouring toolpath for additive manufacturing6.jpg" draggable="false"></a></div>
-<div class="image"><a href="../Library/Additive-Manufacturing/Singh-2022-Continuous-Path%20Utilization%20of%20a%20TSP%20solver%20for%20generating%20non-retractable%2C%20direction%20favouring%20toolpath%20for%20additive%20manufacturing.pdf"><img loading="lazy" src="../Library/Additive-Manufacturing/Singh-2022-Continuous-Path%20Utilization%20of%20a%20TSP%20solver%20for%20generating%20non-retractable%2C%20direction%20favouring%20toolpath%20for%20additive%20manufacturing7.jpg" data-file="Singh-2022-Continuous-Path Utilization of a TSP solver for generating non-retractable, direction favouring toolpath for additive manufacturing7.jpg" draggable="false"></a></div>
 </div>
 <div class="entry" data-key="Volpato-2019-Continuous-Path" data-category="Additive-Manufacturing"><div class="title-box"><h4><div class="s">Volpato-2019-Continuous-Path</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Volpato-2019-Continuous-Path%20Combining%20heuristics%20for%20tool-path%20optimisation%20in%20material%20extrusion%20additive%20manufacturing.pdf">Combining heuristics for tool-path optimisation in material extrusion additive manufacturing</a></h4></div>
 <div class="image"><a href="../Library/Additive-Manufacturing/Volpato-2019-Continuous-Path%20Combining%20heuristics%20for%20tool-path%20optimisation%20in%20material%20extrusion%20additive%20manufacturing.pdf"><img loading="lazy" src="../Library/Additive-Manufacturing/Volpato-2019-Continuous-Path%20Combining%20heuristics%20for%20tool-path%20optimisation%20in%20material%20extrusion%20additive%20manufacturing.jpg" data-file="Volpato-2019-Continuous-Path Combining heuristics for tool-path optimisation in material extrusion additive manufacturing.jpg" draggable="false"></a></div>
@@ -1409,7 +1409,7 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 </div>
 </div>
 <span id="Detail"></span><div class="theme-box"><h2>Detail<span class="tcount">1</span></h2>
-<div class="entry is-incomplete is-mine" data-key="Zhi-2025-Detail" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Zhi-2025-Detail</div><div class="divider"></div><span class="t">Prototyping 3D-Printed Compression-Dominant Funicular Floors Using Scaled Fabrication Models</span></h4><span class="mine-badge">my work</span></div>
+<div class="entry is-incomplete is-mine" data-key="Zhi-2025-Detail" data-category="Additive-Manufacturing"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Zhi-2025-Detail</div><div class="divider"></div><a href="../Library/Additive-Manufacturing/Zhi-2025-Detail%20Prototyping%203D-Printed%20Compression-Dominant%20Funicular%20Floors%20Using%20Scaled%20Fabrication%20Models.pdf">Prototyping 3D-Printed Compression-Dominant Funicular Floors Using Scaled Fabrication Models</a></h4><span class="mine-badge">my work</span></div>
 </div>
 </div>
 <span id="Extrusion-Behavior"></span><div class="theme-box"><h2>Extrusion Behavior<span class="tcount">4</span></h2>

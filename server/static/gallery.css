@@ -76,7 +76,7 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 /* ---------- cards */
 .entry { display: contents; }
 .title-box, .image { display: inline-flex; vertical-align: top; margin: 8px; }
-.title-box { position: relative; width: var(--card-w); height: var(--img-h); padding: 8px 14px 22px;
+.title-box { position: relative; width: var(--card-w); height: var(--img-h); padding: 12px 14px 12px;
   flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow: hidden;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
   transition: transform .12s ease, box-shadow .12s ease; }
@@ -84,7 +84,7 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 .title-box h4 { margin: 0; font-weight: 400; }
 .title-box h4 .s { font-size: 14px; font-weight: 700; color: var(--accent); letter-spacing: .01em; line-height: 1.2; word-break: break-word; }
 .divider { width: 32px; height: 2px; margin: 9px auto 8px; background: #e2c7c3; border-radius: 1px; }
-.title-box h4 a, .title-box h4 .t { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
+.title-box h4 a, .title-box h4 .t { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
   font-size: 18px; line-height: 1.24; color: #1a1815; text-decoration: none; }
 .title-box h4 a:hover { color: var(--accent); }
 
