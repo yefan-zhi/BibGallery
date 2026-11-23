@@ -25,6 +25,7 @@ from bibtexparser.model import Entry, ExplicitComment, Field
 from . import config
 from .util import (
     IMG_EXT,
+    author_matches,
     BibUtils,
     QuickUtils,
     ascii_letters,
@@ -392,6 +393,7 @@ class Store:
             "year": field_str(entry, "year") or (year or ""),
             "doi": field_str(entry, "doi"),
             "star": is_starred(entry),
+            "mine": author_matches(field_str(entry, "author"), self.settings.get("my_names", [])),
             "manual_complete": is_flag(entry, "complete"),
             "incomplete": not is_flag(entry, "complete") and (not pdf or not images),
             "pdf": pdf,

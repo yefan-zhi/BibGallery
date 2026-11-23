@@ -58,6 +58,17 @@ document.addEventListener("click", async (ev) => {
   } catch (e) { alert(e.message); }
 });
 
+// ---------------------------------------------------------------- image delete
+document.addEventListener("click", async (ev) => {
+  const b = ev.target.closest(".img-del");
+  if (!b) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const key = b.closest(".entry").dataset.key, file = b.dataset.file;
+  if (!confirm(`Delete this image?\n${file}\n(moved to Library/.trash, recoverable)`)) return;
+  try { await post("entry/remove-file", { key, file }); toast("Image deleted"); refresh(); }
+  catch (e) { alert(e.message); }
+}, true);
+
 // ---------------------------------------------------------------- card actions
 document.addEventListener("click", async (ev) => {
   const btn = ev.target.closest(".tools button");

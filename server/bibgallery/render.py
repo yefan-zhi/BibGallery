@@ -1,4 +1,4 @@
-"""Gallery HTML. Same look as the old head.html; one page works on mac and win.
+"""Gallery HTML. One page works on mac and win.
 
 dynamic (served by the local server): PDFs open in the built-in reader, live refresh,
           edit/attach/delete controls.
@@ -12,10 +12,18 @@ from . import config
 from .util import QuickUtils
 
 CSS_FILE = config.SERVER_DIR / "static" / "gallery.css"
+FONTS = [("Libertinus Sans", "LibertinusSans-Regular.otf", "normal", "400"),
+         ("Libertinus Sans", "LibertinusSans-Italic.otf", "italic", "400"),
+         ("Libertinus Sans", "LibertinusSans-Bold.otf", "normal", "700"),
+         ("Libertinus Mono", "LibertinusMono-Regular.otf", "normal", "400")]
 
 
-def _css():
-    return CSS_FILE.read_text(encoding="utf-8")
+def _css(font_base: str):
+    faces = "".join(
+        f'@font-face{{font-family:"{fam}";src:local("{fam}"),url("{font_base}{f}") format("opentype");'
+        f"font-style:{style};font-weight:{weight};font-display:swap}}\n"
+        for fam, f, style, weight in FONTS)
+    return faces + CSS_FILE.read_text(encoding="utf-8")
 
 
 def _q(path: str) -> str:
@@ -31,9 +39,10 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
         pdf_href = None
     title = escape(QuickUtils.compress_string(v["title"]))
     key = escape(v["key"])
-    link = f'<a href="{pdf_href}">{title}</a>' if pdf_href else title
+    link = f'<a href="{pdf_href}">{title}</a>' if pdf_href else f'<span class="t">{title}</span>'
     tools = ""
     star = '<span class="star-badge" title="Starred">★</span>' if v.get("star") else ""
+    mine = '<span class="mine-badge">my work</span>' if v.get("mine") else ""
     if dynamic:
         complete_btn = ""
         if v.get("incomplete"):
@@ -44,19 +53,38 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
                  f'<button data-act="star" title="{"Unstar" if v.get("star") else "Star"}">{"★" if v.get("star") else "☆"}</button>'
                  '<button data-act="edit" title="Edit">✎</button>'
                  '<button data-act="attach" title="Attach files (or drop them here)">＋</button>'
-                 '<button data-act="delete" title="Delete">🗑</button></div>')
+                 '<button data-act="delete" title="Delete entry">🗑</button></div>')
     missing = [w for w, ok in (("PDF", v["pdf"]), ("image", v["images"])) if not ok]
     tip = (f' title="Incomplete: missing {" and ".join(missing)}"' if v.get("incomplete")
            else ' title="Marked complete manually"' if v.get("manual_complete") and missing else "")
     box_cls = "title-box" + (" starred" if v.get("star") else "") + (" incomplete" if v.get("incomplete") else "")
-    out = [f'<div class="entry{" is-incomplete" if v.get("incomplete") else ""}" data-key="{key}" data-category="{escape(cat)}">'
-           f'<div class="{box_cls}"{tip}>{star}{tools}<h4><div class="s">{key}</div><div class="divider"></div>{link}</h4></div>']
+    ent_cls = "entry" + (" is-incomplete" if v.get("incomplete") else "") + (" is-mine" if v.get("mine") else "")
+    out = [f'<div class="{ent_cls}" data-key="{key}" data-category="{escape(cat)}">'
+           f'<div class="{box_cls}"{tip}>{star}{tools}<h4><div class="s">{key}</div><div class="divider"></div>{link}</h4>{mine}</div>']
     for img in v["images"]:
         src = f"/files/{_q(cat)}/{_q(img)}" if dynamic else f"{static_prefix}{_q(cat)}/{_q(img)}"
-        inner = f'<div class="image"><img loading="lazy" src="{src}" data-file="{escape(img)}"></div>'
-        out.append(f'<a href="{pdf_href}">{inner}</a>' if pdf_href else inner)
+        im = f'<img loading="lazy" src="{src}" data-file="{escape(img)}">'
+        im = f'<a href="{pdf_href}">{im}</a>' if pdf_href else im
+        dele = (f'<button class="img-del" data-file="{escape(img)}" title="Delete this image">×</button>'
+                if dynamic else "")
+        out.append(f'<div class="image">{im}{dele}</div>')
     out.append("</div>")
     return "\n".join(out)
+
+
+def _filters(views):
+    n_inc = sum(v["incomplete"] for v in views)
+    n_mine = sum(v["mine"] for v in views)
+    return ('<div class="filters">'
+            f'<label class="filter f-incomplete"><input type="checkbox" id="only-incomplete"> Only incomplete <span class="count">{n_inc}</span></label>'
+            f'<label class="filter f-mine"><input type="checkbox" id="only-mine"> Only my work <span class="count">{n_mine}</span></label>'
+            '</div>')
+
+
+def _has(views):
+    cls = (["has-incomplete"] if any(v["incomplete"] for v in views) else []) + \
+          (["has-mine"] if any(v["mine"] for v in views) else [])
+    return " ".join(cls)
 
 
 def category_body(store, name, dynamic=True, static_prefix=""):
@@ -65,29 +93,31 @@ def category_body(store, name, dynamic=True, static_prefix=""):
     for e in cat.lib.entries:
         v = store.entry_view(cat, e)
         groups.setdefault(v["theme"], []).append(v)
-    n_inc = sum(v["incomplete"] for vs in groups.values() for v in vs)
-    content, sidebar = [], [f'<label class="filter"><input type="checkbox" id="only-incomplete"> Only incomplete <span class="count">{n_inc}</span></label>']
+    allv = [v for vs in groups.values() for v in vs]
+    content, sidebar = [], [_filters(allv)]
     starred = [v for theme in sorted(groups) for v in groups[theme] if v["star"]]
     if starred:
-        content.append('<span id="__starred"></span><div class="theme-box starred-box"><h2>★ Starred</h2>')
+        content.append(f'<span id="__starred"></span><div class="theme-box starred-box"><h2>★ Starred<span class="tcount">{len(starred)}</span></h2>')
         content += [card(v, dynamic, static_prefix) for v in starred]
         content.append("</div>")
-        has = " has-incomplete" if any(v["incomplete"] for v in starred) else ""
-        sidebar.append(f'<p class="starred-link{has}"><a href="#__starred" target="_self"><b>★ Starred</b></a></p>')
+        sidebar.append(f'<p class="starred-link {_has(starred)}"><a href="#__starred" target="_self">'
+                       f'<b>★ Starred</b><span class="n">{len(starred)}</span></a></p>')
     star_themes = store.starred_themes(name)
     for theme in sorted(groups, key=lambda t: (t not in star_themes, t)):  # starred themes first
+        vs = groups[theme]
         st_on = theme in star_themes
         tbtn = (f'<button class="theme-star" data-theme="{escape(theme)}" data-on="{0 if st_on else 1}" '
                 f'title="{"Unstar" if st_on else "Star"} theme">{"★" if st_on else "☆"}</button>') if dynamic else (
                 "★ " if st_on else "")
         content.append(f'<span id="{escape(theme)}"></span><div class="theme-box{" theme-starred" if st_on else ""}">'
-                       f'<h2>{tbtn}{escape(theme)}</h2>')
-        ordered = sorted(groups[theme], key=lambda v: not v["star"])  # starred first, otherwise bib order
+                       f'<h2>{tbtn}{escape(theme.replace("-", " "))}<span class="tcount">{len(vs)}</span></h2>')
+        ordered = sorted(vs, key=lambda v: not v["star"])  # starred first, otherwise bib order
         content += [card(v, dynamic, static_prefix) for v in ordered]
         content.append("</div>")
-        has = ' class="has-incomplete"' if any(v["incomplete"] for v in groups[theme]) else ""
+        cls = (_has(vs) + (" theme-starred-link" if st_on else "")).strip()
         mark = "★ " if st_on else ""
-        sidebar.append(f'<p{has}><a href="#{escape(theme)}" target="_self">{mark}{escape(theme.replace("-", " "))}</a></p>')
+        sidebar.append(f'<p class="{cls}"><a href="#{escape(theme)}" target="_self">{mark}{escape(theme.replace("-", " "))}'
+                       f'<span class="n">{len(vs)}</span></a></p>')
     return "\n".join(sidebar), "\n".join(content)
 
 
@@ -95,30 +125,35 @@ def _nav(store, current, dynamic):
     if not dynamic:
         opts = "".join(f'<p><a href="{_q(c)}.html" target="_self">{escape(c.replace("-", " "))}</a></p>'
                        for c in store.categories)
-        return f'<div class="nav"><a href="index.html" target="_self"><b>All categories</b></a></div><details><summary>Switch</summary>{opts}</details><hr>'
-    opts = "".join(f'<option value="{escape(c)}"{" selected" if c == current else ""}>{escape(c)}</option>'
+        return (f'<div class="nav"><a href="index.html" target="_self"><b>BibGallery</b></a></div>'
+                f'<details><summary>{escape(current.replace("-", " ") or "Categories")}</summary>{opts}</details><hr>')
+    opts = "".join(f'<option value="{escape(c)}"{" selected" if c == current else ""}>{escape(c.replace("-", " "))}</option>'
                    for c in store.categories)
+    if not current:
+        opts = '<option value="" selected>Choose a category…</option>' + opts
     return ('<div class="nav"><a href="/" target="_self"><b>BibGallery</b></a>'
             '<span id="live" title="live updates">●</span></div>'
             f'<select id="catsel">{opts}</select>'
             '<form action="/search" target="_self"><input name="q" placeholder="Search all…"></form>'
-            '<button id="newentry" class="wide">＋ New entry (DOI / arXiv / BibTeX)</button><hr>')
+            '<button id="newentry" class="wide">＋ New entry</button><hr>')
 
 
 FILTER_JS = """<script>
-// "Only incomplete" switch (static and live pages); remembered per browser.
+// Sidebar switches (static and live pages); each is remembered per browser.
 (function () {
-  var K = "bg-only-incomplete";
-  function get() { try { return localStorage.getItem(K) === "1"; } catch (e) { return false; } }
+  var F = { "only-incomplete": "bg-only-incomplete", "only-mine": "bg-only-mine" };
+  function get(k) { try { return localStorage.getItem(k) === "1"; } catch (e) { return false; } }
   window.bgSyncFilter = function () {
-    var on = get();
-    document.body.classList.toggle("only-incomplete", on);
-    var cb = document.getElementById("only-incomplete");
-    if (cb) cb.checked = on;
+    for (var id in F) {
+      var on = get(F[id]);
+      document.body.classList.toggle(id, on);
+      var cb = document.getElementById(id);
+      if (cb) cb.checked = on;
+    }
   };
   document.addEventListener("change", function (e) {
-    if (e.target.id !== "only-incomplete") return;
-    try { localStorage.setItem(K, e.target.checked ? "1" : "0"); } catch (err) {}
+    if (!(e.target.id in F)) return;
+    try { localStorage.setItem(F[e.target.id], e.target.checked ? "1" : "0"); } catch (err) {}
     window.bgSyncFilter();
   });
   document.addEventListener("DOMContentLoaded", window.bgSyncFilter);
@@ -128,13 +163,15 @@ FILTER_JS = """<script>
 
 def page(title, sidebar, content, dynamic, category=""):
     script = ('<script src="/static/gallery.js" defer></script>' if dynamic else "") + FILTER_JS
+    font_base = "/static/fonts/" if dynamic else "../server/static/fonts/"
     return f"""<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)}</title>
 <base target="_blank">
-<style>{_css()}</style>
+<style>{_css(font_base)}</style>
 {script}
 </head>
 <body data-category="{escape(category)}">
@@ -166,4 +203,5 @@ def search_page(store, q):
     results = store.search(q) if q.strip() else []
     content = (f'<div class="theme-box"><h2>{len(results)} results for “{escape(q)}”</h2>'
                + "\n".join(card(v, True) for v in results) + "</div>")
-    return page(f"Search: {q}", _nav(store, "", True), content, True)
+    return page(f"Search: {q}", _nav(store, "", True) + '<div id="themes">' + _filters(results) + "</div>",
+                content, True)

@@ -2,87 +2,190 @@
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Structural-Design</title>
 <base target="_blank">
-<style>html, body { height: 100%; margin: 0; }
-body { font-family: "Inter", -apple-system, "Segoe UI", system-ui, sans-serif; background: #fff; color: #111; }
+<style>@font-face{font-family:"Libertinus Sans";src:local("Libertinus Sans"),url("../server/static/fonts/LibertinusSans-Regular.otf") format("opentype");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Libertinus Sans";src:local("Libertinus Sans"),url("../server/static/fonts/LibertinusSans-Italic.otf") format("opentype");font-style:italic;font-weight:400;font-display:swap}
+@font-face{font-family:"Libertinus Sans";src:local("Libertinus Sans"),url("../server/static/fonts/LibertinusSans-Bold.otf") format("opentype");font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:"Libertinus Mono";src:local("Libertinus Mono"),url("../server/static/fonts/LibertinusMono-Regular.otf") format("opentype");font-style:normal;font-weight:400;font-display:swap}
+/* BibGallery — Libertinus Sans, warm paper background, red as the only accent. */
+:root {
+  --bg: #f7f5f1;
+  --panel: #ffffff;
+  --ink: #23211e;
+  --muted: #8a857c;
+  --line: #e6e1d8;
+  --accent: #b5121b;
+  --gold: #c08a00;
+  --incomplete: #f6d5d1;
+  --incomplete-line: #e5a39b;
+  --mine: #2f6f8f;
+  --card-w: 186px;
+  --img-h: 200px;
+  --radius: 8px;
+  --shadow: 0 1px 2px rgba(40, 30, 20, .06), 0 2px 8px rgba(40, 30, 20, .05);
+  --shadow-hi: 0 2px 4px rgba(40, 30, 20, .08), 0 8px 20px rgba(40, 30, 20, .08);
+  --font: "Libertinus Sans", "Inter", -apple-system, "Segoe UI", system-ui, sans-serif;
+  --mono: "Libertinus Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font-family: var(--font); font-size: 16px; line-height: 1.35; background: var(--bg); color: var(--ink);
+  -webkit-font-smoothing: antialiased; font-feature-settings: "kern", "liga"; }
+a { color: inherit; }
+
+/* ---------- layout */
 .layout { display: flex; height: 100vh; }
-.sidebar { width: 220px; background: #dfdfdf; padding: 24px; margin: 24px; margin-right: 12px;
-  overflow-y: auto; border-radius: 6pt; flex-shrink: 0; }
-.sidebar p { margin-top: 4pt; margin-bottom: 4pt; }
-.sidebar a { color: black; text-decoration: none; }
-.sidebar hr { border: 0; border-top: 1px solid #bbb; margin: 12px 0; }
-.sidebar select, .sidebar input, .sidebar .wide { width: 100%; box-sizing: border-box; margin: 4px 0;
-  font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
-.sidebar .wide { cursor: pointer; }
-.nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-#live { color: #aaa; font-size: 12px; }
-#live.on { color: #2a9d3f; }
-.content { flex: 1; padding: 24px; padding-left: 12px; overflow-y: auto; }
-h2 { padding-left: 10pt; color: #D0121B; }
+.sidebar { width: 250px; flex-shrink: 0; margin: 16px 0 16px 16px; padding: 20px 16px; overflow-y: auto;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.content { flex: 1; overflow-y: auto; padding: 8px 28px 40px 24px; }
+
+/* ---------- sidebar */
+.nav { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+.nav a { text-decoration: none; font-size: 21px; }
+.nav a b { font-weight: 700; }
+#live { font-size: 11px; color: #c9c3b8; transition: color .3s; }
+#live.on { color: #3a9a52; }
+.sidebar select, .sidebar input[name=q], .sidebar .wide {
+  display: block; width: 100%; margin: 6px 0; padding: 7px 10px; font: inherit; font-size: 14.5px; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 7px; outline: none; }
+.sidebar select:focus, .sidebar input[name=q]:focus { border-color: #cfc6b8; background: #fff; }
+.sidebar .wide { cursor: pointer; text-align: center; background: var(--accent); border-color: var(--accent); color: #fff; }
+.sidebar .wide:hover { filter: brightness(1.08); }
+.sidebar hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0 10px; }
+.sidebar details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin: 6px 0; }
+.sidebar details p { margin: 3px 0; font-size: 14.5px; }
+.sidebar details a { text-decoration: none; }
+
+.sidebar .filter { display: flex; align-items: center; gap: 8px; padding: 5px 8px; margin: 0 -8px; border-radius: 6px;
+  font-size: 14.5px; cursor: pointer; user-select: none; }
+.sidebar .filter:hover { background: var(--bg); }
+.sidebar .filter input { width: 15px; height: 15px; margin: 0; flex: none; accent-color: var(--accent); cursor: pointer; }
+.sidebar .filter .count { margin-left: auto; min-width: 24px; text-align: center; font-size: 12.5px; padding: 1px 7px; border-radius: 10px; }
+.sidebar .filter.f-incomplete .count { background: var(--incomplete); color: #8c2a22; }
+.sidebar .filter.f-mine .count { background: #dcebf2; color: var(--mine); }
+.sidebar .filters { margin-bottom: 10px; }
+
+#themes p { margin: 0; }
+#themes a { display: flex; align-items: baseline; gap: 6px; padding: 4px 8px; margin: 0 -8px; border-radius: 6px;
+  text-decoration: none; font-size: 15px; color: var(--ink); }
+#themes a:hover { background: var(--bg); color: var(--accent); }
+#themes a .n { margin-left: auto; font-size: 12.5px; color: var(--muted); }
+#themes .starred-link a, #themes .theme-starred-link a { color: var(--gold); }
+
+/* ---------- theme sections */
+.theme-box { padding-top: 10px; }
+.theme-box > h2 { display: flex; align-items: baseline; gap: 4px; margin: 18px 8px 6px; padding-bottom: 6px;
+  font-size: 22px; font-weight: 700; color: var(--accent); border-bottom: 1px solid var(--line); }
+.theme-box > h2 .tcount { margin-left: 8px; font-size: 14px; font-weight: 400; color: var(--muted); }
+.starred-box > h2, .theme-starred > h2 { color: var(--gold); }
+.theme-star { border: 0; background: none; cursor: pointer; font-size: 18px; line-height: 1; color: var(--gold);
+  padding: 0 4px 0 0; opacity: .28; transition: opacity .15s; }
+h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
+
+/* ---------- cards */
 .entry { display: contents; }
-.image { display: inline-block; margin: 7.5px; padding: 0; height: 200px; vertical-align: top; }
-.image img { max-height: 100%; }
-.title-box { background-color: #dfdfdf; margin: 7.5px; padding: 7.5px 15px; height: 181.25px; width: 181.25px;
-  display: inline-flex; align-items: center; justify-content: center; text-align: center; vertical-align: top;
-  border-radius: 6pt; position: relative; overflow: hidden; }
-.title-box h4 { font-weight: 400; }
-.title-box h4 .s { font-size: 0.85em !important; }
-.title-box a { text-decoration: none; }
-.divider { margin-top: 3.5pt; }
-.title-box .tools { position: absolute; top: 4px; right: 4px; display: none; gap: 2px; }
-.title-box:hover .tools { display: flex; }
-.tools button { border: 0; background: #fff; border-radius: 4px; cursor: pointer; font-size: 12px; padding: 2px 5px; }
-.drop .title-box { outline: 3px dashed #D0121B; }
-.cat-tile { display: inline-flex; flex-direction: column; justify-content: center; gap: 6px; background: #dfdfdf;
-  margin: 7.5px; padding: 15px; width: 181px; height: 90px; border-radius: 6pt; color: #111; text-decoration: none; vertical-align: top; }
-.cat-tile span { font-size: 13px; color: #555; }
-/* modal */
-.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 10; }
-.modal { background: #fff; border-radius: 8px; padding: 20px; width: min(760px, 92vw); max-height: 90vh; overflow: auto;
-  box-shadow: 0 10px 40px rgba(0,0,0,.25); font-size: 14px; }
-.modal h3 { margin-top: 0; }
-.modal label { display: block; margin: 8px 0 2px; font-size: 12px; color: #555; }
-.modal input, .modal select, .modal textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 6px; border: 1px solid #bbb; border-radius: 4px; }
-.modal textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; min-height: 300px; }
-.modal .row { display: flex; gap: 8px; }
+.title-box, .image { display: inline-flex; vertical-align: top; margin: 8px; }
+.title-box { position: relative; width: var(--card-w); height: var(--img-h); padding: 14px 14px 12px;
+  flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow: hidden;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  transition: transform .12s ease, box-shadow .12s ease; }
+.title-box:hover { transform: translateY(-1px); box-shadow: var(--shadow-hi); }
+.title-box h4 { margin: 0; font-weight: 400; }
+.title-box h4 .s { font-size: 12.5px; color: var(--muted); letter-spacing: .02em; word-break: break-word; }
+.divider { width: 28px; height: 1px; margin: 9px auto; background: var(--line); }
+.title-box h4 a, .title-box h4 .t { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 16.5px; line-height: 1.28; color: var(--ink); text-decoration: none; }
+.title-box h4 a:hover { color: var(--accent); }
+
+.title-box.incomplete { background: var(--incomplete); border-color: var(--incomplete-line); }
+.title-box.incomplete h4 .s { color: #9b5a52; }
+.title-box.incomplete .divider { background: var(--incomplete-line); }
+.star-badge { position: absolute; top: 7px; left: 7px; width: 30px; height: 30px; display: flex; align-items: center;
+  justify-content: center; font-size: 20px; line-height: 1; color: #e3a500; background: #fff; border-radius: 50%;
+  border: 1px solid #f0dfb0; box-shadow: 0 1px 4px rgba(120, 80, 0, .25); }
+.mine-badge { position: absolute; bottom: 7px; left: 0; right: 0; font-size: 11.5px; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--mine); }
+
+.image { position: relative; height: var(--img-h); padding: 0; overflow: hidden; background: #fff; border-radius: 6px;
+  border: 1px solid var(--line); box-shadow: var(--shadow); transition: transform .12s ease, box-shadow .12s ease; }
+.image img { height: 100%; max-height: 100%; display: block; }
+a:hover > .image, .image:hover { transform: translateY(-1px); box-shadow: var(--shadow-hi); }
+.img-del { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; padding: 0; border: 1px solid var(--line);
+  border-radius: 50%; background: rgba(255,255,255,.94); color: var(--ink); font-size: 14px; line-height: 1; cursor: pointer;
+  opacity: 0; transition: opacity .12s; }
+.image:hover .img-del { opacity: 1; }
+.img-del:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* hover toolbar */
+.title-box .tools { position: absolute; top: 6px; right: 6px; display: flex; gap: 1px; padding: 2px;
+  background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 7px;
+  opacity: 0; pointer-events: none; transition: opacity .12s; }
+.title-box:hover .tools { opacity: 1; pointer-events: auto; }
+.tools button { border: 0; background: none; border-radius: 5px; cursor: pointer; font-size: 13px; line-height: 1;
+  padding: 4px 6px; color: var(--ink); font-family: var(--font); }
+.tools button:hover { background: var(--bg); color: var(--accent); }
+.drop .title-box { outline: 2px dashed var(--accent); outline-offset: 2px; }
+
+/* filters (combine: both on = my incomplete entries) */
+body.only-incomplete .entry:not(.is-incomplete),
+body.only-mine .entry:not(.is-mine) { display: none; }
+body.only-incomplete .theme-box:not(:has(.entry.is-incomplete)),
+body.only-mine .theme-box:not(:has(.entry.is-mine)),
+body.only-incomplete.only-mine .theme-box:not(:has(.entry.is-incomplete.is-mine)) { display: none; }
+body.only-incomplete #themes p:not(.has-incomplete),
+body.only-mine #themes p:not(.has-mine) { display: none; }
+
+/* ---------- index page */
+.cat-tile { display: inline-flex; flex-direction: column; justify-content: flex-end; gap: 4px; width: 210px; height: 104px;
+  margin: 8px; padding: 16px; vertical-align: top; text-decoration: none; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow);
+  transition: transform .12s ease, box-shadow .12s ease; }
+.cat-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-hi); }
+.cat-tile b { font-size: 18px; font-weight: 700; }
+.cat-tile span { font-size: 13.5px; color: var(--muted); }
+
+/* ---------- modal */
+.modal-bg { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+  background: rgba(35, 30, 25, .35); backdrop-filter: blur(2px); }
+.modal { width: min(780px, 92vw); max-height: 90vh; overflow: auto; padding: 22px 24px; font-size: 15px;
+  background: var(--panel); border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+.modal h3 { margin: 0 0 6px; font-size: 20px; }
+.modal label { display: block; margin: 10px 0 3px; font-size: 13px; color: var(--muted); }
+.modal input, .modal select, .modal textarea { width: 100%; padding: 7px 9px; font: inherit; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+.modal textarea { min-height: 300px; font-family: var(--mono); font-size: 12.5px; line-height: 1.45; }
+.modal .row { display: flex; gap: 10px; }
 .modal .row > * { flex: 1; }
-.modal .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
-.modal button { font: inherit; padding: 6px 14px; border-radius: 4px; border: 1px solid #bbb; background: #f3f3f3; cursor: pointer; }
-.modal button.primary { background: #D0121B; border-color: #D0121B; color: #fff; }
-.modal .err { color: #D0121B; white-space: pre-wrap; }
+.modal .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+.modal button { font: inherit; padding: 7px 15px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; }
+.modal button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.modal .err { color: var(--accent); white-space: pre-wrap; }
 .modal .thumbs { display: flex; flex-wrap: wrap; gap: 6px; }
 .modal .thumbs div { position: relative; }
-.modal .thumbs img { height: 70px; border-radius: 3px; cursor: grab; }
-.modal .thumbs button { position: absolute; top: 0; right: 0; padding: 0 4px; font-size: 11px; }
-.toast { position: fixed; bottom: 16px; right: 16px; background: #222; color: #fff; padding: 8px 14px; border-radius: 6px; font-size: 13px; z-index: 20; }
-.star-badge { position: absolute; top: 4px; left: 7px; color: #e0a100; font-size: 16px; }
-.title-box.starred { box-shadow: inset 0 0 0 2px #e0a100; }
-.starred-box h2 { color: #c58b00; }
-.title-box.incomplete { background-color: #f2a7a7; }
-.sidebar .filter { display: flex; align-items: center; gap: 6px; margin: 6px 0 10px; font-size: 13px; cursor: pointer; }
-.sidebar .filter .count { margin-left: auto; background: #f2a7a7; border-radius: 9px; padding: 0 7px; font-size: 12px; }
-body.only-incomplete .entry:not(.is-incomplete) { display: none; }
-body.only-incomplete .theme-box:not(:has(.entry.is-incomplete)) { display: none; }
-body.only-incomplete #themes p:not(.has-incomplete) { display: none; }
-.theme-star { border: 0; background: none; cursor: pointer; font-size: 0.9em; color: #c58b00; padding: 0 6px 0 0; vertical-align: 1px; opacity: .35; }
-h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
-.theme-starred > h2 { color: #c58b00; }
+.modal .thumbs img { height: 70px; border-radius: 4px; border: 1px solid var(--line); cursor: grab; }
+.modal .thumbs button { position: absolute; top: 2px; right: 2px; padding: 0 5px; font-size: 11px; }
+
+.toast { position: fixed; bottom: 18px; right: 18px; z-index: 20; padding: 9px 16px; font-size: 14px;
+  color: #fff; background: rgba(35, 30, 25, .92); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
 </style>
 <script>
-// "Only incomplete" switch (static and live pages); remembered per browser.
+// Sidebar switches (static and live pages); each is remembered per browser.
 (function () {
-  var K = "bg-only-incomplete";
-  function get() { try { return localStorage.getItem(K) === "1"; } catch (e) { return false; } }
+  var F = { "only-incomplete": "bg-only-incomplete", "only-mine": "bg-only-mine" };
+  function get(k) { try { return localStorage.getItem(k) === "1"; } catch (e) { return false; } }
   window.bgSyncFilter = function () {
-    var on = get();
-    document.body.classList.toggle("only-incomplete", on);
-    var cb = document.getElementById("only-incomplete");
-    if (cb) cb.checked = on;
+    for (var id in F) {
+      var on = get(F[id]);
+      document.body.classList.toggle(id, on);
+      var cb = document.getElementById(id);
+      if (cb) cb.checked = on;
+    }
   };
   document.addEventListener("change", function (e) {
-    if (e.target.id !== "only-incomplete") return;
-    try { localStorage.setItem(K, e.target.checked ? "1" : "0"); } catch (err) {}
+    if (!(e.target.id in F)) return;
+    try { localStorage.setItem(F[e.target.id], e.target.checked ? "1" : "0"); } catch (err) {}
     window.bgSyncFilter();
   });
   document.addEventListener("DOMContentLoaded", window.bgSyncFilter);
@@ -91,257 +194,257 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 </head>
 <body data-category="Structural-Design">
 <div class="layout">
-<nav class="sidebar"><div class="nav"><a href="index.html" target="_self"><b>All categories</b></a></div><details><summary>Switch</summary><p><a href="Additive-Manufacturing.html" target="_self">Additive Manufacturing</a></p><p><a href="Architectural-History-and-Theory.html" target="_self">Architectural History and Theory</a></p><p><a href="Architectural-Technology.html" target="_self">Architectural Technology</a></p><p><a href="Computational-Design.html" target="_self">Computational Design</a></p><p><a href="Computational-Origami.html" target="_self">Computational Origami</a></p><p><a href="Computer-Graphics.html" target="_self">Computer Graphics</a></p><p><a href="Discrete-Mathematics.html" target="_self">Discrete Mathematics</a></p><p><a href="Misc.html" target="_self">Misc</a></p><p><a href="Robotics.html" target="_self">Robotics</a></p><p><a href="Self-Forming.html" target="_self">Self Forming</a></p><p><a href="Structural-Design.html" target="_self">Structural Design</a></p><p><a href="Structural-Theory.html" target="_self">Structural Theory</a></p><p><a href="Temp.html" target="_self">Temp</a></p><p><a href="Theoretical-Computer-Science.html" target="_self">Theoretical Computer Science</a></p></details><hr><div id="themes"><label class="filter"><input type="checkbox" id="only-incomplete"> Only incomplete <span class="count">43</span></label>
-<p class="has-incomplete"><a href="#Anticlastic-Shell" target="_self">Anticlastic Shell</a></p>
-<p><a href="#Cast-Floor" target="_self">Cast Floor</a></p>
-<p class="has-incomplete"><a href="#Computational-Chemistry" target="_self">Computational Chemistry</a></p>
-<p><a href="#Continuous-Shellular" target="_self">Continuous Shellular</a></p>
-<p><a href="#Deployable-Truss" target="_self">Deployable Truss</a></p>
-<p class="has-incomplete"><a href="#Detail" target="_self">Detail</a></p>
-<p><a href="#Fabric-Formed-Concrete" target="_self">Fabric Formed Concrete</a></p>
-<p class="has-incomplete"><a href="#GDOF" target="_self">GDOF</a></p>
-<p class="has-incomplete"><a href="#Glass-Bridge" target="_self">Glass Bridge</a></p>
-<p class="has-incomplete"><a href="#Graphic-Statics" target="_self">Graphic Statics</a></p>
-<p><a href="#Graphic-Statics-Pavilion" target="_self">Graphic Statics Pavilion</a></p>
-<p><a href="#Graphic-Statics-Table" target="_self">Graphic Statics Table</a></p>
-<p><a href="#Graphical-Form-Finding" target="_self">Graphical Form Finding</a></p>
-<p class="has-incomplete"><a href="#Grasshopper" target="_self">Grasshopper</a></p>
-<p><a href="#Machine-Learning-Form-Finding" target="_self">Machine Learning Form Finding</a></p>
-<p class="has-incomplete"><a href="#Material-Analysis" target="_self">Material Analysis</a></p>
-<p class="has-incomplete"><a href="#PolyFrame" target="_self">PolyFrame</a></p>
-<p class="has-incomplete"><a href="#Polyhedral-Frame" target="_self">Polyhedral Frame</a></p>
-<p class="has-incomplete"><a href="#Porous-Structure" target="_self">Porous Structure</a></p>
-<p class="has-incomplete"><a href="#Post-Tensioned" target="_self">Post Tensioned</a></p>
-<p class="has-incomplete"><a href="#Prefab-Concrete" target="_self">Prefab Concrete</a></p>
-<p class="has-incomplete"><a href="#Prefab-House" target="_self">Prefab House</a></p>
-<p class="has-incomplete"><a href="#Prefabrication" target="_self">Prefabrication</a></p>
-<p><a href="#Reinforced-Beam" target="_self">Reinforced Beam</a></p>
-<p class="has-incomplete"><a href="#Rhino" target="_self">Rhino</a></p>
-<p><a href="#Sheet-Based" target="_self">Sheet Based</a></p>
-<p><a href="#Shell-Structures" target="_self">Shell Structures</a></p>
-<p class="has-incomplete"><a href="#Simulation" target="_self">Simulation</a></p>
-<p class="has-incomplete"><a href="#Structural-Design" target="_self">Structural Design</a></p>
-<p class="has-incomplete"><a href="#Symmetry" target="_self">Symmetry</a></p>
-<p class="has-incomplete"><a href="#TPMS-Material" target="_self">TPMS Material</a></p>
-<p class="has-incomplete"><a href="#Thermal-Mass" target="_self">Thermal Mass</a></p>
-<p class="has-incomplete"><a href="#Undulating" target="_self">Undulating</a></p></div></nav>
-<main class="content"><span id="Anticlastic-Shell"></span><div class="theme-box"><h2>Anticlastic-Shell</h2>
+<nav class="sidebar"><div class="nav"><a href="index.html" target="_self"><b>BibGallery</b></a></div><details><summary>Structural Design</summary><p><a href="Additive-Manufacturing.html" target="_self">Additive Manufacturing</a></p><p><a href="Architectural-History-and-Theory.html" target="_self">Architectural History and Theory</a></p><p><a href="Architectural-Technology.html" target="_self">Architectural Technology</a></p><p><a href="Computational-Design.html" target="_self">Computational Design</a></p><p><a href="Computational-Origami.html" target="_self">Computational Origami</a></p><p><a href="Computer-Graphics.html" target="_self">Computer Graphics</a></p><p><a href="Discrete-Mathematics.html" target="_self">Discrete Mathematics</a></p><p><a href="Misc.html" target="_self">Misc</a></p><p><a href="Robotics.html" target="_self">Robotics</a></p><p><a href="Self-Forming.html" target="_self">Self Forming</a></p><p><a href="Structural-Design.html" target="_self">Structural Design</a></p><p><a href="Structural-Theory.html" target="_self">Structural Theory</a></p><p><a href="Temp.html" target="_self">Temp</a></p><p><a href="Theoretical-Computer-Science.html" target="_self">Theoretical Computer Science</a></p></details><hr><div id="themes"><div class="filters"><label class="filter f-incomplete"><input type="checkbox" id="only-incomplete"> Only incomplete <span class="count">43</span></label><label class="filter f-mine"><input type="checkbox" id="only-mine"> Only my work <span class="count">6</span></label></div>
+<p class="has-incomplete"><a href="#Anticlastic-Shell" target="_self">Anticlastic Shell<span class="n">1</span></a></p>
+<p class=""><a href="#Cast-Floor" target="_self">Cast Floor<span class="n">1</span></a></p>
+<p class="has-incomplete"><a href="#Computational-Chemistry" target="_self">Computational Chemistry<span class="n">1</span></a></p>
+<p class=""><a href="#Continuous-Shellular" target="_self">Continuous Shellular<span class="n">2</span></a></p>
+<p class=""><a href="#Deployable-Truss" target="_self">Deployable Truss<span class="n">1</span></a></p>
+<p class="has-incomplete"><a href="#Detail" target="_self">Detail<span class="n">1</span></a></p>
+<p class=""><a href="#Fabric-Formed-Concrete" target="_self">Fabric Formed Concrete<span class="n">1</span></a></p>
+<p class="has-incomplete"><a href="#GDOF" target="_self">GDOF<span class="n">1</span></a></p>
+<p class="has-incomplete"><a href="#Glass-Bridge" target="_self">Glass Bridge<span class="n">3</span></a></p>
+<p class="has-incomplete has-mine"><a href="#Graphic-Statics" target="_self">Graphic Statics<span class="n">17</span></a></p>
+<p class=""><a href="#Graphic-Statics-Pavilion" target="_self">Graphic Statics Pavilion<span class="n">2</span></a></p>
+<p class=""><a href="#Graphic-Statics-Table" target="_self">Graphic Statics Table<span class="n">1</span></a></p>
+<p class=""><a href="#Graphical-Form-Finding" target="_self">Graphical Form Finding<span class="n">2</span></a></p>
+<p class="has-incomplete"><a href="#Grasshopper" target="_self">Grasshopper<span class="n">1</span></a></p>
+<p class=""><a href="#Machine-Learning-Form-Finding" target="_self">Machine Learning Form Finding<span class="n">2</span></a></p>
+<p class="has-incomplete"><a href="#Material-Analysis" target="_self">Material Analysis<span class="n">1</span></a></p>
+<p class="has-incomplete"><a href="#PolyFrame" target="_self">PolyFrame<span class="n">1</span></a></p>
+<p class="has-incomplete"><a href="#Polyhedral-Frame" target="_self">Polyhedral Frame<span class="n">1</span></a></p>
+<p class="has-incomplete"><a href="#Porous-Structure" target="_self">Porous Structure<span class="n">2</span></a></p>
+<p class="has-incomplete has-mine"><a href="#Post-Tensioned" target="_self">Post Tensioned<span class="n">1</span></a></p>
+<p class="has-incomplete"><a href="#Prefab-Concrete" target="_self">Prefab Concrete<span class="n">1</span></a></p>
+<p class="has-incomplete"><a href="#Prefab-House" target="_self">Prefab House<span class="n">1</span></a></p>
+<p class="has-incomplete"><a href="#Prefabrication" target="_self">Prefabrication<span class="n">1</span></a></p>
+<p class=""><a href="#Reinforced-Beam" target="_self">Reinforced Beam<span class="n">1</span></a></p>
+<p class="has-incomplete"><a href="#Rhino" target="_self">Rhino<span class="n">1</span></a></p>
+<p class=""><a href="#Sheet-Based" target="_self">Sheet Based<span class="n">1</span></a></p>
+<p class=""><a href="#Shell-Structures" target="_self">Shell Structures<span class="n">1</span></a></p>
+<p class="has-incomplete"><a href="#Simulation" target="_self">Simulation<span class="n">1</span></a></p>
+<p class="has-incomplete"><a href="#Structural-Design" target="_self">Structural Design<span class="n">2</span></a></p>
+<p class="has-incomplete has-mine"><a href="#Symmetry" target="_self">Symmetry<span class="n">12</span></a></p>
+<p class="has-incomplete"><a href="#TPMS-Material" target="_self">TPMS Material<span class="n">1</span></a></p>
+<p class="has-incomplete"><a href="#Thermal-Mass" target="_self">Thermal Mass<span class="n">1</span></a></p>
+<p class="has-incomplete"><a href="#Undulating" target="_self">Undulating<span class="n">1</span></a></p></div></nav>
+<main class="content"><span id="Anticlastic-Shell"></span><div class="theme-box"><h2>Anticlastic Shell<span class="tcount">1</span></h2>
 <div class="entry is-incomplete" data-key="Akbari-2021-Anticlastic-Shell" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Akbari-2021-Anticlastic-Shell</div><div class="divider"></div><a href="../Library/Structural-Design/Akbari-2021-Anticlastic-Shell%20From%20design%20to%20the%20fabrication%20of%20shellular%20funicular%20structures.pdf">From design to the fabrication of shellular funicular structures</a></h4></div>
 </div>
 </div>
-<span id="Cast-Floor"></span><div class="theme-box"><h2>Cast-Floor</h2>
+<span id="Cast-Floor"></span><div class="theme-box"><h2>Cast Floor<span class="tcount">1</span></h2>
 <div class="entry" data-key="Ismail-2021-Cast-Floor" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Ismail-2021-Cast-Floor</div><div class="divider"></div><a href="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization.pdf">Minimizing embodied energy of reinforced concrete floor systems in developing countries through shape optimization</a></h4></div>
-<a href="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization.jpg" data-file="Ismail-2021-Cast-Floor Minimizing embodied energy of reinforced concrete floor systems in developing countries through shape optimization.jpg"></div></a>
-<a href="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization2.jpg" data-file="Ismail-2021-Cast-Floor Minimizing embodied energy of reinforced concrete floor systems in developing countries through shape optimization2.jpg"></div></a>
-<a href="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization3.jpg" data-file="Ismail-2021-Cast-Floor Minimizing embodied energy of reinforced concrete floor systems in developing countries through shape optimization3.jpg"></div></a>
-<a href="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization4.jpg" data-file="Ismail-2021-Cast-Floor Minimizing embodied energy of reinforced concrete floor systems in developing countries through shape optimization4.jpg"></div></a>
-<a href="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization5.jpg" data-file="Ismail-2021-Cast-Floor Minimizing embodied energy of reinforced concrete floor systems in developing countries through shape optimization5.jpg"></div></a>
-<a href="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization6.jpg" data-file="Ismail-2021-Cast-Floor Minimizing embodied energy of reinforced concrete floor systems in developing countries through shape optimization6.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization.pdf"><img loading="lazy" src="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization.jpg" data-file="Ismail-2021-Cast-Floor Minimizing embodied energy of reinforced concrete floor systems in developing countries through shape optimization.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization.pdf"><img loading="lazy" src="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization2.jpg" data-file="Ismail-2021-Cast-Floor Minimizing embodied energy of reinforced concrete floor systems in developing countries through shape optimization2.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization.pdf"><img loading="lazy" src="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization3.jpg" data-file="Ismail-2021-Cast-Floor Minimizing embodied energy of reinforced concrete floor systems in developing countries through shape optimization3.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization.pdf"><img loading="lazy" src="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization4.jpg" data-file="Ismail-2021-Cast-Floor Minimizing embodied energy of reinforced concrete floor systems in developing countries through shape optimization4.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization.pdf"><img loading="lazy" src="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization5.jpg" data-file="Ismail-2021-Cast-Floor Minimizing embodied energy of reinforced concrete floor systems in developing countries through shape optimization5.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization.pdf"><img loading="lazy" src="../Library/Structural-Design/Ismail-2021-Cast-Floor%20Minimizing%20embodied%20energy%20of%20reinforced%20concrete%20floor%20systems%20in%20developing%20countries%20through%20shape%20optimization6.jpg" data-file="Ismail-2021-Cast-Floor Minimizing embodied energy of reinforced concrete floor systems in developing countries through shape optimization6.jpg"></a></div>
 </div>
 </div>
-<span id="Computational-Chemistry"></span><div class="theme-box"><h2>Computational-Chemistry</h2>
-<div class="entry is-incomplete" data-key="Ramachandran-2008-Computational-Chemistry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Ramachandran-2008-Computational-Chemistry</div><div class="divider"></div>Computational chemistry and molecular modeling</h4></div>
+<span id="Computational-Chemistry"></span><div class="theme-box"><h2>Computational Chemistry<span class="tcount">1</span></h2>
+<div class="entry is-incomplete" data-key="Ramachandran-2008-Computational-Chemistry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Ramachandran-2008-Computational-Chemistry</div><div class="divider"></div><span class="t">Computational chemistry and molecular modeling</span></h4></div>
 </div>
 </div>
-<span id="Continuous-Shellular"></span><div class="theme-box"><h2>Continuous-Shellular</h2>
+<span id="Continuous-Shellular"></span><div class="theme-box"><h2>Continuous Shellular<span class="tcount">2</span></h2>
 <div class="entry" data-key="Akbari-2024-Continuous-Shellular" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Akbari-2024-Continuous-Shellular</div><div class="divider"></div><a href="../Library/Structural-Design/Akbari-2024-Continuous-Shellular%20General%20translation%20of%20cellular%20to%20shellular%20polyhedral%20structures%20using%20reciprocity.pdf">General translation of cellular to shellular polyhedral structures using reciprocity</a></h4></div>
-<a href="../Library/Structural-Design/Akbari-2024-Continuous-Shellular%20General%20translation%20of%20cellular%20to%20shellular%20polyhedral%20structures%20using%20reciprocity.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Akbari-2024-Continuous-Shellular%20General%20translation%20of%20cellular%20to%20shellular%20polyhedral%20structures%20using%20reciprocity2.png" data-file="Akbari-2024-Continuous-Shellular General translation of cellular to shellular polyhedral structures using reciprocity2.png"></div></a>
-<a href="../Library/Structural-Design/Akbari-2024-Continuous-Shellular%20General%20translation%20of%20cellular%20to%20shellular%20polyhedral%20structures%20using%20reciprocity.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Akbari-2024-Continuous-Shellular%20General%20translation%20of%20cellular%20to%20shellular%20polyhedral%20structures%20using%20reciprocity.jpg" data-file="Akbari-2024-Continuous-Shellular General translation of cellular to shellular polyhedral structures using reciprocity.jpg"></div></a>
-<a href="../Library/Structural-Design/Akbari-2024-Continuous-Shellular%20General%20translation%20of%20cellular%20to%20shellular%20polyhedral%20structures%20using%20reciprocity.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Akbari-2024-Continuous-Shellular%20General%20translation%20of%20cellular%20to%20shellular%20polyhedral%20structures%20using%20reciprocity3.jpg" data-file="Akbari-2024-Continuous-Shellular General translation of cellular to shellular polyhedral structures using reciprocity3.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Akbari-2024-Continuous-Shellular%20General%20translation%20of%20cellular%20to%20shellular%20polyhedral%20structures%20using%20reciprocity.pdf"><img loading="lazy" src="../Library/Structural-Design/Akbari-2024-Continuous-Shellular%20General%20translation%20of%20cellular%20to%20shellular%20polyhedral%20structures%20using%20reciprocity2.png" data-file="Akbari-2024-Continuous-Shellular General translation of cellular to shellular polyhedral structures using reciprocity2.png"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Akbari-2024-Continuous-Shellular%20General%20translation%20of%20cellular%20to%20shellular%20polyhedral%20structures%20using%20reciprocity.pdf"><img loading="lazy" src="../Library/Structural-Design/Akbari-2024-Continuous-Shellular%20General%20translation%20of%20cellular%20to%20shellular%20polyhedral%20structures%20using%20reciprocity.jpg" data-file="Akbari-2024-Continuous-Shellular General translation of cellular to shellular polyhedral structures using reciprocity.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Akbari-2024-Continuous-Shellular%20General%20translation%20of%20cellular%20to%20shellular%20polyhedral%20structures%20using%20reciprocity.pdf"><img loading="lazy" src="../Library/Structural-Design/Akbari-2024-Continuous-Shellular%20General%20translation%20of%20cellular%20to%20shellular%20polyhedral%20structures%20using%20reciprocity3.jpg" data-file="Akbari-2024-Continuous-Shellular General translation of cellular to shellular polyhedral structures using reciprocity3.jpg"></a></div>
 </div>
 <div class="entry" data-key="Akbari-2022-Continuous-Shellular" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Akbari-2022-Continuous-Shellular</div><div class="divider"></div><a href="../Library/Structural-Design/Akbari-2022-Continuous-Shellular%20-%20Continuous%20Approximation%20of%20Shellular%20Funicular%20Structures.pdf">Continuous Approximation of Shellular Funicular Structures</a></h4></div>
-<a href="../Library/Structural-Design/Akbari-2022-Continuous-Shellular%20-%20Continuous%20Approximation%20of%20Shellular%20Funicular%20Structures.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Akbari-2022-Continuous-Shellular%20-%20Continuous%20Approximation%20of%20Shellular%20Funicular%20Structures.jpg" data-file="Akbari-2022-Continuous-Shellular - Continuous Approximation of Shellular Funicular Structures.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Akbari-2022-Continuous-Shellular%20-%20Continuous%20Approximation%20of%20Shellular%20Funicular%20Structures.pdf"><img loading="lazy" src="../Library/Structural-Design/Akbari-2022-Continuous-Shellular%20-%20Continuous%20Approximation%20of%20Shellular%20Funicular%20Structures.jpg" data-file="Akbari-2022-Continuous-Shellular - Continuous Approximation of Shellular Funicular Structures.jpg"></a></div>
 </div>
 </div>
-<span id="Deployable-Truss"></span><div class="theme-box"><h2>Deployable-Truss</h2>
+<span id="Deployable-Truss"></span><div class="theme-box"><h2>Deployable Truss<span class="tcount">1</span></h2>
 <div class="entry" data-key="Meng-2022-Deployable-Truss" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Meng-2022-Deployable-Truss</div><div class="divider"></div><a href="../Library/Structural-Design/Meng-2022-Deployable-Truss%20Structure%20design%20and%20kinematic%20analysis%20of%20a%20class%20of%20ring%20truss%20deployable%20mechanisms%20for%20satellite%20antennas%20based%20on%20novel%20basic%20units.pdf">Structure design and kinematic analysis of a class of ring truss deployable mechanisms for satellite antennas  ... l basic units</a></h4></div>
-<a href="../Library/Structural-Design/Meng-2022-Deployable-Truss%20Structure%20design%20and%20kinematic%20analysis%20of%20a%20class%20of%20ring%20truss%20deployable%20mechanisms%20for%20satellite%20antennas%20based%20on%20novel%20basic%20units.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Meng-2022-Deployable-Truss%20Structure%20design%20and%20kinematic%20analysis%20of%20a%20class%20of%20ring%20truss%20deployable%20mechanisms%20for%20satellite%20antennas%20based%20on%20novel%20basic%20units.jpg" data-file="Meng-2022-Deployable-Truss Structure design and kinematic analysis of a class of ring truss deployable mechanisms for satellite antennas based on novel basic units.jpg"></div></a>
-<a href="../Library/Structural-Design/Meng-2022-Deployable-Truss%20Structure%20design%20and%20kinematic%20analysis%20of%20a%20class%20of%20ring%20truss%20deployable%20mechanisms%20for%20satellite%20antennas%20based%20on%20novel%20basic%20units.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Meng-2022-Deployable-Truss%20Structure%20design%20and%20kinematic%20analysis%20of%20a%20class%20of%20ring%20truss%20deployable%20mechanisms%20for%20satellite%20antennas%20based%20on%20novel%20basic%20units2.jpg" data-file="Meng-2022-Deployable-Truss Structure design and kinematic analysis of a class of ring truss deployable mechanisms for satellite antennas based on novel basic units2.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Meng-2022-Deployable-Truss%20Structure%20design%20and%20kinematic%20analysis%20of%20a%20class%20of%20ring%20truss%20deployable%20mechanisms%20for%20satellite%20antennas%20based%20on%20novel%20basic%20units.pdf"><img loading="lazy" src="../Library/Structural-Design/Meng-2022-Deployable-Truss%20Structure%20design%20and%20kinematic%20analysis%20of%20a%20class%20of%20ring%20truss%20deployable%20mechanisms%20for%20satellite%20antennas%20based%20on%20novel%20basic%20units.jpg" data-file="Meng-2022-Deployable-Truss Structure design and kinematic analysis of a class of ring truss deployable mechanisms for satellite antennas based on novel basic units.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Meng-2022-Deployable-Truss%20Structure%20design%20and%20kinematic%20analysis%20of%20a%20class%20of%20ring%20truss%20deployable%20mechanisms%20for%20satellite%20antennas%20based%20on%20novel%20basic%20units.pdf"><img loading="lazy" src="../Library/Structural-Design/Meng-2022-Deployable-Truss%20Structure%20design%20and%20kinematic%20analysis%20of%20a%20class%20of%20ring%20truss%20deployable%20mechanisms%20for%20satellite%20antennas%20based%20on%20novel%20basic%20units2.jpg" data-file="Meng-2022-Deployable-Truss Structure design and kinematic analysis of a class of ring truss deployable mechanisms for satellite antennas based on novel basic units2.jpg"></a></div>
 </div>
 </div>
-<span id="Detail"></span><div class="theme-box"><h2>Detail</h2>
+<span id="Detail"></span><div class="theme-box"><h2>Detail<span class="tcount">1</span></h2>
 <div class="entry is-incomplete" data-key="Akbarzadeh-2025-Detail" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Akbarzadeh-2025-Detail</div><div class="divider"></div><a href="../Library/Structural-Design/Akbarzadeh-2025-Detail%20Architected_Structures_Masoud_250829_small_unofficial_internal.pdf">Architected structures</a></h4></div>
 </div>
 </div>
-<span id="Fabric-Formed-Concrete"></span><div class="theme-box"><h2>Fabric-Formed-Concrete</h2>
+<span id="Fabric-Formed-Concrete"></span><div class="theme-box"><h2>Fabric Formed Concrete<span class="tcount">1</span></h2>
 <div class="entry" data-key="Veenendaal-2011-Fabric-Formed-Concrete" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Veenendaal-2011-Fabric-Formed-Concrete</div><div class="divider"></div><a href="../Library/Structural-Design/Veenendaal-2011-Fabric-Formed-Concrete%20Design%20and%20optimization%20of%20fabric-formed%20beams%20and%20trusses%20evolutionary%20algorithms%20and%20form-finding.pdf">Design and optimization of fabric-formed beams and trusses: evolutionary algorithms and form-finding</a></h4></div>
-<a href="../Library/Structural-Design/Veenendaal-2011-Fabric-Formed-Concrete%20Design%20and%20optimization%20of%20fabric-formed%20beams%20and%20trusses%20evolutionary%20algorithms%20and%20form-finding.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Veenendaal-2011-Fabric-Formed-Concrete%20Design%20and%20optimization%20of%20fabric-formed%20beams%20and%20trusses%20evolutionary%20algorithms%20and%20form-finding.jpg" data-file="Veenendaal-2011-Fabric-Formed-Concrete Design and optimization of fabric-formed beams and trusses evolutionary algorithms and form-finding.jpg"></div></a>
-<a href="../Library/Structural-Design/Veenendaal-2011-Fabric-Formed-Concrete%20Design%20and%20optimization%20of%20fabric-formed%20beams%20and%20trusses%20evolutionary%20algorithms%20and%20form-finding.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Veenendaal-2011-Fabric-Formed-Concrete%20Design%20and%20optimization%20of%20fabric-formed%20beams%20and%20trusses%20evolutionary%20algorithms%20and%20form-finding2.jpg" data-file="Veenendaal-2011-Fabric-Formed-Concrete Design and optimization of fabric-formed beams and trusses evolutionary algorithms and form-finding2.jpg"></div></a>
-<a href="../Library/Structural-Design/Veenendaal-2011-Fabric-Formed-Concrete%20Design%20and%20optimization%20of%20fabric-formed%20beams%20and%20trusses%20evolutionary%20algorithms%20and%20form-finding.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Veenendaal-2011-Fabric-Formed-Concrete%20Design%20and%20optimization%20of%20fabric-formed%20beams%20and%20trusses%20evolutionary%20algorithms%20and%20form-finding3.jpg" data-file="Veenendaal-2011-Fabric-Formed-Concrete Design and optimization of fabric-formed beams and trusses evolutionary algorithms and form-finding3.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Veenendaal-2011-Fabric-Formed-Concrete%20Design%20and%20optimization%20of%20fabric-formed%20beams%20and%20trusses%20evolutionary%20algorithms%20and%20form-finding.pdf"><img loading="lazy" src="../Library/Structural-Design/Veenendaal-2011-Fabric-Formed-Concrete%20Design%20and%20optimization%20of%20fabric-formed%20beams%20and%20trusses%20evolutionary%20algorithms%20and%20form-finding.jpg" data-file="Veenendaal-2011-Fabric-Formed-Concrete Design and optimization of fabric-formed beams and trusses evolutionary algorithms and form-finding.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Veenendaal-2011-Fabric-Formed-Concrete%20Design%20and%20optimization%20of%20fabric-formed%20beams%20and%20trusses%20evolutionary%20algorithms%20and%20form-finding.pdf"><img loading="lazy" src="../Library/Structural-Design/Veenendaal-2011-Fabric-Formed-Concrete%20Design%20and%20optimization%20of%20fabric-formed%20beams%20and%20trusses%20evolutionary%20algorithms%20and%20form-finding2.jpg" data-file="Veenendaal-2011-Fabric-Formed-Concrete Design and optimization of fabric-formed beams and trusses evolutionary algorithms and form-finding2.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Veenendaal-2011-Fabric-Formed-Concrete%20Design%20and%20optimization%20of%20fabric-formed%20beams%20and%20trusses%20evolutionary%20algorithms%20and%20form-finding.pdf"><img loading="lazy" src="../Library/Structural-Design/Veenendaal-2011-Fabric-Formed-Concrete%20Design%20and%20optimization%20of%20fabric-formed%20beams%20and%20trusses%20evolutionary%20algorithms%20and%20form-finding3.jpg" data-file="Veenendaal-2011-Fabric-Formed-Concrete Design and optimization of fabric-formed beams and trusses evolutionary algorithms and form-finding3.jpg"></a></div>
 </div>
 </div>
-<span id="GDOF"></span><div class="theme-box"><h2>GDOF</h2>
+<span id="GDOF"></span><div class="theme-box"><h2>GDOF<span class="tcount">1</span></h2>
 <div class="entry is-incomplete" data-key="Akbarzadeh-2019-GDOF" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Akbarzadeh-2019-GDOF</div><div class="divider"></div><a href="../Library/Structural-Design/Akbarzadeh-2019-GDOF%20Geometric%20Degrees%20of%20Freedom%20and%20Non-conventional%20Spatial%20Structural%20Forms.pdf">Metadata of the chapter that will be visualized in SpringerLink</a></h4></div>
 </div>
 </div>
-<span id="Glass-Bridge"></span><div class="theme-box"><h2>Glass-Bridge</h2>
+<span id="Glass-Bridge"></span><div class="theme-box"><h2>Glass Bridge<span class="tcount">3</span></h2>
 <div class="entry" data-key="Lu-2022-Glass-Bridge" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Lu-2022-Glass-Bridge</div><div class="divider"></div><a href="../Library/Structural-Design/Lu-2022-Glass-Bridge%20-%20Funicular%20Glass%20Bridge%20Prototype_%20Design%20Optimization%2C%20Fabrication%2C%20and%20Assembly%20Challenges.pdf">Funicular glass bridge prototype: design optimization, fabrication, and assembly challenges</a></h4></div>
-<a href="../Library/Structural-Design/Lu-2022-Glass-Bridge%20-%20Funicular%20Glass%20Bridge%20Prototype_%20Design%20Optimization%2C%20Fabrication%2C%20and%20Assembly%20Challenges.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Lu-2022-Glass-Bridge%20-%20Funicular%20Glass%20Bridge%20Prototype_%20Design%20Optimization%2C%20Fabrication%2C%20and%20Assembly%20Challenges.jpg" data-file="Lu-2022-Glass-Bridge - Funicular Glass Bridge Prototype_ Design Optimization, Fabrication, and Assembly Challenges.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Lu-2022-Glass-Bridge%20-%20Funicular%20Glass%20Bridge%20Prototype_%20Design%20Optimization%2C%20Fabrication%2C%20and%20Assembly%20Challenges.pdf"><img loading="lazy" src="../Library/Structural-Design/Lu-2022-Glass-Bridge%20-%20Funicular%20Glass%20Bridge%20Prototype_%20Design%20Optimization%2C%20Fabrication%2C%20and%20Assembly%20Challenges.jpg" data-file="Lu-2022-Glass-Bridge - Funicular Glass Bridge Prototype_ Design Optimization, Fabrication, and Assembly Challenges.jpg"></a></div>
 </div>
 <div class="entry" data-key="Yost-2025-Glass-Bridge" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Yost-2025-Glass-Bridge</div><div class="divider"></div><a href="../Library/Structural-Design/Yost-2025-Glass-Bridge%20-%20Experimental%20Investigation%20of%20the%20Bearing%20Capacity%20between%20Short%20Hollow%20Glass%20Columns%20and%20a%20Transparent%20Thermoplastic%20Interface%20Material.pdf">Experimental investigation of the bearing capacity between short hollow glass columns and a transparent thermo ... face material</a></h4></div>
-<a href="../Library/Structural-Design/Yost-2025-Glass-Bridge%20-%20Experimental%20Investigation%20of%20the%20Bearing%20Capacity%20between%20Short%20Hollow%20Glass%20Columns%20and%20a%20Transparent%20Thermoplastic%20Interface%20Material.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Yost-2025-Glass-Bridge%20-%20Experimental%20Investigation%20of%20the%20Bearing%20Capacity%20between%20Short%20Hollow%20Glass%20Columns%20and%20a%20Transparent%20Thermoplastic%20Interface%20Material.jpg" data-file="Yost-2025-Glass-Bridge - Experimental Investigation of the Bearing Capacity between Short Hollow Glass Columns and a Transparent Thermoplastic Interface Material.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Yost-2025-Glass-Bridge%20-%20Experimental%20Investigation%20of%20the%20Bearing%20Capacity%20between%20Short%20Hollow%20Glass%20Columns%20and%20a%20Transparent%20Thermoplastic%20Interface%20Material.pdf"><img loading="lazy" src="../Library/Structural-Design/Yost-2025-Glass-Bridge%20-%20Experimental%20Investigation%20of%20the%20Bearing%20Capacity%20between%20Short%20Hollow%20Glass%20Columns%20and%20a%20Transparent%20Thermoplastic%20Interface%20Material.jpg" data-file="Yost-2025-Glass-Bridge - Experimental Investigation of the Bearing Capacity between Short Hollow Glass Columns and a Transparent Thermoplastic Interface Material.jpg"></a></div>
 </div>
-<div class="entry is-incomplete" data-key="Akbarzadeh-2025-Glass-Bridge" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Akbarzadeh-2025-Glass-Bridge</div><div class="divider"></div>Hollow Glass Unit Bridge; Vitrum Leve</h4></div>
+<div class="entry is-incomplete" data-key="Akbarzadeh-2025-Glass-Bridge" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Akbarzadeh-2025-Glass-Bridge</div><div class="divider"></div><span class="t">Hollow Glass Unit Bridge; Vitrum Leve</span></h4></div>
 </div>
 </div>
-<span id="Graphic-Statics"></span><div class="theme-box"><h2>Graphic-Statics</h2>
+<span id="Graphic-Statics"></span><div class="theme-box"><h2>Graphic Statics<span class="tcount">17</span></h2>
 <div class="entry" data-key="Akbarzadeh-2016-Graphic-Statics" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Akbarzadeh-2016-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Akbarzadeh-2016-Graphic-Statics%20-%203D%20Graphical%20Statics%20Using%20Reciprocal%20Polyhedral%20Diagrams.pdf">3D Graphical Statics Using Reciprocal Polyhedral Diagrams</a></h4></div>
-<a href="../Library/Structural-Design/Akbarzadeh-2016-Graphic-Statics%20-%203D%20Graphical%20Statics%20Using%20Reciprocal%20Polyhedral%20Diagrams.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Akbarzadeh-2016-Graphic-Statics%20-%203D%20Graphical%20Statics%20Using%20Reciprocal%20Polyhedral%20Diagrams.jpg" data-file="Akbarzadeh-2016-Graphic-Statics - 3D Graphical Statics Using Reciprocal Polyhedral Diagrams.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Akbarzadeh-2016-Graphic-Statics%20-%203D%20Graphical%20Statics%20Using%20Reciprocal%20Polyhedral%20Diagrams.pdf"><img loading="lazy" src="../Library/Structural-Design/Akbarzadeh-2016-Graphic-Statics%20-%203D%20Graphical%20Statics%20Using%20Reciprocal%20Polyhedral%20Diagrams.jpg" data-file="Akbarzadeh-2016-Graphic-Statics - 3D Graphical Statics Using Reciprocal Polyhedral Diagrams.jpg"></a></div>
 </div>
-<div class="entry is-incomplete" data-key="Akbarzadeh-2025-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Akbarzadeh-2025-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Akbarzadeh-2025-Graphic-Statics%20-%20Broader%20Applications%20of%20Polyhedral%20Graphic%20Statics.pdf">Broader Applications of Polyhedral Graphic Statics</a></h4></div>
+<div class="entry is-incomplete is-mine" data-key="Akbarzadeh-2025-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Akbarzadeh-2025-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Akbarzadeh-2025-Graphic-Statics%20-%20Broader%20Applications%20of%20Polyhedral%20Graphic%20Statics.pdf">Broader Applications of Polyhedral Graphic Statics</a></h4><span class="mine-badge">my work</span></div>
 </div>
 <div class="entry is-incomplete" data-key="Hablicsek-2019-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Hablicsek-2019-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Hablicsek-2019-Graphic-Statics%20-%20Algebraic%203D%20Graphic%20Statics_%20Reciprocal%20Constructions.pdf">Algebraic 3D graphic statics: Reciprocal constructions</a></h4></div>
 </div>
 <div class="entry" data-key="Lee-2018-Graphic-Statics" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Lee-2018-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Lee-2018-Graphic-Statics%20-%20Computational%20Design%20Framework%20for%203D%20Graphic%20Statics.pdf">Computational Design Framework for 3D Graphic Statics</a></h4></div>
-<a href="../Library/Structural-Design/Lee-2018-Graphic-Statics%20-%20Computational%20Design%20Framework%20for%203D%20Graphic%20Statics.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Lee-2018-Graphic-Statics%20-%20Computational%20Design%20Framework%20for%203D%20Graphic%20Statics.jpg" data-file="Lee-2018-Graphic-Statics - Computational Design Framework for 3D Graphic Statics.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Lee-2018-Graphic-Statics%20-%20Computational%20Design%20Framework%20for%203D%20Graphic%20Statics.pdf"><img loading="lazy" src="../Library/Structural-Design/Lee-2018-Graphic-Statics%20-%20Computational%20Design%20Framework%20for%203D%20Graphic%20Statics.jpg" data-file="Lee-2018-Graphic-Statics - Computational Design Framework for 3D Graphic Statics.jpg"></a></div>
 </div>
 <div class="entry" data-key="Lu-2024-Graphic-Statics" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Lu-2024-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Lu-2024-Graphic-Statics%20-%20Algebraic%203D%20Graphic%20Statics%20with%20Edge%20and%20Vertex%20Constraints_%20a%20Comprehensive%20Approach%20to%20Extend%20the%20Solution%20Space%20for%20Polyhedral%20Form%20Finding.pdf">Algebraic 3D Graphic Statics with Edge and Vertex Constraints: A Comprehensive Approach to Extend the Solution ...  Form-Finding</a></h4></div>
-<a href="../Library/Structural-Design/Lu-2024-Graphic-Statics%20-%20Algebraic%203D%20Graphic%20Statics%20with%20Edge%20and%20Vertex%20Constraints_%20a%20Comprehensive%20Approach%20to%20Extend%20the%20Solution%20Space%20for%20Polyhedral%20Form%20Finding.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Lu-2024-Graphic-Statics%20Algebraic%203D%20Graphic%20Statics%20with%20Edge%20and%20Vertex%20Constraints_%20A%20Comprehensive%20Approach%20to%20Extend%20the%20Solution%20Space%20for%20Polyhedral%20Form-Finding2.jpg" data-file="Lu-2024-Graphic-Statics Algebraic 3D Graphic Statics with Edge and Vertex Constraints_ A Comprehensive Approach to Extend the Solution Space for Polyhedral Form-Finding2.jpg"></div></a>
-<a href="../Library/Structural-Design/Lu-2024-Graphic-Statics%20-%20Algebraic%203D%20Graphic%20Statics%20with%20Edge%20and%20Vertex%20Constraints_%20a%20Comprehensive%20Approach%20to%20Extend%20the%20Solution%20Space%20for%20Polyhedral%20Form%20Finding.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Lu-2024-Graphic-Statics%20-%20Algebraic%203D%20Graphic%20Statics%20with%20Edge%20and%20Vertex%20Constraints_%20a%20Comprehensive%20Approach%20to%20Extend%20the%20Solution%20Space%20for%20Polyhedral%20Form%20Finding.jpg" data-file="Lu-2024-Graphic-Statics - Algebraic 3D Graphic Statics with Edge and Vertex Constraints_ a Comprehensive Approach to Extend the Solution Space for Polyhedral Form Finding.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Lu-2024-Graphic-Statics%20-%20Algebraic%203D%20Graphic%20Statics%20with%20Edge%20and%20Vertex%20Constraints_%20a%20Comprehensive%20Approach%20to%20Extend%20the%20Solution%20Space%20for%20Polyhedral%20Form%20Finding.pdf"><img loading="lazy" src="../Library/Structural-Design/Lu-2024-Graphic-Statics%20Algebraic%203D%20Graphic%20Statics%20with%20Edge%20and%20Vertex%20Constraints_%20A%20Comprehensive%20Approach%20to%20Extend%20the%20Solution%20Space%20for%20Polyhedral%20Form-Finding2.jpg" data-file="Lu-2024-Graphic-Statics Algebraic 3D Graphic Statics with Edge and Vertex Constraints_ A Comprehensive Approach to Extend the Solution Space for Polyhedral Form-Finding2.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Lu-2024-Graphic-Statics%20-%20Algebraic%203D%20Graphic%20Statics%20with%20Edge%20and%20Vertex%20Constraints_%20a%20Comprehensive%20Approach%20to%20Extend%20the%20Solution%20Space%20for%20Polyhedral%20Form%20Finding.pdf"><img loading="lazy" src="../Library/Structural-Design/Lu-2024-Graphic-Statics%20-%20Algebraic%203D%20Graphic%20Statics%20with%20Edge%20and%20Vertex%20Constraints_%20a%20Comprehensive%20Approach%20to%20Extend%20the%20Solution%20Space%20for%20Polyhedral%20Form%20Finding.jpg" data-file="Lu-2024-Graphic-Statics - Algebraic 3D Graphic Statics with Edge and Vertex Constraints_ a Comprehensive Approach to Extend the Solution Space for Polyhedral Form Finding.jpg"></a></div>
 </div>
 <div class="entry" data-key="Nejur-2018-Graphic-Statics" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Nejur-2018-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Nejur-2018-Graphic-Statics%20-%20Constrained%20Manipulation%20of%20Polyhedral%20Systems.pdf">Constrained manipulation of polyhedral systems</a></h4></div>
-<a href="../Library/Structural-Design/Nejur-2018-Graphic-Statics%20-%20Constrained%20Manipulation%20of%20Polyhedral%20Systems.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Nejur-2018-Graphic-Statics%20-%20Constrained%20Manipulation%20of%20Polyhedral%20Systems.jpg" data-file="Nejur-2018-Graphic-Statics - Constrained Manipulation of Polyhedral Systems.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Nejur-2018-Graphic-Statics%20-%20Constrained%20Manipulation%20of%20Polyhedral%20Systems.pdf"><img loading="lazy" src="../Library/Structural-Design/Nejur-2018-Graphic-Statics%20-%20Constrained%20Manipulation%20of%20Polyhedral%20Systems.jpg" data-file="Nejur-2018-Graphic-Statics - Constrained Manipulation of Polyhedral Systems.jpg"></a></div>
 </div>
 <div class="entry" data-key="Nejur-2021-Graphic-Statics" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Nejur-2021-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Nejur-2021-Graphic-Statics%20-%20PolyFrame%2C%20Efficient%20Computation%20for%203D%20Graphic%20Statics.pdf">PolyFrame, Efficient Computation for 3D Graphic Statics</a></h4></div>
-<a href="../Library/Structural-Design/Nejur-2021-Graphic-Statics%20-%20PolyFrame%2C%20Efficient%20Computation%20for%203D%20Graphic%20Statics.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Nejur-2021-Graphic-Statics%20-%20PolyFrame%2C%20Efficient%20Computation%20for%203D%20Graphic%20Statics.jpg" data-file="Nejur-2021-Graphic-Statics - PolyFrame, Efficient Computation for 3D Graphic Statics.jpg"></div></a>
-<a href="../Library/Structural-Design/Nejur-2021-Graphic-Statics%20-%20PolyFrame%2C%20Efficient%20Computation%20for%203D%20Graphic%20Statics.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Nejur-2021-Graphic-Statics%20-%20PolyFrame%2C%20Efficient%20Computation%20for%203D%20Graphic%20Statics2.jpg" data-file="Nejur-2021-Graphic-Statics - PolyFrame, Efficient Computation for 3D Graphic Statics2.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Nejur-2021-Graphic-Statics%20-%20PolyFrame%2C%20Efficient%20Computation%20for%203D%20Graphic%20Statics.pdf"><img loading="lazy" src="../Library/Structural-Design/Nejur-2021-Graphic-Statics%20-%20PolyFrame%2C%20Efficient%20Computation%20for%203D%20Graphic%20Statics.jpg" data-file="Nejur-2021-Graphic-Statics - PolyFrame, Efficient Computation for 3D Graphic Statics.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Nejur-2021-Graphic-Statics%20-%20PolyFrame%2C%20Efficient%20Computation%20for%203D%20Graphic%20Statics.pdf"><img loading="lazy" src="../Library/Structural-Design/Nejur-2021-Graphic-Statics%20-%20PolyFrame%2C%20Efficient%20Computation%20for%203D%20Graphic%20Statics2.jpg" data-file="Nejur-2021-Graphic-Statics - PolyFrame, Efficient Computation for 3D Graphic Statics2.jpg"></a></div>
 </div>
 <div class="entry" data-key="Schwartz-2018-Graphic-Statics" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Schwartz-2018-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Schwartz-2018-Graphic-Statics%20-%20Graphic%20Statics%20and%20Their%20Potential%20for%20Digital%20Design%20and%20Fabrication%20with%20Concrete.pdf">Graphic statics and their potential for digital design and fabrication with concrete</a></h4></div>
-<a href="../Library/Structural-Design/Schwartz-2018-Graphic-Statics%20-%20Graphic%20Statics%20and%20Their%20Potential%20for%20Digital%20Design%20and%20Fabrication%20with%20Concrete.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Schwartz-2018-Graphic-Statics%20raphic%20statics%20and%20their%20potential%20for%20digital%20design%20and%20fabrication%20with%20concrete2.jpg" data-file="Schwartz-2018-Graphic-Statics raphic statics and their potential for digital design and fabrication with concrete2.jpg"></div></a>
-<a href="../Library/Structural-Design/Schwartz-2018-Graphic-Statics%20-%20Graphic%20Statics%20and%20Their%20Potential%20for%20Digital%20Design%20and%20Fabrication%20with%20Concrete.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Schwartz-2018-Graphic-Statics%20-%20Graphic%20Statics%20and%20Their%20Potential%20for%20Digital%20Design%20and%20Fabrication%20with%20Concrete.jpg" data-file="Schwartz-2018-Graphic-Statics - Graphic Statics and Their Potential for Digital Design and Fabrication with Concrete.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Schwartz-2018-Graphic-Statics%20-%20Graphic%20Statics%20and%20Their%20Potential%20for%20Digital%20Design%20and%20Fabrication%20with%20Concrete.pdf"><img loading="lazy" src="../Library/Structural-Design/Schwartz-2018-Graphic-Statics%20raphic%20statics%20and%20their%20potential%20for%20digital%20design%20and%20fabrication%20with%20concrete2.jpg" data-file="Schwartz-2018-Graphic-Statics raphic statics and their potential for digital design and fabrication with concrete2.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Schwartz-2018-Graphic-Statics%20-%20Graphic%20Statics%20and%20Their%20Potential%20for%20Digital%20Design%20and%20Fabrication%20with%20Concrete.pdf"><img loading="lazy" src="../Library/Structural-Design/Schwartz-2018-Graphic-Statics%20-%20Graphic%20Statics%20and%20Their%20Potential%20for%20Digital%20Design%20and%20Fabrication%20with%20Concrete.jpg" data-file="Schwartz-2018-Graphic-Statics - Graphic Statics and Their Potential for Digital Design and Fabrication with Concrete.jpg"></a></div>
 </div>
 <div class="entry" data-key="Todisco-2016-Graphic-Statics" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Todisco-2016-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Todisco-2016-Graphic-Statics%20-%20Funicularity%20through%20External%20Posttensioning_%20Design%20Philosophy%20and%20Computational%20Tool.pdf">Funicularity through External Posttensioning: Design Philosophy and Computational Tool</a></h4></div>
-<a href="../Library/Structural-Design/Todisco-2016-Graphic-Statics%20-%20Funicularity%20through%20External%20Posttensioning_%20Design%20Philosophy%20and%20Computational%20Tool.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Todisco-2016-Graphic-Statics%20-%20Funicularity%20through%20External%20Posttensioning_%20Design%20Philosophy%20and%20Computational%20Tool.png" data-file="Todisco-2016-Graphic-Statics - Funicularity through External Posttensioning_ Design Philosophy and Computational Tool.png"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Todisco-2016-Graphic-Statics%20-%20Funicularity%20through%20External%20Posttensioning_%20Design%20Philosophy%20and%20Computational%20Tool.pdf"><img loading="lazy" src="../Library/Structural-Design/Todisco-2016-Graphic-Statics%20-%20Funicularity%20through%20External%20Posttensioning_%20Design%20Philosophy%20and%20Computational%20Tool.png" data-file="Todisco-2016-Graphic-Statics - Funicularity through External Posttensioning_ Design Philosophy and Computational Tool.png"></a></div>
 </div>
 <div class="entry is-incomplete" data-key="Allen-2009-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Allen-2009-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Allen-2009-Graphic-Statics%20-%20Form%20and%20Forces.pdf">Form and Forces</a></h4></div>
 </div>
 <div class="entry is-incomplete" data-key="Akbarzadeh-2021-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Akbarzadeh-2021-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Akbarzadeh-2021-Graphic-Statics%20-%20Algebraic%203D%20Graphic%20Statics%20Constrained%20Areas.pdf">Algebraic 3D Graphic Statics: Constrained Areas</a></h4></div>
 </div>
-<div class="entry is-incomplete" data-key="Lu-2025-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Lu-2025-Graphic-Statics</div><div class="divider"></div>Objective-driven form-finding in algebraic 3D graphic statics via mixed-integer linear programming</h4></div>
+<div class="entry is-incomplete" data-key="Lu-2025-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Lu-2025-Graphic-Statics</div><div class="divider"></div><span class="t">Objective-driven form-finding in algebraic 3D graphic statics via mixed-integer linear programming</span></h4></div>
 </div>
-<div class="entry is-incomplete" data-key="Chai-2025-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Chai-2025-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Chai-2025-Graphic-Statics%20Merged-Force-Diagrams-for-Expanded-Tension-Compression-Design-Space-in-Polyhedral-Graphic-Statics.pdf">Merged Force Diagrams for Expanded Tension-Compression Design Space in Polyhedral Graphic Statics</a></h4></div>
+<div class="entry is-incomplete is-mine" data-key="Chai-2025-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Chai-2025-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Chai-2025-Graphic-Statics%20Merged-Force-Diagrams-for-Expanded-Tension-Compression-Design-Space-in-Polyhedral-Graphic-Statics.pdf">Merged Force Diagrams for Expanded Tension-Compression Design Space in Polyhedral Graphic Statics</a></h4><span class="mine-badge">my work</span></div>
 </div>
-<div class="entry is-incomplete" data-key="Ting-2025-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Ting-2025-Graphic-Statics</div><div class="divider"></div>Florrisant Fossil Beds National Park Lightweight Timber Structure</h4></div>
+<div class="entry is-incomplete" data-key="Ting-2025-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Ting-2025-Graphic-Statics</div><div class="divider"></div><span class="t">Florrisant Fossil Beds National Park Lightweight Timber Structure</span></h4></div>
 </div>
 <div class="entry is-incomplete" data-key="Akbarzadeh-2025-Graphic-Statics-2" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Akbarzadeh-2025-Graphic-Statics-2</div><div class="divider"></div><a href="../Library/Structural-Design/Akbarzadeh-2025-Graphic-Statics-2%20-%20Polyhedral%20Graphical%20Statics%20For%20Funicular%20Form%20Finding.pdf">Polyhedral Graphical Statics: For Funicular Structural Form Finding</a></h4></div>
 </div>
-<div class="entry is-incomplete" data-key="Akbarzadeh-2026-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Akbarzadeh-2026-Graphic-Statics</div><div class="divider"></div>Design Research and Applications of Polyhedral Graphic Statics in Structural Form Finding (多面体图解静力学结构找形的设计研究与应用)</h4></div>
+<div class="entry is-incomplete is-mine" data-key="Akbarzadeh-2026-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Akbarzadeh-2026-Graphic-Statics</div><div class="divider"></div><span class="t">Design Research and Applications of Polyhedral Graphic Statics in Structural Form Finding (多面体图解静力学结构找形的设计研究与应用)</span></h4><span class="mine-badge">my work</span></div>
 </div>
-<div class="entry is-incomplete" data-key="Lu-2026-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Lu-2026-Graphic-Statics</div><div class="divider"></div>Topology-aware identification of independent edges in algebraic 3D graphic statics</h4></div>
+<div class="entry is-incomplete is-mine" data-key="Lu-2026-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Lu-2026-Graphic-Statics</div><div class="divider"></div><span class="t">Topology-aware identification of independent edges in algebraic 3D graphic statics</span></h4><span class="mine-badge">my work</span></div>
 </div>
 </div>
-<span id="Graphic-Statics-Pavilion"></span><div class="theme-box"><h2>Graphic-Statics-Pavilion</h2>
+<span id="Graphic-Statics-Pavilion"></span><div class="theme-box"><h2>Graphic Statics Pavilion<span class="tcount">2</span></h2>
 <div class="entry" data-key="Akbarzadeh-2017-Graphic-Statics-Pavilion" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Akbarzadeh-2017-Graphic-Statics-Pavilion</div><div class="divider"></div><a href="../Library/Structural-Design/Akbarzadeh-2017-Graphic-Statics-Pavilion%20-%20Hedracrete%20Prefab%2C%20Funicular%2C%20Spatial%20Concrete.pdf">Hedracrete; Prefab, Funicular, Spatial Concrete</a></h4></div>
-<a href="../Library/Structural-Design/Akbarzadeh-2017-Graphic-Statics-Pavilion%20-%20Hedracrete%20Prefab%2C%20Funicular%2C%20Spatial%20Concrete.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Akbarzadeh-2017-Graphic-Statics-Pavilion%20-%20Hedracrete%20Prefab%2C%20Funicular%2C%20Spatial%20Concrete.jpg" data-file="Akbarzadeh-2017-Graphic-Statics-Pavilion - Hedracrete Prefab, Funicular, Spatial Concrete.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Akbarzadeh-2017-Graphic-Statics-Pavilion%20-%20Hedracrete%20Prefab%2C%20Funicular%2C%20Spatial%20Concrete.pdf"><img loading="lazy" src="../Library/Structural-Design/Akbarzadeh-2017-Graphic-Statics-Pavilion%20-%20Hedracrete%20Prefab%2C%20Funicular%2C%20Spatial%20Concrete.jpg" data-file="Akbarzadeh-2017-Graphic-Statics-Pavilion - Hedracrete Prefab, Funicular, Spatial Concrete.jpg"></a></div>
 </div>
 <div class="entry" data-key="Bolhassani-2018-Graphic-Statics-Pavilion" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Bolhassani-2018-Graphic-Statics-Pavilion</div><div class="divider"></div><a href="../Library/Structural-Design/Bolhassani-2018-Graphic-Statics-Pavilion%20On%20Structural%20Behavior%20of%20a%20Funicular%20Concrete%20Polyhedral%20Frame%20Designed%20by%203D%20Graphic%20Statics.pdf">On Structural Behavior of a Funicular Concrete Polyhedral Frame Designed by 3D Graphic Statics</a></h4></div>
-<a href="../Library/Structural-Design/Bolhassani-2018-Graphic-Statics-Pavilion%20On%20Structural%20Behavior%20of%20a%20Funicular%20Concrete%20Polyhedral%20Frame%20Designed%20by%203D%20Graphic%20Statics.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Bolhassani-2018-Graphic-Statics-Pavilion%20On%20Structural%20Behavior%20of%20a%20Funicular%20Concrete%20Polyhedral%20Frame%20Designed%20by%203D%20Graphic%20Statics2.jpg" data-file="Bolhassani-2018-Graphic-Statics-Pavilion On Structural Behavior of a Funicular Concrete Polyhedral Frame Designed by 3D Graphic Statics2.jpg"></div></a>
-<a href="../Library/Structural-Design/Bolhassani-2018-Graphic-Statics-Pavilion%20On%20Structural%20Behavior%20of%20a%20Funicular%20Concrete%20Polyhedral%20Frame%20Designed%20by%203D%20Graphic%20Statics.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Bolhassani-2018-Graphic-Statics-Pavilion%20On%20Structural%20Behavior%20of%20a%20Funicular%20Concrete%20Polyhedral%20Frame%20Designed%20by%203D%20Graphic%20Statics3.jpg" data-file="Bolhassani-2018-Graphic-Statics-Pavilion On Structural Behavior of a Funicular Concrete Polyhedral Frame Designed by 3D Graphic Statics3.jpg"></div></a>
-<a href="../Library/Structural-Design/Bolhassani-2018-Graphic-Statics-Pavilion%20On%20Structural%20Behavior%20of%20a%20Funicular%20Concrete%20Polyhedral%20Frame%20Designed%20by%203D%20Graphic%20Statics.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Bolhassani-2018-Graphic-Statics-Pavilion%20On%20Structural%20Behavior%20of%20a%20Funicular%20Concrete%20Polyhedral%20Frame%20Designed%20by%203D%20Graphic%20Statics.jpg" data-file="Bolhassani-2018-Graphic-Statics-Pavilion On Structural Behavior of a Funicular Concrete Polyhedral Frame Designed by 3D Graphic Statics.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Bolhassani-2018-Graphic-Statics-Pavilion%20On%20Structural%20Behavior%20of%20a%20Funicular%20Concrete%20Polyhedral%20Frame%20Designed%20by%203D%20Graphic%20Statics.pdf"><img loading="lazy" src="../Library/Structural-Design/Bolhassani-2018-Graphic-Statics-Pavilion%20On%20Structural%20Behavior%20of%20a%20Funicular%20Concrete%20Polyhedral%20Frame%20Designed%20by%203D%20Graphic%20Statics2.jpg" data-file="Bolhassani-2018-Graphic-Statics-Pavilion On Structural Behavior of a Funicular Concrete Polyhedral Frame Designed by 3D Graphic Statics2.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Bolhassani-2018-Graphic-Statics-Pavilion%20On%20Structural%20Behavior%20of%20a%20Funicular%20Concrete%20Polyhedral%20Frame%20Designed%20by%203D%20Graphic%20Statics.pdf"><img loading="lazy" src="../Library/Structural-Design/Bolhassani-2018-Graphic-Statics-Pavilion%20On%20Structural%20Behavior%20of%20a%20Funicular%20Concrete%20Polyhedral%20Frame%20Designed%20by%203D%20Graphic%20Statics3.jpg" data-file="Bolhassani-2018-Graphic-Statics-Pavilion On Structural Behavior of a Funicular Concrete Polyhedral Frame Designed by 3D Graphic Statics3.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Bolhassani-2018-Graphic-Statics-Pavilion%20On%20Structural%20Behavior%20of%20a%20Funicular%20Concrete%20Polyhedral%20Frame%20Designed%20by%203D%20Graphic%20Statics.pdf"><img loading="lazy" src="../Library/Structural-Design/Bolhassani-2018-Graphic-Statics-Pavilion%20On%20Structural%20Behavior%20of%20a%20Funicular%20Concrete%20Polyhedral%20Frame%20Designed%20by%203D%20Graphic%20Statics.jpg" data-file="Bolhassani-2018-Graphic-Statics-Pavilion On Structural Behavior of a Funicular Concrete Polyhedral Frame Designed by 3D Graphic Statics.jpg"></a></div>
 </div>
 </div>
-<span id="Graphic-Statics-Table"></span><div class="theme-box"><h2>Graphic-Statics-Table</h2>
+<span id="Graphic-Statics-Table"></span><div class="theme-box"><h2>Graphic Statics Table<span class="tcount">1</span></h2>
 <div class="entry" data-key="Akbarzadeh-2020-Graphic-Statics-Table" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Akbarzadeh-2020-Graphic-Statics-Table</div><div class="divider"></div><a href="../Library/Structural-Design/Akbarzadeh-2020-Graphic-Statics-Table%20-%20Saltatur_%20Node%20Based%20Assembly%20of%20Funicular%20Spatial%20Concrete.pdf">Saltatur: Node-Based Assembly of Funicular Spatial Concrete</a></h4></div>
-<a href="../Library/Structural-Design/Akbarzadeh-2020-Graphic-Statics-Table%20-%20Saltatur_%20Node%20Based%20Assembly%20of%20Funicular%20Spatial%20Concrete.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Akbarzadeh-2020-Graphic-Statics-Table%20-%20Saltatur_%20Node%20Based%20Assembly%20of%20Funicular%20Spatial%20Concrete.jpg" data-file="Akbarzadeh-2020-Graphic-Statics-Table - Saltatur_ Node Based Assembly of Funicular Spatial Concrete.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Akbarzadeh-2020-Graphic-Statics-Table%20-%20Saltatur_%20Node%20Based%20Assembly%20of%20Funicular%20Spatial%20Concrete.pdf"><img loading="lazy" src="../Library/Structural-Design/Akbarzadeh-2020-Graphic-Statics-Table%20-%20Saltatur_%20Node%20Based%20Assembly%20of%20Funicular%20Spatial%20Concrete.jpg" data-file="Akbarzadeh-2020-Graphic-Statics-Table - Saltatur_ Node Based Assembly of Funicular Spatial Concrete.jpg"></a></div>
 </div>
 </div>
-<span id="Graphical-Form-Finding"></span><div class="theme-box"><h2>Graphical-Form-Finding</h2>
+<span id="Graphical-Form-Finding"></span><div class="theme-box"><h2>Graphical Form Finding<span class="tcount">2</span></h2>
 <div class="entry" data-key="Akbari-2020-Graphical-Form-Finding" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Akbari-2020-Graphical-Form-Finding</div><div class="divider"></div><a href="../Library/Structural-Design/Akbari-2020-Graphical-Form-Finding%20-%20Geometry%20Based%20Structural%20Form%20Finding%20to%20Design%20Architected%20Cellular%20Solids.pdf">Geometry-based structural form-finding to design architected cellular solids</a></h4></div>
-<a href="../Library/Structural-Design/Akbari-2020-Graphical-Form-Finding%20-%20Geometry%20Based%20Structural%20Form%20Finding%20to%20Design%20Architected%20Cellular%20Solids.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Akbari-2020-Graphical-Form-Finding%20Geometry-based%20structural%20form-finding%20to%20design%20architected%20cellular%20solids2.jpg" data-file="Akbari-2020-Graphical-Form-Finding Geometry-based structural form-finding to design architected cellular solids2.jpg"></div></a>
-<a href="../Library/Structural-Design/Akbari-2020-Graphical-Form-Finding%20-%20Geometry%20Based%20Structural%20Form%20Finding%20to%20Design%20Architected%20Cellular%20Solids.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Akbari-2020-Graphical-Form-Finding%20-%20Geometry%20Based%20Structural%20Form%20Finding%20to%20Design%20Architected%20Cellular%20Solids.jpg" data-file="Akbari-2020-Graphical-Form-Finding - Geometry Based Structural Form Finding to Design Architected Cellular Solids.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Akbari-2020-Graphical-Form-Finding%20-%20Geometry%20Based%20Structural%20Form%20Finding%20to%20Design%20Architected%20Cellular%20Solids.pdf"><img loading="lazy" src="../Library/Structural-Design/Akbari-2020-Graphical-Form-Finding%20Geometry-based%20structural%20form-finding%20to%20design%20architected%20cellular%20solids2.jpg" data-file="Akbari-2020-Graphical-Form-Finding Geometry-based structural form-finding to design architected cellular solids2.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Akbari-2020-Graphical-Form-Finding%20-%20Geometry%20Based%20Structural%20Form%20Finding%20to%20Design%20Architected%20Cellular%20Solids.pdf"><img loading="lazy" src="../Library/Structural-Design/Akbari-2020-Graphical-Form-Finding%20-%20Geometry%20Based%20Structural%20Form%20Finding%20to%20Design%20Architected%20Cellular%20Solids.jpg" data-file="Akbari-2020-Graphical-Form-Finding - Geometry Based Structural Form Finding to Design Architected Cellular Solids.jpg"></a></div>
 </div>
 <div class="entry" data-key="Rippmann-2016-Graphical-Form-Finding" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Rippmann-2016-Graphical-Form-Finding</div><div class="divider"></div><a href="../Library/Structural-Design/Rippmann-2016-Graphical-Form-Finding%20-%20Funicular%20Shell%20Design.pdf">Funicular Shell Design</a></h4></div>
-<a href="../Library/Structural-Design/Rippmann-2016-Graphical-Form-Finding%20-%20Funicular%20Shell%20Design.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Rippmann-2016-Graphical-Form-Finding%20Funicular%20Shell%20Design%20Geometric%20approaches%20to%20form%20finding%20and%20fabrication%20of%20discrete%20funicular%20structures2.jpg" data-file="Rippmann-2016-Graphical-Form-Finding Funicular Shell Design Geometric approaches to form finding and fabrication of discrete funicular structures2.jpg"></div></a>
-<a href="../Library/Structural-Design/Rippmann-2016-Graphical-Form-Finding%20-%20Funicular%20Shell%20Design.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Rippmann-2016-Graphical-Form-Finding%20Funicular%20Shell%20Design%20Geometric%20approaches%20to%20form%20finding%20and%20fabrication%20of%20discrete%20funicular%20structures3.jpg" data-file="Rippmann-2016-Graphical-Form-Finding Funicular Shell Design Geometric approaches to form finding and fabrication of discrete funicular structures3.jpg"></div></a>
-<a href="../Library/Structural-Design/Rippmann-2016-Graphical-Form-Finding%20-%20Funicular%20Shell%20Design.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Rippmann-2016-Graphical-Form-Finding%20Funicular%20Shell%20Design%20Geometric%20approaches%20to%20form%20finding%20and%20fabrication%20of%20discrete%20funicular%20structures4.jpg" data-file="Rippmann-2016-Graphical-Form-Finding Funicular Shell Design Geometric approaches to form finding and fabrication of discrete funicular structures4.jpg"></div></a>
-<a href="../Library/Structural-Design/Rippmann-2016-Graphical-Form-Finding%20-%20Funicular%20Shell%20Design.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Rippmann-2016-Graphical-Form-Finding%20-%20Funicular%20Shell%20Design.jpg" data-file="Rippmann-2016-Graphical-Form-Finding - Funicular Shell Design.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Rippmann-2016-Graphical-Form-Finding%20-%20Funicular%20Shell%20Design.pdf"><img loading="lazy" src="../Library/Structural-Design/Rippmann-2016-Graphical-Form-Finding%20Funicular%20Shell%20Design%20Geometric%20approaches%20to%20form%20finding%20and%20fabrication%20of%20discrete%20funicular%20structures2.jpg" data-file="Rippmann-2016-Graphical-Form-Finding Funicular Shell Design Geometric approaches to form finding and fabrication of discrete funicular structures2.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Rippmann-2016-Graphical-Form-Finding%20-%20Funicular%20Shell%20Design.pdf"><img loading="lazy" src="../Library/Structural-Design/Rippmann-2016-Graphical-Form-Finding%20Funicular%20Shell%20Design%20Geometric%20approaches%20to%20form%20finding%20and%20fabrication%20of%20discrete%20funicular%20structures3.jpg" data-file="Rippmann-2016-Graphical-Form-Finding Funicular Shell Design Geometric approaches to form finding and fabrication of discrete funicular structures3.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Rippmann-2016-Graphical-Form-Finding%20-%20Funicular%20Shell%20Design.pdf"><img loading="lazy" src="../Library/Structural-Design/Rippmann-2016-Graphical-Form-Finding%20Funicular%20Shell%20Design%20Geometric%20approaches%20to%20form%20finding%20and%20fabrication%20of%20discrete%20funicular%20structures4.jpg" data-file="Rippmann-2016-Graphical-Form-Finding Funicular Shell Design Geometric approaches to form finding and fabrication of discrete funicular structures4.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Rippmann-2016-Graphical-Form-Finding%20-%20Funicular%20Shell%20Design.pdf"><img loading="lazy" src="../Library/Structural-Design/Rippmann-2016-Graphical-Form-Finding%20-%20Funicular%20Shell%20Design.jpg" data-file="Rippmann-2016-Graphical-Form-Finding - Funicular Shell Design.jpg"></a></div>
 </div>
 </div>
-<span id="Grasshopper"></span><div class="theme-box"><h2>Grasshopper</h2>
-<div class="entry is-incomplete" data-key="McNeel-2023-Grasshopper" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">McNeel-2023-Grasshopper</div><div class="divider"></div>Grasshopper</h4></div>
+<span id="Grasshopper"></span><div class="theme-box"><h2>Grasshopper<span class="tcount">1</span></h2>
+<div class="entry is-incomplete" data-key="McNeel-2023-Grasshopper" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">McNeel-2023-Grasshopper</div><div class="divider"></div><span class="t">Grasshopper</span></h4></div>
 </div>
 </div>
-<span id="Machine-Learning-Form-Finding"></span><div class="theme-box"><h2>Machine-Learning-Form-Finding</h2>
+<span id="Machine-Learning-Form-Finding"></span><div class="theme-box"><h2>Machine Learning Form Finding<span class="tcount">2</span></h2>
 <div class="entry" data-key="Zheng-2020-Machine-Learning-Form-Finding" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Zheng-2020-Machine-Learning-Form-Finding</div><div class="divider"></div><a href="../Library/Structural-Design/Zheng-2020-Machine-Learning-Form-Finding%20-%20Generating%20and%20Optimizing%20a%20Funicular%20Arch%20Floor%20Structure.pdf">Generating and Optimizing a Funicular Arch Floor Structure</a></h4></div>
-<a href="../Library/Structural-Design/Zheng-2020-Machine-Learning-Form-Finding%20-%20Generating%20and%20Optimizing%20a%20Funicular%20Arch%20Floor%20Structure.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Zheng-2020-Machine-Learning-Form-Finding%20-%20Generating%20and%20Optimizing%20a%20Funicular%20Arch%20Floor%20Structure.jpg" data-file="Zheng-2020-Machine-Learning-Form-Finding - Generating and Optimizing a Funicular Arch Floor Structure.jpg"></div></a>
-<a href="../Library/Structural-Design/Zheng-2020-Machine-Learning-Form-Finding%20-%20Generating%20and%20Optimizing%20a%20Funicular%20Arch%20Floor%20Structure.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Zheng-2020-Machine-Learning-Form-Finding%20Generating%20and%20Optimizing%20a%20Funicular%20Arch%20Floor%20System2.jpg" data-file="Zheng-2020-Machine-Learning-Form-Finding Generating and Optimizing a Funicular Arch Floor System2.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Zheng-2020-Machine-Learning-Form-Finding%20-%20Generating%20and%20Optimizing%20a%20Funicular%20Arch%20Floor%20Structure.pdf"><img loading="lazy" src="../Library/Structural-Design/Zheng-2020-Machine-Learning-Form-Finding%20-%20Generating%20and%20Optimizing%20a%20Funicular%20Arch%20Floor%20Structure.jpg" data-file="Zheng-2020-Machine-Learning-Form-Finding - Generating and Optimizing a Funicular Arch Floor Structure.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Zheng-2020-Machine-Learning-Form-Finding%20-%20Generating%20and%20Optimizing%20a%20Funicular%20Arch%20Floor%20Structure.pdf"><img loading="lazy" src="../Library/Structural-Design/Zheng-2020-Machine-Learning-Form-Finding%20Generating%20and%20Optimizing%20a%20Funicular%20Arch%20Floor%20System2.jpg" data-file="Zheng-2020-Machine-Learning-Form-Finding Generating and Optimizing a Funicular Arch Floor System2.jpg"></a></div>
 </div>
 <div class="entry" data-key="Zheng-2020-Machine-Learning-Form-Finding-1" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Zheng-2020-Machine-Learning-Form-Finding-1</div><div class="divider"></div><a href="../Library/Structural-Design/Zheng-2020-Machine-Learning-Form-Finding-1%20-%20Machine%20Learning%20Assisted%20Evaluations%20in%20Structural%20Design%20and%20Construction.pdf">Machine learning assisted evaluations in structural design and construction</a></h4></div>
-<a href="../Library/Structural-Design/Zheng-2020-Machine-Learning-Form-Finding-1%20-%20Machine%20Learning%20Assisted%20Evaluations%20in%20Structural%20Design%20and%20Construction.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Zheng-2020-Machine-Learning-Form-Finding-1%20Machine%20learning%20assisted%20evaluations%20in%20structural%20design%20and%20construction2.jpg" data-file="Zheng-2020-Machine-Learning-Form-Finding-1 Machine learning assisted evaluations in structural design and construction2.jpg"></div></a>
-<a href="../Library/Structural-Design/Zheng-2020-Machine-Learning-Form-Finding-1%20-%20Machine%20Learning%20Assisted%20Evaluations%20in%20Structural%20Design%20and%20Construction.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Zheng-2020-Machine-Learning-Form-Finding-1%20-%20Machine%20Learning%20Assisted%20Evaluations%20in%20Structural%20Design%20and%20Construction.jpg" data-file="Zheng-2020-Machine-Learning-Form-Finding-1 - Machine Learning Assisted Evaluations in Structural Design and Construction.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Zheng-2020-Machine-Learning-Form-Finding-1%20-%20Machine%20Learning%20Assisted%20Evaluations%20in%20Structural%20Design%20and%20Construction.pdf"><img loading="lazy" src="../Library/Structural-Design/Zheng-2020-Machine-Learning-Form-Finding-1%20Machine%20learning%20assisted%20evaluations%20in%20structural%20design%20and%20construction2.jpg" data-file="Zheng-2020-Machine-Learning-Form-Finding-1 Machine learning assisted evaluations in structural design and construction2.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Zheng-2020-Machine-Learning-Form-Finding-1%20-%20Machine%20Learning%20Assisted%20Evaluations%20in%20Structural%20Design%20and%20Construction.pdf"><img loading="lazy" src="../Library/Structural-Design/Zheng-2020-Machine-Learning-Form-Finding-1%20-%20Machine%20Learning%20Assisted%20Evaluations%20in%20Structural%20Design%20and%20Construction.jpg" data-file="Zheng-2020-Machine-Learning-Form-Finding-1 - Machine Learning Assisted Evaluations in Structural Design and Construction.jpg"></a></div>
 </div>
 </div>
-<span id="Material-Analysis"></span><div class="theme-box"><h2>Material-Analysis</h2>
-<div class="entry is-incomplete" data-key="Ong-2013-Material-Analysis" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Ong-2013-Material-Analysis</div><div class="divider"></div>Python Materials Genomics (pymatgen): A robust, open-source python library for materials analysis</h4></div>
+<span id="Material-Analysis"></span><div class="theme-box"><h2>Material Analysis<span class="tcount">1</span></h2>
+<div class="entry is-incomplete" data-key="Ong-2013-Material-Analysis" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Ong-2013-Material-Analysis</div><div class="divider"></div><span class="t">Python Materials Genomics (pymatgen): A robust, open-source python library for materials analysis</span></h4></div>
 </div>
 </div>
-<span id="PolyFrame"></span><div class="theme-box"><h2>PolyFrame</h2>
-<div class="entry is-incomplete" data-key="PSL-2026-PolyFrame" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">PSL-2026-PolyFrame</div><div class="divider"></div>PolyFrame 2 | Food4Rhino</h4></div>
+<span id="PolyFrame"></span><div class="theme-box"><h2>PolyFrame<span class="tcount">1</span></h2>
+<div class="entry is-incomplete" data-key="PSL-2026-PolyFrame" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">PSL-2026-PolyFrame</div><div class="divider"></div><span class="t">PolyFrame 2 | Food4Rhino</span></h4></div>
 </div>
 </div>
-<span id="Polyhedral-Frame"></span><div class="theme-box"><h2>Polyhedral-Frame</h2>
+<span id="Polyhedral-Frame"></span><div class="theme-box"><h2>Polyhedral Frame<span class="tcount">1</span></h2>
 <div class="entry is-incomplete" data-key="Mozaffari-2021-Polyhedral-Frame" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Mozaffari-2021-Polyhedral-Frame</div><div class="divider"></div><a href="../Library/Structural-Design/Mozaffari-2021-Polyhedral-Frame%20-%20Developing%20a%20Polyhedral%20Graphic%20Statics%20Formulation%20for%20Tetrahedral%20Truss%20Systems.pdf">Developing a polyhedral graphic statics formulation for tetrahedral truss systems</a></h4></div>
 </div>
 </div>
-<span id="Porous-Structure"></span><div class="theme-box"><h2>Porous-Structure</h2>
+<span id="Porous-Structure"></span><div class="theme-box"><h2>Porous Structure<span class="tcount">2</span></h2>
 <div class="entry" data-key="Chen-2023-Porous-Structure" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Chen-2023-Porous-Structure</div><div class="divider"></div><a href="../Library/Structural-Design/Chen-2023-Porous-Structure%20-%20Functionally%20Graded%20Porous%20Structures_%20Analyses%2C%20Performances%2C%20and%20Applications%20%E2%80%93%20a%20Review.pdf">Functionally graded porous structures: Analyses, performances, and applications – A Review</a></h4></div>
-<a href="../Library/Structural-Design/Chen-2023-Porous-Structure%20-%20Functionally%20Graded%20Porous%20Structures_%20Analyses%2C%20Performances%2C%20and%20Applications%20%E2%80%93%20a%20Review.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Chen-2023-Porous-Structure%20Functionally%20graded%20porous%20structures%20Analyses%2C%20performances%2C%20and%20applications%20%E2%80%93%20A%20Review2.jpg" data-file="Chen-2023-Porous-Structure Functionally graded porous structures Analyses, performances, and applications – A Review2.jpg"></div></a>
-<a href="../Library/Structural-Design/Chen-2023-Porous-Structure%20-%20Functionally%20Graded%20Porous%20Structures_%20Analyses%2C%20Performances%2C%20and%20Applications%20%E2%80%93%20a%20Review.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Chen-2023-Porous-Structure%20-%20Functionally%20Graded%20Porous%20Structures_%20Analyses%2C%20Performances%2C%20and%20Applications%20%E2%80%93%20a%20Review.jpg" data-file="Chen-2023-Porous-Structure - Functionally Graded Porous Structures_ Analyses, Performances, and Applications – a Review.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Chen-2023-Porous-Structure%20-%20Functionally%20Graded%20Porous%20Structures_%20Analyses%2C%20Performances%2C%20and%20Applications%20%E2%80%93%20a%20Review.pdf"><img loading="lazy" src="../Library/Structural-Design/Chen-2023-Porous-Structure%20Functionally%20graded%20porous%20structures%20Analyses%2C%20performances%2C%20and%20applications%20%E2%80%93%20A%20Review2.jpg" data-file="Chen-2023-Porous-Structure Functionally graded porous structures Analyses, performances, and applications – A Review2.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Chen-2023-Porous-Structure%20-%20Functionally%20Graded%20Porous%20Structures_%20Analyses%2C%20Performances%2C%20and%20Applications%20%E2%80%93%20a%20Review.pdf"><img loading="lazy" src="../Library/Structural-Design/Chen-2023-Porous-Structure%20-%20Functionally%20Graded%20Porous%20Structures_%20Analyses%2C%20Performances%2C%20and%20Applications%20%E2%80%93%20a%20Review.jpg" data-file="Chen-2023-Porous-Structure - Functionally Graded Porous Structures_ Analyses, Performances, and Applications – a Review.jpg"></a></div>
 </div>
-<div class="entry is-incomplete" data-key="Hauer-2004-Porous-Structure" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Hauer-2004-Porous-Structure</div><div class="divider"></div>Erwin Hauer: continua, architectural screens and walls</h4></div>
-</div>
-</div>
-<span id="Post-Tensioned"></span><div class="theme-box"><h2>Post-Tensioned</h2>
-<div class="entry is-incomplete" data-key="Chai-2024-Post-Tensioned" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Chai-2024-Post-Tensioned</div><div class="divider"></div>Design approach for a post-tensioned funicular concrete beam</h4></div>
+<div class="entry is-incomplete" data-key="Hauer-2004-Porous-Structure" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Hauer-2004-Porous-Structure</div><div class="divider"></div><span class="t">Erwin Hauer: continua, architectural screens and walls</span></h4></div>
 </div>
 </div>
-<span id="Prefab-Concrete"></span><div class="theme-box"><h2>Prefab-Concrete</h2>
-<div class="entry is-incomplete" data-key="Watanabe-2004-Prefab-Concrete" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Watanabe-2004-Prefab-Concrete</div><div class="divider"></div>Perfect Collection: Precast Concrete Architecture</h4></div>
+<span id="Post-Tensioned"></span><div class="theme-box"><h2>Post Tensioned<span class="tcount">1</span></h2>
+<div class="entry is-incomplete is-mine" data-key="Chai-2024-Post-Tensioned" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Chai-2024-Post-Tensioned</div><div class="divider"></div><span class="t">Design approach for a post-tensioned funicular concrete beam</span></h4><span class="mine-badge">my work</span></div>
 </div>
 </div>
-<span id="Prefab-House"></span><div class="theme-box"><h2>Prefab-House</h2>
-<div class="entry is-incomplete" data-key="Peoples-Architecture-Office-2026-Prefab-House" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Peoples-Architecture-Office-2026-Prefab-House</div><div class="divider"></div>Plugin House: Modern Prefab Architecture</h4></div>
+<span id="Prefab-Concrete"></span><div class="theme-box"><h2>Prefab Concrete<span class="tcount">1</span></h2>
+<div class="entry is-incomplete" data-key="Watanabe-2004-Prefab-Concrete" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Watanabe-2004-Prefab-Concrete</div><div class="divider"></div><span class="t">Perfect Collection: Precast Concrete Architecture</span></h4></div>
 </div>
 </div>
-<span id="Prefabrication"></span><div class="theme-box"><h2>Prefabrication</h2>
+<span id="Prefab-House"></span><div class="theme-box"><h2>Prefab House<span class="tcount">1</span></h2>
+<div class="entry is-incomplete" data-key="Peoples-Architecture-Office-2026-Prefab-House" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Peoples-Architecture-Office-2026-Prefab-House</div><div class="divider"></div><span class="t">Plugin House: Modern Prefab Architecture</span></h4></div>
+</div>
+</div>
+<span id="Prefabrication"></span><div class="theme-box"><h2>Prefabrication<span class="tcount">1</span></h2>
 <div class="entry is-incomplete" data-key="Stabi-2008-Prefabrication" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Stabi-2008-Prefabrication</div><div class="divider"></div><a href="../Library/Structural-Design/Stabi-2008-Prefabrication%20-%20Components%20and%20Systems_%20Modular%20Construction.pdf">Components and Systems: Modular Construction</a></h4></div>
 </div>
 </div>
-<span id="Reinforced-Beam"></span><div class="theme-box"><h2>Reinforced-Beam</h2>
+<span id="Reinforced-Beam"></span><div class="theme-box"><h2>Reinforced Beam<span class="tcount">1</span></h2>
 <div class="entry" data-key="Liu-2020-Reinforced-Beam" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Liu-2020-Reinforced-Beam</div><div class="divider"></div><a href="../Library/Structural-Design/Liu-2020-Reinforced-Beam%20-%20Experimental%20Investigation%20of%20Topology%20Optimized%20Deep%20Reinforced%20Concrete%20Beams%20with%20Reduced%20Concrete%20Volume.pdf">Experimental Investigation of Topology-Optimized Deep Reinforced Concrete Beams with Reduced Concrete Volume</a></h4></div>
-<a href="../Library/Structural-Design/Liu-2020-Reinforced-Beam%20-%20Experimental%20Investigation%20of%20Topology%20Optimized%20Deep%20Reinforced%20Concrete%20Beams%20with%20Reduced%20Concrete%20Volume.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Liu-2020-Reinforced-Beam%20Experimental%20Investigation%20of%20Topology-Optimized%20Deep%20Reinforced%20Concrete%20Beams%20with%20Reduced%20Concrete%20Volume2.jpg" data-file="Liu-2020-Reinforced-Beam Experimental Investigation of Topology-Optimized Deep Reinforced Concrete Beams with Reduced Concrete Volume2.jpg"></div></a>
-<a href="../Library/Structural-Design/Liu-2020-Reinforced-Beam%20-%20Experimental%20Investigation%20of%20Topology%20Optimized%20Deep%20Reinforced%20Concrete%20Beams%20with%20Reduced%20Concrete%20Volume.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Liu-2020-Reinforced-Beam%20Experimental%20Investigation%20of%20Topology-Optimized%20Deep%20Reinforced%20Concrete%20Beams%20with%20Reduced%20Concrete%20Volume3.jpg" data-file="Liu-2020-Reinforced-Beam Experimental Investigation of Topology-Optimized Deep Reinforced Concrete Beams with Reduced Concrete Volume3.jpg"></div></a>
-<a href="../Library/Structural-Design/Liu-2020-Reinforced-Beam%20-%20Experimental%20Investigation%20of%20Topology%20Optimized%20Deep%20Reinforced%20Concrete%20Beams%20with%20Reduced%20Concrete%20Volume.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Liu-2020-Reinforced-Beam%20-%20Experimental%20Investigation%20of%20Topology%20Optimized%20Deep%20Reinforced%20Concrete%20Beams%20with%20Reduced%20Concrete%20Volume.jpg" data-file="Liu-2020-Reinforced-Beam - Experimental Investigation of Topology Optimized Deep Reinforced Concrete Beams with Reduced Concrete Volume.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Liu-2020-Reinforced-Beam%20-%20Experimental%20Investigation%20of%20Topology%20Optimized%20Deep%20Reinforced%20Concrete%20Beams%20with%20Reduced%20Concrete%20Volume.pdf"><img loading="lazy" src="../Library/Structural-Design/Liu-2020-Reinforced-Beam%20Experimental%20Investigation%20of%20Topology-Optimized%20Deep%20Reinforced%20Concrete%20Beams%20with%20Reduced%20Concrete%20Volume2.jpg" data-file="Liu-2020-Reinforced-Beam Experimental Investigation of Topology-Optimized Deep Reinforced Concrete Beams with Reduced Concrete Volume2.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Liu-2020-Reinforced-Beam%20-%20Experimental%20Investigation%20of%20Topology%20Optimized%20Deep%20Reinforced%20Concrete%20Beams%20with%20Reduced%20Concrete%20Volume.pdf"><img loading="lazy" src="../Library/Structural-Design/Liu-2020-Reinforced-Beam%20Experimental%20Investigation%20of%20Topology-Optimized%20Deep%20Reinforced%20Concrete%20Beams%20with%20Reduced%20Concrete%20Volume3.jpg" data-file="Liu-2020-Reinforced-Beam Experimental Investigation of Topology-Optimized Deep Reinforced Concrete Beams with Reduced Concrete Volume3.jpg"></a></div>
+<div class="image"><a href="../Library/Structural-Design/Liu-2020-Reinforced-Beam%20-%20Experimental%20Investigation%20of%20Topology%20Optimized%20Deep%20Reinforced%20Concrete%20Beams%20with%20Reduced%20Concrete%20Volume.pdf"><img loading="lazy" src="../Library/Structural-Design/Liu-2020-Reinforced-Beam%20-%20Experimental%20Investigation%20of%20Topology%20Optimized%20Deep%20Reinforced%20Concrete%20Beams%20with%20Reduced%20Concrete%20Volume.jpg" data-file="Liu-2020-Reinforced-Beam - Experimental Investigation of Topology Optimized Deep Reinforced Concrete Beams with Reduced Concrete Volume.jpg"></a></div>
 </div>
 </div>
-<span id="Rhino"></span><div class="theme-box"><h2>Rhino</h2>
-<div class="entry is-incomplete" data-key="McNeel-2023-Rhino" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">McNeel-2023-Rhino</div><div class="divider"></div>Rhinoceros 3D</h4></div>
+<span id="Rhino"></span><div class="theme-box"><h2>Rhino<span class="tcount">1</span></h2>
+<div class="entry is-incomplete" data-key="McNeel-2023-Rhino" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">McNeel-2023-Rhino</div><div class="divider"></div><span class="t">Rhinoceros 3D</span></h4></div>
 </div>
 </div>
-<span id="Sheet-Based"></span><div class="theme-box"><h2>Sheet-Based</h2>
+<span id="Sheet-Based"></span><div class="theme-box"><h2>Sheet Based<span class="tcount">1</span></h2>
 <div class="entry" data-key="Lu-2022-Sheet-Based" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Lu-2022-Sheet-Based</div><div class="divider"></div><a href="../Library/Structural-Design/Lu-2022-Sheet-Based%20-%20A%20Method%20for%20Designing%20Multi%20Layer%20Sheet%20Based%20Lightweight%20Funicular%20Structures.pdf">A Method for Designing Multi-Layer Sheet-Based Lightweight Funicular Structures</a></h4></div>
-<a href="../Library/Structural-Design/Lu-2022-Sheet-Based%20-%20A%20Method%20for%20Designing%20Multi%20Layer%20Sheet%20Based%20Lightweight%20Funicular%20Structures.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/Lu-2022-Sheet-Based%20-%20A%20Method%20for%20Designing%20Multi%20Layer%20Sheet%20Based%20Lightweight%20Funicular%20Structures.jpg" data-file="Lu-2022-Sheet-Based - A Method for Designing Multi Layer Sheet Based Lightweight Funicular Structures.jpg"></div></a>
+<div class="image"><a href="../Library/Structural-Design/Lu-2022-Sheet-Based%20-%20A%20Method%20for%20Designing%20Multi%20Layer%20Sheet%20Based%20Lightweight%20Funicular%20Structures.pdf"><img loading="lazy" src="../Library/Structural-Design/Lu-2022-Sheet-Based%20-%20A%20Method%20for%20Designing%20Multi%20Layer%20Sheet%20Based%20Lightweight%20Funicular%20Structures.jpg" data-file="Lu-2022-Sheet-Based - A Method for Designing Multi Layer Sheet Based Lightweight Funicular Structures.jpg"></a></div>
 </div>
 </div>
-<span id="Shell-Structures"></span><div class="theme-box"><h2>Shell-Structures</h2>
+<span id="Shell-Structures"></span><div class="theme-box"><h2>Shell Structures<span class="tcount">1</span></h2>
 <div class="entry" data-key="SchederBieschin-2024-Shell-Structures" data-category="Structural-Design"><div class="title-box"><h4><div class="s">SchederBieschin-2024-Shell-Structures</div><div class="divider"></div><a href="../Library/Structural-Design/SchederBieschin-2024-Shell-Structures%20-%20Bending%20Active%20Formwork%20Systems%20for%20Concrete%20Shells%20%E2%80%93%20a%20Classification%20and%20State%20of%20the%20Art%20Review.pdf">Bending-active formwork systems for concrete shells – A classification and state-of-the-art review</a></h4></div>
-<a href="../Library/Structural-Design/SchederBieschin-2024-Shell-Structures%20-%20Bending%20Active%20Formwork%20Systems%20for%20Concrete%20Shells%20%E2%80%93%20a%20Classification%20and%20State%20of%20the%20Art%20Review.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/SchederBieschin-2024-Shell-Structures%20Bending-active%20formwork%20systems%20for%20concrete%20shells%20%E2%80%93%20A%20classification%20and%20state-of-the-art%20review2.png" data-file="SchederBieschin-2024-Shell-Structures Bending-active formwork systems for concrete shells – A classification and state-of-the-art review2.png"></div></a>
-<a href="../Library/Structural-Design/SchederBieschin-2024-Shell-Structures%20-%20Bending%20Active%20Formwork%20Systems%20for%20Concrete%20Shells%20%E2%80%93%20a%20Classification%20and%20State%20of%20the%20Art%20Review.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/SchederBieschin-2024-Shell-Structures%20Bending-active%20formwork%20systems%20for%20concrete%20shells%20%E2%80%93%20A%20classification%20and%20state-of-the-art%20review3.png" data-file="SchederBieschin-2024-Shell-Structures Bending-active formwork systems for concrete shells – A classification and state-of-the-art review3.png"></div></a>
-<a href="../Library/Structural-Design/SchederBieschin-2024-Shell-Structures%20-%20Bending%20Active%20Formwork%20Systems%20for%20Concrete%20Shells%20%E2%80%93%20a%20Classification%20and%20State%20of%20the%20Art%20Review.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/SchederBieschin-2024-Shell-Structures%20Bending-active%20formwork%20systems%20for%20concrete%20shells%20%E2%80%93%20A%20classification%20and%20state-of-the-art%20review4.png" data-file="SchederBieschin-2024-Shell-Structures Bending-active formwork systems for concrete shells – A classification and state-of-the-art review4.png"></div></a>
-<a href="../Library/Structural-Design/SchederBieschin-2024-Shell-Structures%20-%20Bending%20Active%20Formwork%20Systems%20for%20Concrete%20Shells%20%E2%80%93%20a%20Classification%20and%20State%20of%20the%20Art%20Review.pdf"><div class="image"><img loading="lazy" src="../Library/Structural-Design/SchederBieschin-2024-Shell-Structures%20-%20Bending%20Active%20Formwork%20Systems%20for%20Concrete%20Shells%20%E2%80%93%20a%20Classification%20and%20State%20of%20the%20Art%20Review.png" data-file="SchederBieschin-2024-Shell-Structures - Bending Active Formwork Systems for Concrete Shells – a Classification and State of the Art Review.png"></div></a>
+<div class="image"><a href="../Library/Structural-Design/SchederBieschin-2024-Shell-Structures%20-%20Bending%20Active%20Formwork%20Systems%20for%20Concrete%20Shells%20%E2%80%93%20a%20Classification%20and%20State%20of%20the%20Art%20Review.pdf"><img loading="lazy" src="../Library/Structural-Design/SchederBieschin-2024-Shell-Structures%20Bending-active%20formwork%20systems%20for%20concrete%20shells%20%E2%80%93%20A%20classification%20and%20state-of-the-art%20review2.png" data-file="SchederBieschin-2024-Shell-Structures Bending-active formwork systems for concrete shells – A classification and state-of-the-art review2.png"></a></div>
+<div class="image"><a href="../Library/Structural-Design/SchederBieschin-2024-Shell-Structures%20-%20Bending%20Active%20Formwork%20Systems%20for%20Concrete%20Shells%20%E2%80%93%20a%20Classification%20and%20State%20of%20the%20Art%20Review.pdf"><img loading="lazy" src="../Library/Structural-Design/SchederBieschin-2024-Shell-Structures%20Bending-active%20formwork%20systems%20for%20concrete%20shells%20%E2%80%93%20A%20classification%20and%20state-of-the-art%20review3.png" data-file="SchederBieschin-2024-Shell-Structures Bending-active formwork systems for concrete shells – A classification and state-of-the-art review3.png"></a></div>
+<div class="image"><a href="../Library/Structural-Design/SchederBieschin-2024-Shell-Structures%20-%20Bending%20Active%20Formwork%20Systems%20for%20Concrete%20Shells%20%E2%80%93%20a%20Classification%20and%20State%20of%20the%20Art%20Review.pdf"><img loading="lazy" src="../Library/Structural-Design/SchederBieschin-2024-Shell-Structures%20Bending-active%20formwork%20systems%20for%20concrete%20shells%20%E2%80%93%20A%20classification%20and%20state-of-the-art%20review4.png" data-file="SchederBieschin-2024-Shell-Structures Bending-active formwork systems for concrete shells – A classification and state-of-the-art review4.png"></a></div>
+<div class="image"><a href="../Library/Structural-Design/SchederBieschin-2024-Shell-Structures%20-%20Bending%20Active%20Formwork%20Systems%20for%20Concrete%20Shells%20%E2%80%93%20a%20Classification%20and%20State%20of%20the%20Art%20Review.pdf"><img loading="lazy" src="../Library/Structural-Design/SchederBieschin-2024-Shell-Structures%20-%20Bending%20Active%20Formwork%20Systems%20for%20Concrete%20Shells%20%E2%80%93%20a%20Classification%20and%20State%20of%20the%20Art%20Review.png" data-file="SchederBieschin-2024-Shell-Structures - Bending Active Formwork Systems for Concrete Shells – a Classification and State of the Art Review.png"></a></div>
 </div>
 </div>
-<span id="Simulation"></span><div class="theme-box"><h2>Simulation</h2>
-<div class="entry is-incomplete" data-key="Intact-2026-Simulation" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Intact-2026-Simulation</div><div class="divider"></div>Intact.Simulation for Rhino Grasshopper – Intact Solutions, Inc.</h4></div>
+<span id="Simulation"></span><div class="theme-box"><h2>Simulation<span class="tcount">1</span></h2>
+<div class="entry is-incomplete" data-key="Intact-2026-Simulation" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Intact-2026-Simulation</div><div class="divider"></div><span class="t">Intact.Simulation for Rhino Grasshopper – Intact Solutions, Inc.</span></h4></div>
 </div>
 </div>
-<span id="Structural-Design"></span><div class="theme-box"><h2>Structural-Design</h2>
+<span id="Structural-Design"></span><div class="theme-box"><h2>Structural Design<span class="tcount">2</span></h2>
 <div class="entry is-incomplete" data-key="Sandaker-2019-Structural-Design" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Sandaker-2019-Structural-Design</div><div class="divider"></div><a href="../Library/Structural-Design/Sandaker-2019-Structural-Design%20-%20The%20Structural%20Basis%20of%20Architecture.pdf">The structural basis of architecture</a></h4></div>
 </div>
 <div class="entry is-incomplete" data-key="Conzett-2006-Structural-Design" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Conzett-2006-Structural-Design</div><div class="divider"></div><a href="../Library/Structural-Design/Conzett-2006-Structural-Design%20-%20Structure%20As%20Space%20_%20Engineering%20and%20Architecture%20in%20the%20Works%20of%20Jurg%20Conzett%20and%20His%20Partners.pdf">Structure as space : engineering and architecture in the works of J\&quot;urg Conzett and his partners</a></h4></div>
 </div>
 </div>
-<span id="Symmetry"></span><div class="theme-box"><h2>Symmetry</h2>
+<span id="Symmetry"></span><div class="theme-box"><h2>Symmetry<span class="tcount">12</span></h2>
 <div class="entry is-incomplete" data-key="Chen-2018-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Chen-2018-Symmetry</div><div class="divider"></div><a href="../Library/Structural-Design/Chen-2018-Symmetry%20-%20Group%20Theoretical%20Form%20Finding%20of%20Cable%20Strut%20Structures%20Based%20on%20Irreducible%20Representations%20for%20Rigid%20Body%20Translations.pdf">Group-theoretical form-finding of cable-strut structures based on irreducible representations for rigid-body translations</a></h4></div>
 </div>
 <div class="entry is-incomplete" data-key="Chen-2024-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Chen-2024-Symmetry</div><div class="divider"></div><a href="../Library/Structural-Design/Chen-2024-Symmetry%20-%20A%20Modified%20Dynamic%20Relaxation%20Form%20Finding%20Method%20for%20Symmetrical%20Tensegrity%20Structures%20with%20Group%20Theory%20and%20Fuzzy%20Clustering.pdf">A modified dynamic relaxation form-finding method for symmetrical tensegrity structures with group theory and fuzzy clustering</a></h4></div>
@@ -352,30 +455,30 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 </div>
 <div class="entry is-incomplete" data-key="Mitra-2013-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Mitra-2013-Symmetry</div><div class="divider"></div><a href="../Library/Structural-Design/Mitra-2013-Symmetry%20Symmetry%20in%203D%20Geometry%20%20Extraction%20and%20Applications.pdf">Symmetry in 3D Geometry: Extraction and Applications</a></h4></div>
 </div>
-<div class="entry is-incomplete" data-key="Kettle-2007-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Kettle-2007-Symmetry</div><div class="divider"></div>Symmetry and structure</h4></div>
+<div class="entry is-incomplete" data-key="Kettle-2007-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Kettle-2007-Symmetry</div><div class="divider"></div><span class="t">Symmetry and structure</span></h4></div>
 </div>
-<div class="entry is-incomplete" data-key="Cotton-1990-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Cotton-1990-Symmetry</div><div class="divider"></div>Chemical applications of group theory</h4></div>
+<div class="entry is-incomplete" data-key="Cotton-1990-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Cotton-1990-Symmetry</div><div class="divider"></div><span class="t">Chemical applications of group theory</span></h4></div>
 </div>
-<div class="entry is-incomplete" data-key="Maurya-2019-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Maurya-2019-Symmetry</div><div class="divider"></div>Molecular symmetry and group theory</h4></div>
+<div class="entry is-incomplete" data-key="Maurya-2019-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Maurya-2019-Symmetry</div><div class="divider"></div><span class="t">Molecular symmetry and group theory</span></h4></div>
 </div>
-<div class="entry is-incomplete" data-key="Park-2018-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Park-2018-Symmetry</div><div class="divider"></div>Subsymmetries for the analysis and design of housing facades</h4></div>
+<div class="entry is-incomplete" data-key="Park-2018-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Park-2018-Symmetry</div><div class="divider"></div><span class="t">Subsymmetries for the analysis and design of housing facades</span></h4></div>
 </div>
-<div class="entry is-incomplete" data-key="Chen-2019-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Chen-2019-Symmetry</div><div class="divider"></div>Concept System and Application of Point Group Symmetry in Mechanical Structure Design</h4></div>
+<div class="entry is-incomplete" data-key="Chen-2019-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Chen-2019-Symmetry</div><div class="divider"></div><span class="t">Concept System and Application of Point Group Symmetry in Mechanical Structure Design</span></h4></div>
 </div>
-<div class="entry is-incomplete" data-key="Togo-2024-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Togo-2024-Symmetry</div><div class="divider"></div>Spglib: a software library for crystal symmetry search</h4></div>
+<div class="entry is-incomplete" data-key="Togo-2024-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Togo-2024-Symmetry</div><div class="divider"></div><span class="t">Spglib: a software library for crystal symmetry search</span></h4></div>
 </div>
-<div class="entry is-incomplete" data-key="Zhi-2026-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Zhi-2026-Symmetry</div><div class="divider"></div>Point group symmetry of polyhedral diagrams in graphic statics</h4></div>
+<div class="entry is-incomplete is-mine" data-key="Zhi-2026-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Zhi-2026-Symmetry</div><div class="divider"></div><span class="t">Point group symmetry of polyhedral diagrams in graphic statics</span></h4><span class="mine-badge">my work</span></div>
 </div>
 </div>
-<span id="TPMS-Material"></span><div class="theme-box"><h2>TPMS-Material</h2>
+<span id="TPMS-Material"></span><div class="theme-box"><h2>TPMS Material<span class="tcount">1</span></h2>
 <div class="entry is-incomplete" data-key="Han-2018-TPMS-Material" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Han-2018-TPMS-Material</div><div class="divider"></div><a href="../Library/Structural-Design/Han-2018-TPMS-Material%20-%20An%20Overview%20of%20Materials%20with%20Triply%20Periodic%20Minimal%20Surfaces%20and%20Related%20Geometry_%20from%20Biological%20Structures%20to%20Self%E2%80%90Assembled%20Systems.pdf">An Overview of Materials with Triply Periodic Minimal Surfaces and Related Geometry: From Biological Structure ... mbled Systems</a></h4></div>
 </div>
 </div>
-<span id="Thermal-Mass"></span><div class="theme-box"><h2>Thermal-Mass</h2>
-<div class="entry is-incomplete" data-key="Wang-2024-Thermal-Mass" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Wang-2024-Thermal-Mass</div><div class="divider"></div>An early design stage parametric exploration of integrated concrete funicular floor element and thermal mass p ... int reduction</h4></div>
+<span id="Thermal-Mass"></span><div class="theme-box"><h2>Thermal Mass<span class="tcount">1</span></h2>
+<div class="entry is-incomplete" data-key="Wang-2024-Thermal-Mass" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Wang-2024-Thermal-Mass</div><div class="divider"></div><span class="t">An early design stage parametric exploration of integrated concrete funicular floor element and thermal mass p ... int reduction</span></h4></div>
 </div>
 </div>
-<span id="Undulating"></span><div class="theme-box"><h2>Undulating</h2>
+<span id="Undulating"></span><div class="theme-box"><h2>Undulating<span class="tcount">1</span></h2>
 <div class="entry is-incomplete" data-key="Chai-2022-Undulating" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Chai-2022-Undulating</div><div class="divider"></div><a href="../Library/Structural-Design/Chai-2022-Undulating%20-%20Structural%20Form%20Finding%20of%20Multi%20Span%20Undulating%20Funicular%20Beam%20Structure.pdf">Structural Form-Finding of Multi-Span Undulating Funicular Beam Structure</a></h4></div>
 </div>
 </div></main>

@@ -26,6 +26,8 @@ DEFAULTS = {
     "exports": [],
     "lock_stale_minutes": 15,
     "bib_backups_keep": 30,
+    # "Only my work" filter: an entry is mine if any author matches one of these names (order-free)
+    "my_names": ["Yefan Zhi"],
 }
 
 PLATFORM = {"Darwin": "mac", "Windows": "win"}.get(platform.system(), "other")

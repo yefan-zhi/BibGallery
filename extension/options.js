@@ -13,6 +13,7 @@ async function loadStatus() {
     settings = await api("settings");
     $("#boxroot").textContent = settings.box_root?.[st.platform] || "?";
     $("#email").value = settings.crossref_email || "";
+    $("#mynames").value = (settings.my_names || []).join(", ");
     $("#autoexport").checked = !!settings.auto_export;
     renderExports();
   } catch (e) {
@@ -76,6 +77,10 @@ $("#health").onclick = async () => {
 };
 $("#link").onclick = async () => {
   try { const r = await apiPost("health/link", {}); show("#healthout", `Linked ${r.linked} file(s).`); } catch (e) { show("#healthout", e.message); }
+};
+$("#savenames").onclick = async () => {
+  settings = await apiPost("settings", { my_names: $("#mynames").value.split(",").map((x) => x.trim()).filter(Boolean) });
+  await apiPost("rebuild", {});
 };
 $("#saveemail").onclick = async () => { settings = await apiPost("settings", { crossref_email: $("#email").value.trim() }); };
 $("#rebuild").onclick = async () => {

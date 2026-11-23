@@ -2,87 +2,190 @@
 <html>
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Theoretical-Computer-Science</title>
 <base target="_blank">
-<style>html, body { height: 100%; margin: 0; }
-body { font-family: "Inter", -apple-system, "Segoe UI", system-ui, sans-serif; background: #fff; color: #111; }
+<style>@font-face{font-family:"Libertinus Sans";src:local("Libertinus Sans"),url("../server/static/fonts/LibertinusSans-Regular.otf") format("opentype");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Libertinus Sans";src:local("Libertinus Sans"),url("../server/static/fonts/LibertinusSans-Italic.otf") format("opentype");font-style:italic;font-weight:400;font-display:swap}
+@font-face{font-family:"Libertinus Sans";src:local("Libertinus Sans"),url("../server/static/fonts/LibertinusSans-Bold.otf") format("opentype");font-style:normal;font-weight:700;font-display:swap}
+@font-face{font-family:"Libertinus Mono";src:local("Libertinus Mono"),url("../server/static/fonts/LibertinusMono-Regular.otf") format("opentype");font-style:normal;font-weight:400;font-display:swap}
+/* BibGallery — Libertinus Sans, warm paper background, red as the only accent. */
+:root {
+  --bg: #f7f5f1;
+  --panel: #ffffff;
+  --ink: #23211e;
+  --muted: #8a857c;
+  --line: #e6e1d8;
+  --accent: #b5121b;
+  --gold: #c08a00;
+  --incomplete: #f6d5d1;
+  --incomplete-line: #e5a39b;
+  --mine: #2f6f8f;
+  --card-w: 186px;
+  --img-h: 200px;
+  --radius: 8px;
+  --shadow: 0 1px 2px rgba(40, 30, 20, .06), 0 2px 8px rgba(40, 30, 20, .05);
+  --shadow-hi: 0 2px 4px rgba(40, 30, 20, .08), 0 8px 20px rgba(40, 30, 20, .08);
+  --font: "Libertinus Sans", "Inter", -apple-system, "Segoe UI", system-ui, sans-serif;
+  --mono: "Libertinus Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { font-family: var(--font); font-size: 16px; line-height: 1.35; background: var(--bg); color: var(--ink);
+  -webkit-font-smoothing: antialiased; font-feature-settings: "kern", "liga"; }
+a { color: inherit; }
+
+/* ---------- layout */
 .layout { display: flex; height: 100vh; }
-.sidebar { width: 220px; background: #dfdfdf; padding: 24px; margin: 24px; margin-right: 12px;
-  overflow-y: auto; border-radius: 6pt; flex-shrink: 0; }
-.sidebar p { margin-top: 4pt; margin-bottom: 4pt; }
-.sidebar a { color: black; text-decoration: none; }
-.sidebar hr { border: 0; border-top: 1px solid #bbb; margin: 12px 0; }
-.sidebar select, .sidebar input, .sidebar .wide { width: 100%; box-sizing: border-box; margin: 4px 0;
-  font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
-.sidebar .wide { cursor: pointer; }
-.nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-#live { color: #aaa; font-size: 12px; }
-#live.on { color: #2a9d3f; }
-.content { flex: 1; padding: 24px; padding-left: 12px; overflow-y: auto; }
-h2 { padding-left: 10pt; color: #D0121B; }
+.sidebar { width: 250px; flex-shrink: 0; margin: 16px 0 16px 16px; padding: 20px 16px; overflow-y: auto;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.content { flex: 1; overflow-y: auto; padding: 8px 28px 40px 24px; }
+
+/* ---------- sidebar */
+.nav { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+.nav a { text-decoration: none; font-size: 21px; }
+.nav a b { font-weight: 700; }
+#live { font-size: 11px; color: #c9c3b8; transition: color .3s; }
+#live.on { color: #3a9a52; }
+.sidebar select, .sidebar input[name=q], .sidebar .wide {
+  display: block; width: 100%; margin: 6px 0; padding: 7px 10px; font: inherit; font-size: 14.5px; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 7px; outline: none; }
+.sidebar select:focus, .sidebar input[name=q]:focus { border-color: #cfc6b8; background: #fff; }
+.sidebar .wide { cursor: pointer; text-align: center; background: var(--accent); border-color: var(--accent); color: #fff; }
+.sidebar .wide:hover { filter: brightness(1.08); }
+.sidebar hr { border: 0; border-top: 1px solid var(--line); margin: 14px 0 10px; }
+.sidebar details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin: 6px 0; }
+.sidebar details p { margin: 3px 0; font-size: 14.5px; }
+.sidebar details a { text-decoration: none; }
+
+.sidebar .filter { display: flex; align-items: center; gap: 8px; padding: 5px 8px; margin: 0 -8px; border-radius: 6px;
+  font-size: 14.5px; cursor: pointer; user-select: none; }
+.sidebar .filter:hover { background: var(--bg); }
+.sidebar .filter input { width: 15px; height: 15px; margin: 0; flex: none; accent-color: var(--accent); cursor: pointer; }
+.sidebar .filter .count { margin-left: auto; min-width: 24px; text-align: center; font-size: 12.5px; padding: 1px 7px; border-radius: 10px; }
+.sidebar .filter.f-incomplete .count { background: var(--incomplete); color: #8c2a22; }
+.sidebar .filter.f-mine .count { background: #dcebf2; color: var(--mine); }
+.sidebar .filters { margin-bottom: 10px; }
+
+#themes p { margin: 0; }
+#themes a { display: flex; align-items: baseline; gap: 6px; padding: 4px 8px; margin: 0 -8px; border-radius: 6px;
+  text-decoration: none; font-size: 15px; color: var(--ink); }
+#themes a:hover { background: var(--bg); color: var(--accent); }
+#themes a .n { margin-left: auto; font-size: 12.5px; color: var(--muted); }
+#themes .starred-link a, #themes .theme-starred-link a { color: var(--gold); }
+
+/* ---------- theme sections */
+.theme-box { padding-top: 10px; }
+.theme-box > h2 { display: flex; align-items: baseline; gap: 4px; margin: 18px 8px 6px; padding-bottom: 6px;
+  font-size: 22px; font-weight: 700; color: var(--accent); border-bottom: 1px solid var(--line); }
+.theme-box > h2 .tcount { margin-left: 8px; font-size: 14px; font-weight: 400; color: var(--muted); }
+.starred-box > h2, .theme-starred > h2 { color: var(--gold); }
+.theme-star { border: 0; background: none; cursor: pointer; font-size: 18px; line-height: 1; color: var(--gold);
+  padding: 0 4px 0 0; opacity: .28; transition: opacity .15s; }
+h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
+
+/* ---------- cards */
 .entry { display: contents; }
-.image { display: inline-block; margin: 7.5px; padding: 0; height: 200px; vertical-align: top; }
-.image img { max-height: 100%; }
-.title-box { background-color: #dfdfdf; margin: 7.5px; padding: 7.5px 15px; height: 181.25px; width: 181.25px;
-  display: inline-flex; align-items: center; justify-content: center; text-align: center; vertical-align: top;
-  border-radius: 6pt; position: relative; overflow: hidden; }
-.title-box h4 { font-weight: 400; }
-.title-box h4 .s { font-size: 0.85em !important; }
-.title-box a { text-decoration: none; }
-.divider { margin-top: 3.5pt; }
-.title-box .tools { position: absolute; top: 4px; right: 4px; display: none; gap: 2px; }
-.title-box:hover .tools { display: flex; }
-.tools button { border: 0; background: #fff; border-radius: 4px; cursor: pointer; font-size: 12px; padding: 2px 5px; }
-.drop .title-box { outline: 3px dashed #D0121B; }
-.cat-tile { display: inline-flex; flex-direction: column; justify-content: center; gap: 6px; background: #dfdfdf;
-  margin: 7.5px; padding: 15px; width: 181px; height: 90px; border-radius: 6pt; color: #111; text-decoration: none; vertical-align: top; }
-.cat-tile span { font-size: 13px; color: #555; }
-/* modal */
-.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 10; }
-.modal { background: #fff; border-radius: 8px; padding: 20px; width: min(760px, 92vw); max-height: 90vh; overflow: auto;
-  box-shadow: 0 10px 40px rgba(0,0,0,.25); font-size: 14px; }
-.modal h3 { margin-top: 0; }
-.modal label { display: block; margin: 8px 0 2px; font-size: 12px; color: #555; }
-.modal input, .modal select, .modal textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 6px; border: 1px solid #bbb; border-radius: 4px; }
-.modal textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; min-height: 300px; }
-.modal .row { display: flex; gap: 8px; }
+.title-box, .image { display: inline-flex; vertical-align: top; margin: 8px; }
+.title-box { position: relative; width: var(--card-w); height: var(--img-h); padding: 14px 14px 12px;
+  flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow: hidden;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  transition: transform .12s ease, box-shadow .12s ease; }
+.title-box:hover { transform: translateY(-1px); box-shadow: var(--shadow-hi); }
+.title-box h4 { margin: 0; font-weight: 400; }
+.title-box h4 .s { font-size: 12.5px; color: var(--muted); letter-spacing: .02em; word-break: break-word; }
+.divider { width: 28px; height: 1px; margin: 9px auto; background: var(--line); }
+.title-box h4 a, .title-box h4 .t { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 16.5px; line-height: 1.28; color: var(--ink); text-decoration: none; }
+.title-box h4 a:hover { color: var(--accent); }
+
+.title-box.incomplete { background: var(--incomplete); border-color: var(--incomplete-line); }
+.title-box.incomplete h4 .s { color: #9b5a52; }
+.title-box.incomplete .divider { background: var(--incomplete-line); }
+.star-badge { position: absolute; top: 7px; left: 7px; width: 30px; height: 30px; display: flex; align-items: center;
+  justify-content: center; font-size: 20px; line-height: 1; color: #e3a500; background: #fff; border-radius: 50%;
+  border: 1px solid #f0dfb0; box-shadow: 0 1px 4px rgba(120, 80, 0, .25); }
+.mine-badge { position: absolute; bottom: 7px; left: 0; right: 0; font-size: 11.5px; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--mine); }
+
+.image { position: relative; height: var(--img-h); padding: 0; overflow: hidden; background: #fff; border-radius: 6px;
+  border: 1px solid var(--line); box-shadow: var(--shadow); transition: transform .12s ease, box-shadow .12s ease; }
+.image img { height: 100%; max-height: 100%; display: block; }
+a:hover > .image, .image:hover { transform: translateY(-1px); box-shadow: var(--shadow-hi); }
+.img-del { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; padding: 0; border: 1px solid var(--line);
+  border-radius: 50%; background: rgba(255,255,255,.94); color: var(--ink); font-size: 14px; line-height: 1; cursor: pointer;
+  opacity: 0; transition: opacity .12s; }
+.image:hover .img-del { opacity: 1; }
+.img-del:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* hover toolbar */
+.title-box .tools { position: absolute; top: 6px; right: 6px; display: flex; gap: 1px; padding: 2px;
+  background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 7px;
+  opacity: 0; pointer-events: none; transition: opacity .12s; }
+.title-box:hover .tools { opacity: 1; pointer-events: auto; }
+.tools button { border: 0; background: none; border-radius: 5px; cursor: pointer; font-size: 13px; line-height: 1;
+  padding: 4px 6px; color: var(--ink); font-family: var(--font); }
+.tools button:hover { background: var(--bg); color: var(--accent); }
+.drop .title-box { outline: 2px dashed var(--accent); outline-offset: 2px; }
+
+/* filters (combine: both on = my incomplete entries) */
+body.only-incomplete .entry:not(.is-incomplete),
+body.only-mine .entry:not(.is-mine) { display: none; }
+body.only-incomplete .theme-box:not(:has(.entry.is-incomplete)),
+body.only-mine .theme-box:not(:has(.entry.is-mine)),
+body.only-incomplete.only-mine .theme-box:not(:has(.entry.is-incomplete.is-mine)) { display: none; }
+body.only-incomplete #themes p:not(.has-incomplete),
+body.only-mine #themes p:not(.has-mine) { display: none; }
+
+/* ---------- index page */
+.cat-tile { display: inline-flex; flex-direction: column; justify-content: flex-end; gap: 4px; width: 210px; height: 104px;
+  margin: 8px; padding: 16px; vertical-align: top; text-decoration: none; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow);
+  transition: transform .12s ease, box-shadow .12s ease; }
+.cat-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-hi); }
+.cat-tile b { font-size: 18px; font-weight: 700; }
+.cat-tile span { font-size: 13.5px; color: var(--muted); }
+
+/* ---------- modal */
+.modal-bg { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+  background: rgba(35, 30, 25, .35); backdrop-filter: blur(2px); }
+.modal { width: min(780px, 92vw); max-height: 90vh; overflow: auto; padding: 22px 24px; font-size: 15px;
+  background: var(--panel); border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+.modal h3 { margin: 0 0 6px; font-size: 20px; }
+.modal label { display: block; margin: 10px 0 3px; font-size: 13px; color: var(--muted); }
+.modal input, .modal select, .modal textarea { width: 100%; padding: 7px 9px; font: inherit; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+.modal textarea { min-height: 300px; font-family: var(--mono); font-size: 12.5px; line-height: 1.45; }
+.modal .row { display: flex; gap: 10px; }
 .modal .row > * { flex: 1; }
-.modal .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
-.modal button { font: inherit; padding: 6px 14px; border-radius: 4px; border: 1px solid #bbb; background: #f3f3f3; cursor: pointer; }
-.modal button.primary { background: #D0121B; border-color: #D0121B; color: #fff; }
-.modal .err { color: #D0121B; white-space: pre-wrap; }
+.modal .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+.modal button { font: inherit; padding: 7px 15px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; }
+.modal button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.modal .err { color: var(--accent); white-space: pre-wrap; }
 .modal .thumbs { display: flex; flex-wrap: wrap; gap: 6px; }
 .modal .thumbs div { position: relative; }
-.modal .thumbs img { height: 70px; border-radius: 3px; cursor: grab; }
-.modal .thumbs button { position: absolute; top: 0; right: 0; padding: 0 4px; font-size: 11px; }
-.toast { position: fixed; bottom: 16px; right: 16px; background: #222; color: #fff; padding: 8px 14px; border-radius: 6px; font-size: 13px; z-index: 20; }
-.star-badge { position: absolute; top: 4px; left: 7px; color: #e0a100; font-size: 16px; }
-.title-box.starred { box-shadow: inset 0 0 0 2px #e0a100; }
-.starred-box h2 { color: #c58b00; }
-.title-box.incomplete { background-color: #f2a7a7; }
-.sidebar .filter { display: flex; align-items: center; gap: 6px; margin: 6px 0 10px; font-size: 13px; cursor: pointer; }
-.sidebar .filter .count { margin-left: auto; background: #f2a7a7; border-radius: 9px; padding: 0 7px; font-size: 12px; }
-body.only-incomplete .entry:not(.is-incomplete) { display: none; }
-body.only-incomplete .theme-box:not(:has(.entry.is-incomplete)) { display: none; }
-body.only-incomplete #themes p:not(.has-incomplete) { display: none; }
-.theme-star { border: 0; background: none; cursor: pointer; font-size: 0.9em; color: #c58b00; padding: 0 6px 0 0; vertical-align: 1px; opacity: .35; }
-h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
-.theme-starred > h2 { color: #c58b00; }
+.modal .thumbs img { height: 70px; border-radius: 4px; border: 1px solid var(--line); cursor: grab; }
+.modal .thumbs button { position: absolute; top: 2px; right: 2px; padding: 0 5px; font-size: 11px; }
+
+.toast { position: fixed; bottom: 18px; right: 18px; z-index: 20; padding: 9px 16px; font-size: 14px;
+  color: #fff; background: rgba(35, 30, 25, .92); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
 </style>
 <script>
-// "Only incomplete" switch (static and live pages); remembered per browser.
+// Sidebar switches (static and live pages); each is remembered per browser.
 (function () {
-  var K = "bg-only-incomplete";
-  function get() { try { return localStorage.getItem(K) === "1"; } catch (e) { return false; } }
+  var F = { "only-incomplete": "bg-only-incomplete", "only-mine": "bg-only-mine" };
+  function get(k) { try { return localStorage.getItem(k) === "1"; } catch (e) { return false; } }
   window.bgSyncFilter = function () {
-    var on = get();
-    document.body.classList.toggle("only-incomplete", on);
-    var cb = document.getElementById("only-incomplete");
-    if (cb) cb.checked = on;
+    for (var id in F) {
+      var on = get(F[id]);
+      document.body.classList.toggle(id, on);
+      var cb = document.getElementById(id);
+      if (cb) cb.checked = on;
+    }
   };
   document.addEventListener("change", function (e) {
-    if (e.target.id !== "only-incomplete") return;
-    try { localStorage.setItem(K, e.target.checked ? "1" : "0"); } catch (err) {}
+    if (!(e.target.id in F)) return;
+    try { localStorage.setItem(F[e.target.id], e.target.checked ? "1" : "0"); } catch (err) {}
     window.bgSyncFilter();
   });
   document.addEventListener("DOMContentLoaded", window.bgSyncFilter);
@@ -91,10 +194,10 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 </head>
 <body data-category="Theoretical-Computer-Science">
 <div class="layout">
-<nav class="sidebar"><div class="nav"><a href="index.html" target="_self"><b>All categories</b></a></div><details><summary>Switch</summary><p><a href="Additive-Manufacturing.html" target="_self">Additive Manufacturing</a></p><p><a href="Architectural-History-and-Theory.html" target="_self">Architectural History and Theory</a></p><p><a href="Architectural-Technology.html" target="_self">Architectural Technology</a></p><p><a href="Computational-Design.html" target="_self">Computational Design</a></p><p><a href="Computational-Origami.html" target="_self">Computational Origami</a></p><p><a href="Computer-Graphics.html" target="_self">Computer Graphics</a></p><p><a href="Discrete-Mathematics.html" target="_self">Discrete Mathematics</a></p><p><a href="Misc.html" target="_self">Misc</a></p><p><a href="Robotics.html" target="_self">Robotics</a></p><p><a href="Self-Forming.html" target="_self">Self Forming</a></p><p><a href="Structural-Design.html" target="_self">Structural Design</a></p><p><a href="Structural-Theory.html" target="_self">Structural Theory</a></p><p><a href="Temp.html" target="_self">Temp</a></p><p><a href="Theoretical-Computer-Science.html" target="_self">Theoretical Computer Science</a></p></details><hr><div id="themes"><label class="filter"><input type="checkbox" id="only-incomplete"> Only incomplete <span class="count">1</span></label>
-<p class="has-incomplete"><a href="#Algorithm" target="_self">Algorithm</a></p></div></nav>
-<main class="content"><span id="Algorithm"></span><div class="theme-box"><h2>Algorithm</h2>
-<div class="entry is-incomplete" data-key="Cormen-2009-Algorithm" data-category="Theoretical-Computer-Science"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Cormen-2009-Algorithm</div><div class="divider"></div>Introduction to Algorithms</h4></div>
+<nav class="sidebar"><div class="nav"><a href="index.html" target="_self"><b>BibGallery</b></a></div><details><summary>Theoretical Computer Science</summary><p><a href="Additive-Manufacturing.html" target="_self">Additive Manufacturing</a></p><p><a href="Architectural-History-and-Theory.html" target="_self">Architectural History and Theory</a></p><p><a href="Architectural-Technology.html" target="_self">Architectural Technology</a></p><p><a href="Computational-Design.html" target="_self">Computational Design</a></p><p><a href="Computational-Origami.html" target="_self">Computational Origami</a></p><p><a href="Computer-Graphics.html" target="_self">Computer Graphics</a></p><p><a href="Discrete-Mathematics.html" target="_self">Discrete Mathematics</a></p><p><a href="Misc.html" target="_self">Misc</a></p><p><a href="Robotics.html" target="_self">Robotics</a></p><p><a href="Self-Forming.html" target="_self">Self Forming</a></p><p><a href="Structural-Design.html" target="_self">Structural Design</a></p><p><a href="Structural-Theory.html" target="_self">Structural Theory</a></p><p><a href="Temp.html" target="_self">Temp</a></p><p><a href="Theoretical-Computer-Science.html" target="_self">Theoretical Computer Science</a></p></details><hr><div id="themes"><div class="filters"><label class="filter f-incomplete"><input type="checkbox" id="only-incomplete"> Only incomplete <span class="count">1</span></label><label class="filter f-mine"><input type="checkbox" id="only-mine"> Only my work <span class="count">0</span></label></div>
+<p class="has-incomplete"><a href="#Algorithm" target="_self">Algorithm<span class="n">1</span></a></p></div></nav>
+<main class="content"><span id="Algorithm"></span><div class="theme-box"><h2>Algorithm<span class="tcount">1</span></h2>
+<div class="entry is-incomplete" data-key="Cormen-2009-Algorithm" data-category="Theoretical-Computer-Science"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Cormen-2009-Algorithm</div><div class="divider"></div><span class="t">Introduction to Algorithms</span></h4></div>
 </div>
 </div></main>
 </div>

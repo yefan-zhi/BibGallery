@@ -197,3 +197,24 @@ def norm_doi(doi: str) -> str:
     doi = doi.strip().lower()
     doi = re.sub(r"^(https?://)?(dx\.)?doi\.org/", "", doi)
     return doi.removeprefix("doi:").strip()
+
+
+def _name_words(name: str) -> frozenset:
+    return frozenset(w.lower() for w in re.findall(r"[A-Za-z]+", ascii_letters_digits_spaces(name)))
+
+
+def ascii_letters_digits_spaces(s: str) -> str:
+    s = unicodedata.normalize("NFKD", strip_latex(s or ""))
+    return "".join(c if (c.isascii() and c.isalnum()) else " " for c in s)
+
+
+def author_matches(author: str, my_names) -> bool:
+    """'Zhi, Yefan and ...' or 'Yefan Zhi and ...' vs ['Yefan Zhi'] (word sets, order-free)."""
+    if not author or not my_names:
+        return False
+    targets = [_name_words(n) for n in my_names if n.strip()]
+    for person in re.split(r"\s+and\s+", author):
+        words = _name_words(person)
+        if any(t and t <= words for t in targets):
+            return True
+    return False

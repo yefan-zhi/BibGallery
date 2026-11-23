@@ -34,6 +34,8 @@ Citation key: `Author-Year-Theme[-n]`. The `theme` and `zuozhe` fields are deriv
 | Star | ☆ on a card (hover) or **☆ Star** in the reader (`Alt+D`). Starred entries are listed in **★ Starred** at the top of the category page and come first in their theme. They are stored as `star = {true}` in the bib. New entries are starred automatically: those saved through BibGallery, plus new keys that appear in a bib from outside, such as JabRef. |
 | Star a theme | Click ☆ before a theme heading. Starred themes move to the top of the category page, just below **★ Starred** entries, and get ★ in the sidebar. They are kept in `Library/.starred-themes.json`, separately for each category. |
 | Incomplete | A card turns red when the entry has no PDF or no image. The sidebar switch **Only incomplete** shows just those (it is remembered, and it works in `_html/` too). Hover a red card and click ✓ to mark it complete anyway (`complete = {true}` in the bib); ↺ undoes it. |
+| Only my work | Sidebar switch: shows entries where one of the authors is you. Your names are set under Tools → *My names* (default “Yefan Zhi”). Word order doesn’t matter, so “Zhi, Yefan” also matches. It can be combined with *Only incomplete*. |
+| Delete an image | Hover an image and click ×. The image moves to `Library/.trash/` and is removed from the bib. |
 | Attach files | Drag PDFs or images onto a card, or use ＋. |
 | Delete | 🗑 on a card. The entry and its files go to `Library/.trash/<time>-<key>/`. |
 | New entry without a PDF in Chrome | Gallery sidebar or popup → *New entry*. Enter a DOI or arXiv ID, or paste BibTeX. You can add a PDF file. |
