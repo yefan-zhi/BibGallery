@@ -87,26 +87,29 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 /* ---------- cards */
 .entry { display: contents; }
 .title-box, .image { display: inline-flex; vertical-align: top; margin: 8px; }
-.title-box { position: relative; width: var(--card-w); height: var(--img-h); padding: 14px 14px 12px;
+.title-box { position: relative; width: var(--card-w); height: var(--img-h); padding: 12px 14px 12px;
   flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow: hidden;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
   transition: transform .12s ease, box-shadow .12s ease; }
 .title-box:hover { transform: translateY(-1px); box-shadow: var(--shadow-hi); }
 .title-box h4 { margin: 0; font-weight: 400; }
-.title-box h4 .s { font-size: 12.5px; color: var(--muted); letter-spacing: .02em; word-break: break-word; }
-.divider { width: 28px; height: 1px; margin: 9px auto; background: var(--line); }
-.title-box h4 a, .title-box h4 .t { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
-  font-size: 16.5px; line-height: 1.28; color: var(--ink); text-decoration: none; }
+.title-box h4 .s { font-size: 14px; font-weight: 700; color: var(--accent); letter-spacing: .01em; line-height: 1.2; word-break: break-word; }
+.divider { width: 32px; height: 2px; margin: 9px auto 8px; background: #e2c7c3; border-radius: 1px; }
+.title-box h4 a, .title-box h4 .t { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 18px; line-height: 1.24; color: #1a1815; text-decoration: none; }
 .title-box h4 a:hover { color: var(--accent); }
 
 .title-box.incomplete { background: var(--incomplete); border-color: var(--incomplete-line); }
-.title-box.incomplete h4 .s { color: #9b5a52; }
+.title-box.incomplete h4 .s { color: #8f1a14; }
 .title-box.incomplete .divider { background: var(--incomplete-line); }
-.star-badge { position: absolute; top: 7px; left: 7px; width: 30px; height: 30px; display: flex; align-items: center;
-  justify-content: center; font-size: 20px; line-height: 1; color: #e3a500; background: #fff; border-radius: 50%;
-  border: 1px solid #f0dfb0; box-shadow: 0 1px 4px rgba(120, 80, 0, .25); }
-.mine-badge { position: absolute; bottom: 7px; left: 0; right: 0; font-size: 11.5px; letter-spacing: .06em;
-  text-transform: uppercase; color: var(--mine); }
+.star-badge { position: absolute; top: 9px; left: 10px; font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 18px; line-height: 1; color: #e3a500; }
+.card-foot { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 6px; }
+.card-foot .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1;
+  padding: 3px 7px; border-radius: 4px; }
+.card-foot .nopdf { color: #fff; background: var(--accent); }
+.card-foot .mine { color: var(--mine); background: #dcebf2; }
+.title-box.has-foot { padding-top: 28px; padding-bottom: 28px; }
+.title-box.has-foot h4 a, .title-box.has-foot h4 .t { -webkit-line-clamp: 3; }
 
 .image { position: relative; height: var(--img-h); padding: 0; overflow: hidden; background: #fff; border-radius: 6px;
   border: 1px solid var(--line); box-shadow: var(--shadow); transition: transform .12s ease, box-shadow .12s ease; }
@@ -123,8 +126,11 @@ a:hover > .image, .image:hover { transform: translateY(-1px); box-shadow: var(--
   background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 7px;
   opacity: 0; pointer-events: none; transition: opacity .12s; }
 .title-box:hover .tools { opacity: 1; pointer-events: auto; }
-.tools button { border: 0; background: none; border-radius: 5px; cursor: pointer; font-size: 13px; line-height: 1;
-  padding: 4px 6px; color: var(--ink); font-family: var(--font); }
+.tools button { display: inline-flex; align-items: center; justify-content: center; height: 24px; min-width: 24px;
+  border: 0; background: none; border-radius: 5px; cursor: pointer; font-size: 13px; line-height: 1;
+  padding: 0 5px; color: var(--ink); font-family: var(--font); }
+.tools button[data-act=star] { font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 16px;
+  color: #e3a500; padding-bottom: 2px; }
 .tools button:hover { background: var(--bg); color: var(--accent); }
 .drop .title-box { outline: 2px dashed var(--accent); outline-offset: 2px; }
 
@@ -202,47 +208,47 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 <p class="has-incomplete has-mine"><a href="#Ovenbird" target="_self">Ovenbird<span class="n">2</span></a></p>
 <p class="has-incomplete"><a href="#Temp" target="_self">Temp<span class="n">14</span></a></p></div></nav>
 <main class="content"><span id="Computational-Design"></span><div class="theme-box"><h2>Computational Design<span class="tcount">1</span></h2>
-<div class="entry is-incomplete" data-key="Hensel-2010-Computational-Design" data-category="Temp"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Hensel-2010-Computational-Design</div><div class="divider"></div><span class="t">Emergent Technologies and Design: Towards a biological paradigm for architecture</span></h4></div>
+<div class="entry is-incomplete" data-key="Hensel-2010-Computational-Design" data-category="Temp"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Hensel-2010-Computational-Design</div><div class="divider"></div><span class="t">Emergent Technologies and Design: Towards a biological paradigm for architecture</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 </div>
 <span id="Material-Science"></span><div class="theme-box"><h2>Material Science<span class="tcount">1</span></h2>
-<div class="entry is-incomplete" data-key="Callister-2018-Material-Science" data-category="Temp"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Callister-2018-Material-Science</div><div class="divider"></div><span class="t">Materials Science and Engineering</span></h4></div>
+<div class="entry is-incomplete" data-key="Callister-2018-Material-Science" data-category="Temp"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Callister-2018-Material-Science</div><div class="divider"></div><span class="t">Materials Science and Engineering</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 </div>
 <span id="Ovenbird"></span><div class="theme-box"><h2>Ovenbird<span class="tcount">2</span></h2>
-<div class="entry is-incomplete is-mine" data-key="Zhi-2024-Ovenbird" data-category="Temp"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Zhi-2024-Ovenbird</div><div class="divider"></div><span class="t">Ovenbird</span></h4><span class="mine-badge">my work</span></div>
+<div class="entry is-incomplete is-mine" data-key="Zhi-2024-Ovenbird" data-category="Temp"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Zhi-2024-Ovenbird</div><div class="divider"></div><span class="t">Ovenbird</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span><span class="tag mine">my work</span></div></div>
 </div>
-<div class="entry is-incomplete is-mine" data-key="Zhi-2026-Ovenbird" data-category="Temp"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Zhi-2026-Ovenbird</div><div class="divider"></div><span class="t">Ovenbird: Concrete and Multi-Material 3D Printing</span></h4><span class="mine-badge">my work</span></div>
+<div class="entry is-incomplete is-mine" data-key="Zhi-2026-Ovenbird" data-category="Temp"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Zhi-2026-Ovenbird</div><div class="divider"></div><span class="t">Ovenbird: Concrete and Multi-Material 3D Printing</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span><span class="tag mine">my work</span></div></div>
 </div>
 </div>
 <span id="Temp"></span><div class="theme-box"><h2>Temp<span class="tcount">14</span></h2>
-<div class="entry is-incomplete" data-key="viswanathan2011understanding" data-category="Temp"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">viswanathan2011understanding</div><div class="divider"></div><span class="t">Understanding physical models in design cognition: A triangulation of qualitative and laboratory studies</span></h4></div>
+<div class="entry is-incomplete" data-key="viswanathan2011understanding" data-category="Temp"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">viswanathan2011understanding</div><div class="divider"></div><span class="t">Understanding physical models in design cognition: A triangulation of qualitative and laboratory studies</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="tochilkin2024triposr" data-category="Temp"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">tochilkin2024triposr</div><div class="divider"></div><span class="t">TripoSR: Fast 3D Object Reconstruction from a Single Image</span></h4></div>
+<div class="entry is-incomplete" data-key="tochilkin2024triposr" data-category="Temp"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">tochilkin2024triposr</div><div class="divider"></div><span class="t">TripoSR: Fast 3D Object Reconstruction from a Single Image</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="tripo3d2024" data-category="Temp"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">tripo3d2024</div><div class="divider"></div><span class="t">Tripo3D: AI-Powered 3D Generation Platform</span></h4></div>
+<div class="entry is-incomplete" data-key="tripo3d2024" data-category="Temp"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">tripo3d2024</div><div class="divider"></div><span class="t">Tripo3D: AI-Powered 3D Generation Platform</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="sharif2015design" data-category="Temp"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">sharif2015design</div><div class="divider"></div><span class="t">Design cognition shift from craftsman to digital maker</span></h4></div>
+<div class="entry is-incomplete" data-key="sharif2015design" data-category="Temp"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">sharif2015design</div><div class="divider"></div><span class="t">Design cognition shift from craftsman to digital maker</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="sachanowicz2019creativity" data-category="Temp"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">sachanowicz2019creativity</div><div class="divider"></div><span class="t">Creativity and Use of Physical Models in Architectural Design</span></h4></div>
+<div class="entry is-incomplete" data-key="sachanowicz2019creativity" data-category="Temp"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">sachanowicz2019creativity</div><div class="divider"></div><span class="t">Creativity and Use of Physical Models in Architectural Design</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="de2006reverse" data-category="Temp"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">de2006reverse</div><div class="divider"></div><span class="t">Reverse engineering of architectural buildings based on a hybrid modeling approach</span></h4></div>
+<div class="entry is-incomplete" data-key="de2006reverse" data-category="Temp"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">de2006reverse</div><div class="divider"></div><span class="t">Reverse engineering of architectural buildings based on a hybrid modeling approach</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="clipper2" data-category="Temp"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">clipper2</div><div class="divider"></div><span class="t">Clipper2 - Polygon Clipping and Offsetting Library</span></h4></div>
+<div class="entry is-incomplete" data-key="clipper2" data-category="Temp"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">clipper2</div><div class="divider"></div><span class="t">Clipper2 - Polygon Clipping and Offsetting Library</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="miconvexhull" data-category="Temp"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">miconvexhull</div><div class="divider"></div><span class="t">MIConvexHull - A .Net fast convex hull library for 2, 3, and higher dimensions</span></h4></div>
+<div class="entry is-incomplete" data-key="miconvexhull" data-category="Temp"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">miconvexhull</div><div class="divider"></div><span class="t">MIConvexHull - A .Net fast convex hull library for 2, 3, and higher dimensions</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="RhinoCom27:online" data-category="Temp"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">RhinoCom27:online</div><div class="divider"></div><span class="t">RhinoCommon API</span></h4></div>
+<div class="entry is-incomplete" data-key="RhinoCom27:online" data-category="Temp"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">RhinoCom27:online</div><div class="divider"></div><span class="t">RhinoCommon API</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="OperaHou29:online" data-category="Temp"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">OperaHou29:online</div><div class="divider"></div><span class="t">Opera House Magnet holder</span></h4></div>
+<div class="entry is-incomplete" data-key="OperaHou29:online" data-category="Temp"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">OperaHou29:online</div><div class="divider"></div><span class="t">Opera House Magnet holder</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="bunny" data-category="Temp"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">bunny</div><div class="divider"></div><span class="t">Stanford Bunny</span></h4></div>
+<div class="entry is-incomplete" data-key="bunny" data-category="Temp"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">bunny</div><div class="divider"></div><span class="t">Stanford Bunny</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="raissi2019physics" data-category="Temp"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">raissi2019physics</div><div class="divider"></div><span class="t">Physics-informed neural networks: A deep learning framework for solving forward and inverse problems involving ... ial equations</span></h4></div>
+<div class="entry is-incomplete" data-key="raissi2019physics" data-category="Temp"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">raissi2019physics</div><div class="divider"></div><span class="t">Physics-informed neural networks: A deep learning framework for solving forward and inverse problems involving ... ial equations</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="bronstein2021geometric" data-category="Temp"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">bronstein2021geometric</div><div class="divider"></div><span class="t">Geometric deep learning: Grids, groups, graphs, geodesics, and gauges</span></h4></div>
+<div class="entry is-incomplete" data-key="bronstein2021geometric" data-category="Temp"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">bronstein2021geometric</div><div class="divider"></div><span class="t">Geometric deep learning: Grids, groups, graphs, geodesics, and gauges</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="christiano2017deep" data-category="Temp"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">christiano2017deep</div><div class="divider"></div><span class="t">Deep reinforcement learning from human preferences</span></h4></div>
+<div class="entry is-incomplete" data-key="christiano2017deep" data-category="Temp"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">christiano2017deep</div><div class="divider"></div><span class="t">Deep reinforcement learning from human preferences</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 </div></main>
 </div>

@@ -92,8 +92,13 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 .title-box.incomplete h4 .s { color: #8f1a14; }
 .title-box.incomplete .divider { background: var(--incomplete-line); }
 .star-badge { position: absolute; top: 9px; left: 10px; font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 18px; line-height: 1; color: #e3a500; }
-.mine-badge { position: absolute; bottom: 7px; left: 0; right: 0; font-size: 11.5px; letter-spacing: .06em;
-  text-transform: uppercase; color: var(--mine); }
+.card-foot { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 6px; }
+.card-foot .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1;
+  padding: 3px 7px; border-radius: 4px; }
+.card-foot .nopdf { color: #fff; background: var(--accent); }
+.card-foot .mine { color: var(--mine); background: #dcebf2; }
+.title-box.has-foot { padding-top: 28px; padding-bottom: 28px; }
+.title-box.has-foot h4 a, .title-box.has-foot h4 .t { -webkit-line-clamp: 3; }
 
 .image { position: relative; height: var(--img-h); padding: 0; overflow: hidden; background: #fff; border-radius: 6px;
   border: 1px solid var(--line); box-shadow: var(--shadow); transition: transform .12s ease, box-shadow .12s ease; }

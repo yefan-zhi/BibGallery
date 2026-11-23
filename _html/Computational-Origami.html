@@ -87,26 +87,29 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 /* ---------- cards */
 .entry { display: contents; }
 .title-box, .image { display: inline-flex; vertical-align: top; margin: 8px; }
-.title-box { position: relative; width: var(--card-w); height: var(--img-h); padding: 14px 14px 12px;
+.title-box { position: relative; width: var(--card-w); height: var(--img-h); padding: 12px 14px 12px;
   flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow: hidden;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
   transition: transform .12s ease, box-shadow .12s ease; }
 .title-box:hover { transform: translateY(-1px); box-shadow: var(--shadow-hi); }
 .title-box h4 { margin: 0; font-weight: 400; }
-.title-box h4 .s { font-size: 12.5px; color: var(--muted); letter-spacing: .02em; word-break: break-word; }
-.divider { width: 28px; height: 1px; margin: 9px auto; background: var(--line); }
-.title-box h4 a, .title-box h4 .t { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
-  font-size: 16.5px; line-height: 1.28; color: var(--ink); text-decoration: none; }
+.title-box h4 .s { font-size: 14px; font-weight: 700; color: var(--accent); letter-spacing: .01em; line-height: 1.2; word-break: break-word; }
+.divider { width: 32px; height: 2px; margin: 9px auto 8px; background: #e2c7c3; border-radius: 1px; }
+.title-box h4 a, .title-box h4 .t { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 18px; line-height: 1.24; color: #1a1815; text-decoration: none; }
 .title-box h4 a:hover { color: var(--accent); }
 
 .title-box.incomplete { background: var(--incomplete); border-color: var(--incomplete-line); }
-.title-box.incomplete h4 .s { color: #9b5a52; }
+.title-box.incomplete h4 .s { color: #8f1a14; }
 .title-box.incomplete .divider { background: var(--incomplete-line); }
-.star-badge { position: absolute; top: 7px; left: 7px; width: 30px; height: 30px; display: flex; align-items: center;
-  justify-content: center; font-size: 20px; line-height: 1; color: #e3a500; background: #fff; border-radius: 50%;
-  border: 1px solid #f0dfb0; box-shadow: 0 1px 4px rgba(120, 80, 0, .25); }
-.mine-badge { position: absolute; bottom: 7px; left: 0; right: 0; font-size: 11.5px; letter-spacing: .06em;
-  text-transform: uppercase; color: var(--mine); }
+.star-badge { position: absolute; top: 9px; left: 10px; font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 18px; line-height: 1; color: #e3a500; }
+.card-foot { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 6px; }
+.card-foot .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1;
+  padding: 3px 7px; border-radius: 4px; }
+.card-foot .nopdf { color: #fff; background: var(--accent); }
+.card-foot .mine { color: var(--mine); background: #dcebf2; }
+.title-box.has-foot { padding-top: 28px; padding-bottom: 28px; }
+.title-box.has-foot h4 a, .title-box.has-foot h4 .t { -webkit-line-clamp: 3; }
 
 .image { position: relative; height: var(--img-h); padding: 0; overflow: hidden; background: #fff; border-radius: 6px;
   border: 1px solid var(--line); box-shadow: var(--shadow); transition: transform .12s ease, box-shadow .12s ease; }
@@ -123,8 +126,11 @@ a:hover > .image, .image:hover { transform: translateY(-1px); box-shadow: var(--
   background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 7px;
   opacity: 0; pointer-events: none; transition: opacity .12s; }
 .title-box:hover .tools { opacity: 1; pointer-events: auto; }
-.tools button { border: 0; background: none; border-radius: 5px; cursor: pointer; font-size: 13px; line-height: 1;
-  padding: 4px 6px; color: var(--ink); font-family: var(--font); }
+.tools button { display: inline-flex; align-items: center; justify-content: center; height: 24px; min-width: 24px;
+  border: 0; background: none; border-radius: 5px; cursor: pointer; font-size: 13px; line-height: 1;
+  padding: 0 5px; color: var(--ink); font-family: var(--font); }
+.tools button[data-act=star] { font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 16px;
+  color: #e3a500; padding-bottom: 2px; }
 .tools button:hover { background: var(--bg); color: var(--accent); }
 .drop .title-box { outline: 2px dashed var(--accent); outline-offset: 2px; }
 
@@ -240,7 +246,7 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 </div>
 </div>
 <span id="Curved-Folding"></span><div class="theme-box"><h2>Curved Folding<span class="tcount">2</span></h2>
-<div class="entry is-incomplete" data-key="Pérez-2017-Curved-Folding" data-category="Computational-Origami"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Pérez-2017-Curved-Folding</div><div class="divider"></div><span class="t">Computational design and automated fabrication of kirchhoff-plateau surfaces</span></h4></div>
+<div class="entry is-incomplete" data-key="Pérez-2017-Curved-Folding" data-category="Computational-Origami"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Pérez-2017-Curved-Folding</div><div class="divider"></div><span class="t">Computational design and automated fabrication of kirchhoff-plateau surfaces</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 <div class="entry is-incomplete" data-key="Sasaki-2022-Curved-Folding" data-category="Computational-Origami"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Sasaki-2022-Curved-Folding</div><div class="divider"></div><a href="../Library/Computational-Origami/Sasaki-2022-Curved-Folding%20Simple%20implementation%20and%20low%20computational%20cost%20simulation%20of%20curved%20folds%20based%20on%20ruling-aware%20triangulation.pdf">Simple implementation and low computational cost simulation of curved folds based on ruling-aware triangulation</a></h4></div>
 </div>
@@ -258,7 +264,7 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 <span id="Origami-Simulation"></span><div class="theme-box"><h2>Origami Simulation<span class="tcount">3</span></h2>
 <div class="entry is-incomplete" data-key="Ghassaei-2018-Origami-Simulation" data-category="Computational-Origami"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Ghassaei-2018-Origami-Simulation</div><div class="divider"></div><a href="../Library/Computational-Origami/Ghassaei-2018-Origami-Simulation%20Fast%2C%20Interactive%20Origami%20Simulation%20using%20GPU%20Computation.pdf">Fast, Interactive Origami Simulation using GPU Computation</a></h4></div>
 </div>
-<div class="entry is-incomplete" data-key="Suto-2023-Origami-Simulation" data-category="Computational-Origami"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Suto-2023-Origami-Simulation</div><div class="divider"></div><span class="t">Crane: An Integrated Computational Design Platform for Functional, Foldable, and Fabricable Origami Products</span></h4></div>
+<div class="entry is-incomplete" data-key="Suto-2023-Origami-Simulation" data-category="Computational-Origami"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Suto-2023-Origami-Simulation</div><div class="divider"></div><span class="t">Crane: An Integrated Computational Design Platform for Functional, Foldable, and Fabricable Origami Products</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 <div class="entry" data-key="Tachi-2009-Origami-Simulation" data-category="Computational-Origami"><div class="title-box"><h4><div class="s">Tachi-2009-Origami-Simulation</div><div class="divider"></div><a href="../Library/Computational-Origami/Tachi-2009-Origami-Simulation%20Simulation%20of%20Rigid%20Origami.pdf">Simulation of Rigid Origami</a></h4></div>
 <div class="image"><a href="../Library/Computational-Origami/Tachi-2009-Origami-Simulation%20Simulation%20of%20Rigid%20Origami.pdf"><img loading="lazy" src="../Library/Computational-Origami/Tachi-2009-Origami-Simulation%20Simulation%20of%20Rigid%20Origami.jpg" data-file="Tachi-2009-Origami-Simulation Simulation of Rigid Origami.jpg" draggable="false"></a></div>
@@ -353,7 +359,7 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 <div class="image"><a href="../Library/Computational-Origami/Ku-2016-Thick-Folding%20Folding%20Flat%20Crease%20Patterns%20With%20Thick%20Materials.pdf"><img loading="lazy" src="../Library/Computational-Origami/Ku-2016-Thick-Folding%20Folding%20Flat%20Crease%20Patterns%20With%20Thick%20Materials2.jpg" data-file="Ku-2016-Thick-Folding Folding Flat Crease Patterns With Thick Materials2.jpg" draggable="false"></a></div>
 <div class="image"><a href="../Library/Computational-Origami/Ku-2016-Thick-Folding%20Folding%20Flat%20Crease%20Patterns%20With%20Thick%20Materials.pdf"><img loading="lazy" src="../Library/Computational-Origami/Ku-2016-Thick-Folding%20Folding%20Flat%20Crease%20Patterns%20With%20Thick%20Materials3.jpg" data-file="Ku-2016-Thick-Folding Folding Flat Crease Patterns With Thick Materials3.jpg" draggable="false"></a></div>
 </div>
-<div class="entry is-incomplete" data-key="Osório-2023-Thick-Folding" data-category="Computational-Origami"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Osório-2023-Thick-Folding</div><div class="divider"></div><span class="t">A kinetic origami surfaces methodology</span></h4></div>
+<div class="entry is-incomplete" data-key="Osório-2023-Thick-Folding" data-category="Computational-Origami"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Osório-2023-Thick-Folding</div><div class="divider"></div><span class="t">A kinetic origami surfaces methodology</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 <div class="entry" data-key="Peng-2025-Thick-Folding" data-category="Computational-Origami"><div class="title-box"><h4><div class="s">Peng-2025-Thick-Folding</div><div class="divider"></div><a href="../Library/Computational-Origami/Peng-2025-Thick-Folding%20Thick-panel%20origami%20structures%20forming%20seamless%20surfaces.pdf">Thick-panel origami structures forming seamless surfaces</a></h4></div>
 <div class="image"><a href="../Library/Computational-Origami/Peng-2025-Thick-Folding%20Thick-panel%20origami%20structures%20forming%20seamless%20surfaces.pdf"><img loading="lazy" src="../Library/Computational-Origami/Peng-2025-Thick-Folding%20Thick-panel%20origami%20structures%20forming%20seamless%20surfaces.png" data-file="Peng-2025-Thick-Folding Thick-panel origami structures forming seamless surfaces.png" draggable="false"></a></div>

@@ -87,26 +87,29 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 /* ---------- cards */
 .entry { display: contents; }
 .title-box, .image { display: inline-flex; vertical-align: top; margin: 8px; }
-.title-box { position: relative; width: var(--card-w); height: var(--img-h); padding: 14px 14px 12px;
+.title-box { position: relative; width: var(--card-w); height: var(--img-h); padding: 12px 14px 12px;
   flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow: hidden;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
   transition: transform .12s ease, box-shadow .12s ease; }
 .title-box:hover { transform: translateY(-1px); box-shadow: var(--shadow-hi); }
 .title-box h4 { margin: 0; font-weight: 400; }
-.title-box h4 .s { font-size: 12.5px; color: var(--muted); letter-spacing: .02em; word-break: break-word; }
-.divider { width: 28px; height: 1px; margin: 9px auto; background: var(--line); }
-.title-box h4 a, .title-box h4 .t { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
-  font-size: 16.5px; line-height: 1.28; color: var(--ink); text-decoration: none; }
+.title-box h4 .s { font-size: 14px; font-weight: 700; color: var(--accent); letter-spacing: .01em; line-height: 1.2; word-break: break-word; }
+.divider { width: 32px; height: 2px; margin: 9px auto 8px; background: #e2c7c3; border-radius: 1px; }
+.title-box h4 a, .title-box h4 .t { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 18px; line-height: 1.24; color: #1a1815; text-decoration: none; }
 .title-box h4 a:hover { color: var(--accent); }
 
 .title-box.incomplete { background: var(--incomplete); border-color: var(--incomplete-line); }
-.title-box.incomplete h4 .s { color: #9b5a52; }
+.title-box.incomplete h4 .s { color: #8f1a14; }
 .title-box.incomplete .divider { background: var(--incomplete-line); }
-.star-badge { position: absolute; top: 7px; left: 7px; width: 30px; height: 30px; display: flex; align-items: center;
-  justify-content: center; font-size: 20px; line-height: 1; color: #e3a500; background: #fff; border-radius: 50%;
-  border: 1px solid #f0dfb0; box-shadow: 0 1px 4px rgba(120, 80, 0, .25); }
-.mine-badge { position: absolute; bottom: 7px; left: 0; right: 0; font-size: 11.5px; letter-spacing: .06em;
-  text-transform: uppercase; color: var(--mine); }
+.star-badge { position: absolute; top: 9px; left: 10px; font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 18px; line-height: 1; color: #e3a500; }
+.card-foot { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 6px; }
+.card-foot .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1;
+  padding: 3px 7px; border-radius: 4px; }
+.card-foot .nopdf { color: #fff; background: var(--accent); }
+.card-foot .mine { color: var(--mine); background: #dcebf2; }
+.title-box.has-foot { padding-top: 28px; padding-bottom: 28px; }
+.title-box.has-foot h4 a, .title-box.has-foot h4 .t { -webkit-line-clamp: 3; }
 
 .image { position: relative; height: var(--img-h); padding: 0; overflow: hidden; background: #fff; border-radius: 6px;
   border: 1px solid var(--line); box-shadow: var(--shadow); transition: transform .12s ease, box-shadow .12s ease; }
@@ -123,8 +126,11 @@ a:hover > .image, .image:hover { transform: translateY(-1px); box-shadow: var(--
   background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 7px;
   opacity: 0; pointer-events: none; transition: opacity .12s; }
 .title-box:hover .tools { opacity: 1; pointer-events: auto; }
-.tools button { border: 0; background: none; border-radius: 5px; cursor: pointer; font-size: 13px; line-height: 1;
-  padding: 4px 6px; color: var(--ink); font-family: var(--font); }
+.tools button { display: inline-flex; align-items: center; justify-content: center; height: 24px; min-width: 24px;
+  border: 0; background: none; border-radius: 5px; cursor: pointer; font-size: 13px; line-height: 1;
+  padding: 0 5px; color: var(--ink); font-family: var(--font); }
+.tools button[data-act=star] { font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 16px;
+  color: #e3a500; padding-bottom: 2px; }
 .tools button:hover { background: var(--bg); color: var(--accent); }
 .drop .title-box { outline: 2px dashed var(--accent); outline-offset: 2px; }
 
@@ -245,7 +251,7 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 </div>
 </div>
 <span id="Computational-Chemistry"></span><div class="theme-box"><h2>Computational Chemistry<span class="tcount">1</span></h2>
-<div class="entry is-incomplete" data-key="Ramachandran-2008-Computational-Chemistry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Ramachandran-2008-Computational-Chemistry</div><div class="divider"></div><span class="t">Computational chemistry and molecular modeling</span></h4></div>
+<div class="entry is-incomplete" data-key="Ramachandran-2008-Computational-Chemistry" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Ramachandran-2008-Computational-Chemistry</div><div class="divider"></div><span class="t">Computational chemistry and molecular modeling</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 </div>
 <span id="Continuous-Shellular"></span><div class="theme-box"><h2>Continuous Shellular<span class="tcount">2</span></h2>
@@ -286,14 +292,14 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 <div class="entry" data-key="Yost-2025-Glass-Bridge" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Yost-2025-Glass-Bridge</div><div class="divider"></div><a href="../Library/Structural-Design/Yost-2025-Glass-Bridge%20-%20Experimental%20Investigation%20of%20the%20Bearing%20Capacity%20between%20Short%20Hollow%20Glass%20Columns%20and%20a%20Transparent%20Thermoplastic%20Interface%20Material.pdf">Experimental investigation of the bearing capacity between short hollow glass columns and a transparent thermo ... face material</a></h4></div>
 <div class="image"><a href="../Library/Structural-Design/Yost-2025-Glass-Bridge%20-%20Experimental%20Investigation%20of%20the%20Bearing%20Capacity%20between%20Short%20Hollow%20Glass%20Columns%20and%20a%20Transparent%20Thermoplastic%20Interface%20Material.pdf"><img loading="lazy" src="../Library/Structural-Design/Yost-2025-Glass-Bridge%20-%20Experimental%20Investigation%20of%20the%20Bearing%20Capacity%20between%20Short%20Hollow%20Glass%20Columns%20and%20a%20Transparent%20Thermoplastic%20Interface%20Material.jpg" data-file="Yost-2025-Glass-Bridge - Experimental Investigation of the Bearing Capacity between Short Hollow Glass Columns and a Transparent Thermoplastic Interface Material.jpg" draggable="false"></a></div>
 </div>
-<div class="entry is-incomplete" data-key="Akbarzadeh-2025-Glass-Bridge" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Akbarzadeh-2025-Glass-Bridge</div><div class="divider"></div><span class="t">Hollow Glass Unit Bridge; Vitrum Leve</span></h4></div>
+<div class="entry is-incomplete" data-key="Akbarzadeh-2025-Glass-Bridge" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Akbarzadeh-2025-Glass-Bridge</div><div class="divider"></div><span class="t">Hollow Glass Unit Bridge; Vitrum Leve</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 </div>
 <span id="Graphic-Statics"></span><div class="theme-box"><h2>Graphic Statics<span class="tcount">17</span></h2>
 <div class="entry" data-key="Akbarzadeh-2016-Graphic-Statics" data-category="Structural-Design"><div class="title-box"><h4><div class="s">Akbarzadeh-2016-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Akbarzadeh-2016-Graphic-Statics%20-%203D%20Graphical%20Statics%20Using%20Reciprocal%20Polyhedral%20Diagrams.pdf">3D Graphical Statics Using Reciprocal Polyhedral Diagrams</a></h4></div>
 <div class="image"><a href="../Library/Structural-Design/Akbarzadeh-2016-Graphic-Statics%20-%203D%20Graphical%20Statics%20Using%20Reciprocal%20Polyhedral%20Diagrams.pdf"><img loading="lazy" src="../Library/Structural-Design/Akbarzadeh-2016-Graphic-Statics%20-%203D%20Graphical%20Statics%20Using%20Reciprocal%20Polyhedral%20Diagrams.jpg" data-file="Akbarzadeh-2016-Graphic-Statics - 3D Graphical Statics Using Reciprocal Polyhedral Diagrams.jpg" draggable="false"></a></div>
 </div>
-<div class="entry is-incomplete is-mine" data-key="Akbarzadeh-2025-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Akbarzadeh-2025-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Akbarzadeh-2025-Graphic-Statics%20-%20Broader%20Applications%20of%20Polyhedral%20Graphic%20Statics.pdf">Broader Applications of Polyhedral Graphic Statics</a></h4><span class="mine-badge">my work</span></div>
+<div class="entry is-incomplete is-mine" data-key="Akbarzadeh-2025-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing image"><h4><div class="s">Akbarzadeh-2025-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Akbarzadeh-2025-Graphic-Statics%20-%20Broader%20Applications%20of%20Polyhedral%20Graphic%20Statics.pdf">Broader Applications of Polyhedral Graphic Statics</a></h4><div class="card-foot"><span class="tag mine">my work</span></div></div>
 </div>
 <div class="entry is-incomplete" data-key="Hablicsek-2019-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Hablicsek-2019-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Hablicsek-2019-Graphic-Statics%20-%20Algebraic%203D%20Graphic%20Statics_%20Reciprocal%20Constructions.pdf">Algebraic 3D graphic statics: Reciprocal constructions</a></h4></div>
 </div>
@@ -322,17 +328,17 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 </div>
 <div class="entry is-incomplete" data-key="Akbarzadeh-2021-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Akbarzadeh-2021-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Akbarzadeh-2021-Graphic-Statics%20-%20Algebraic%203D%20Graphic%20Statics%20Constrained%20Areas.pdf">Algebraic 3D Graphic Statics: Constrained Areas</a></h4></div>
 </div>
-<div class="entry is-incomplete" data-key="Lu-2025-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Lu-2025-Graphic-Statics</div><div class="divider"></div><span class="t">Objective-driven form-finding in algebraic 3D graphic statics via mixed-integer linear programming</span></h4></div>
+<div class="entry is-incomplete" data-key="Lu-2025-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Lu-2025-Graphic-Statics</div><div class="divider"></div><span class="t">Objective-driven form-finding in algebraic 3D graphic statics via mixed-integer linear programming</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete is-mine" data-key="Chai-2025-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Chai-2025-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Chai-2025-Graphic-Statics%20Merged-Force-Diagrams-for-Expanded-Tension-Compression-Design-Space-in-Polyhedral-Graphic-Statics.pdf">Merged Force Diagrams for Expanded Tension-Compression Design Space in Polyhedral Graphic Statics</a></h4><span class="mine-badge">my work</span></div>
+<div class="entry is-incomplete is-mine" data-key="Chai-2025-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing image"><h4><div class="s">Chai-2025-Graphic-Statics</div><div class="divider"></div><a href="../Library/Structural-Design/Chai-2025-Graphic-Statics%20Merged-Force-Diagrams-for-Expanded-Tension-Compression-Design-Space-in-Polyhedral-Graphic-Statics.pdf">Merged Force Diagrams for Expanded Tension-Compression Design Space in Polyhedral Graphic Statics</a></h4><div class="card-foot"><span class="tag mine">my work</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="Ting-2025-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Ting-2025-Graphic-Statics</div><div class="divider"></div><span class="t">Florrisant Fossil Beds National Park Lightweight Timber Structure</span></h4></div>
+<div class="entry is-incomplete" data-key="Ting-2025-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Ting-2025-Graphic-Statics</div><div class="divider"></div><span class="t">Florrisant Fossil Beds National Park Lightweight Timber Structure</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 <div class="entry is-incomplete" data-key="Akbarzadeh-2025-Graphic-Statics-2" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Akbarzadeh-2025-Graphic-Statics-2</div><div class="divider"></div><a href="../Library/Structural-Design/Akbarzadeh-2025-Graphic-Statics-2%20-%20Polyhedral%20Graphical%20Statics%20For%20Funicular%20Form%20Finding.pdf">Polyhedral Graphical Statics: For Funicular Structural Form Finding</a></h4></div>
 </div>
-<div class="entry is-incomplete is-mine" data-key="Akbarzadeh-2026-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Akbarzadeh-2026-Graphic-Statics</div><div class="divider"></div><span class="t">Design Research and Applications of Polyhedral Graphic Statics in Structural Form Finding (多面体图解静力学结构找形的设计研究与应用)</span></h4><span class="mine-badge">my work</span></div>
+<div class="entry is-incomplete is-mine" data-key="Akbarzadeh-2026-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Akbarzadeh-2026-Graphic-Statics</div><div class="divider"></div><span class="t">Design Research and Applications of Polyhedral Graphic Statics in Structural Form Finding (多面体图解静力学结构找形的设计研究与应用)</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span><span class="tag mine">my work</span></div></div>
 </div>
-<div class="entry is-incomplete is-mine" data-key="Lu-2026-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Lu-2026-Graphic-Statics</div><div class="divider"></div><span class="t">Topology-aware identification of independent edges in algebraic 3D graphic statics</span></h4><span class="mine-badge">my work</span></div>
+<div class="entry is-incomplete is-mine" data-key="Lu-2026-Graphic-Statics" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Lu-2026-Graphic-Statics</div><div class="divider"></div><span class="t">Topology-aware identification of independent edges in algebraic 3D graphic statics</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span><span class="tag mine">my work</span></div></div>
 </div>
 </div>
 <span id="Graphic-Statics-Pavilion"></span><div class="theme-box"><h2>Graphic Statics Pavilion<span class="tcount">2</span></h2>
@@ -363,7 +369,7 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 </div>
 </div>
 <span id="Grasshopper"></span><div class="theme-box"><h2>Grasshopper<span class="tcount">1</span></h2>
-<div class="entry is-incomplete" data-key="McNeel-2023-Grasshopper" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">McNeel-2023-Grasshopper</div><div class="divider"></div><span class="t">Grasshopper</span></h4></div>
+<div class="entry is-incomplete" data-key="McNeel-2023-Grasshopper" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">McNeel-2023-Grasshopper</div><div class="divider"></div><span class="t">Grasshopper</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 </div>
 <span id="Machine-Learning-Form-Finding"></span><div class="theme-box"><h2>Machine Learning Form Finding<span class="tcount">2</span></h2>
@@ -377,11 +383,11 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 </div>
 </div>
 <span id="Material-Analysis"></span><div class="theme-box"><h2>Material Analysis<span class="tcount">1</span></h2>
-<div class="entry is-incomplete" data-key="Ong-2013-Material-Analysis" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Ong-2013-Material-Analysis</div><div class="divider"></div><span class="t">Python Materials Genomics (pymatgen): A robust, open-source python library for materials analysis</span></h4></div>
+<div class="entry is-incomplete" data-key="Ong-2013-Material-Analysis" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Ong-2013-Material-Analysis</div><div class="divider"></div><span class="t">Python Materials Genomics (pymatgen): A robust, open-source python library for materials analysis</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 </div>
 <span id="PolyFrame"></span><div class="theme-box"><h2>PolyFrame<span class="tcount">1</span></h2>
-<div class="entry is-incomplete" data-key="PSL-2026-PolyFrame" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">PSL-2026-PolyFrame</div><div class="divider"></div><span class="t">PolyFrame 2 | Food4Rhino</span></h4></div>
+<div class="entry is-incomplete" data-key="PSL-2026-PolyFrame" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">PSL-2026-PolyFrame</div><div class="divider"></div><span class="t">PolyFrame 2 | Food4Rhino</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 </div>
 <span id="Polyhedral-Frame"></span><div class="theme-box"><h2>Polyhedral Frame<span class="tcount">1</span></h2>
@@ -393,19 +399,19 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 <div class="image"><a href="../Library/Structural-Design/Chen-2023-Porous-Structure%20-%20Functionally%20Graded%20Porous%20Structures_%20Analyses%2C%20Performances%2C%20and%20Applications%20%E2%80%93%20a%20Review.pdf"><img loading="lazy" src="../Library/Structural-Design/Chen-2023-Porous-Structure%20Functionally%20graded%20porous%20structures%20Analyses%2C%20performances%2C%20and%20applications%20%E2%80%93%20A%20Review2.jpg" data-file="Chen-2023-Porous-Structure Functionally graded porous structures Analyses, performances, and applications – A Review2.jpg" draggable="false"></a></div>
 <div class="image"><a href="../Library/Structural-Design/Chen-2023-Porous-Structure%20-%20Functionally%20Graded%20Porous%20Structures_%20Analyses%2C%20Performances%2C%20and%20Applications%20%E2%80%93%20a%20Review.pdf"><img loading="lazy" src="../Library/Structural-Design/Chen-2023-Porous-Structure%20-%20Functionally%20Graded%20Porous%20Structures_%20Analyses%2C%20Performances%2C%20and%20Applications%20%E2%80%93%20a%20Review.jpg" data-file="Chen-2023-Porous-Structure - Functionally Graded Porous Structures_ Analyses, Performances, and Applications – a Review.jpg" draggable="false"></a></div>
 </div>
-<div class="entry is-incomplete" data-key="Hauer-2004-Porous-Structure" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Hauer-2004-Porous-Structure</div><div class="divider"></div><span class="t">Erwin Hauer: continua, architectural screens and walls</span></h4></div>
+<div class="entry is-incomplete" data-key="Hauer-2004-Porous-Structure" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Hauer-2004-Porous-Structure</div><div class="divider"></div><span class="t">Erwin Hauer: continua, architectural screens and walls</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 </div>
 <span id="Post-Tensioned"></span><div class="theme-box"><h2>Post Tensioned<span class="tcount">1</span></h2>
-<div class="entry is-incomplete is-mine" data-key="Chai-2024-Post-Tensioned" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Chai-2024-Post-Tensioned</div><div class="divider"></div><span class="t">Design approach for a post-tensioned funicular concrete beam</span></h4><span class="mine-badge">my work</span></div>
+<div class="entry is-incomplete is-mine" data-key="Chai-2024-Post-Tensioned" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Chai-2024-Post-Tensioned</div><div class="divider"></div><span class="t">Design approach for a post-tensioned funicular concrete beam</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span><span class="tag mine">my work</span></div></div>
 </div>
 </div>
 <span id="Prefab-Concrete"></span><div class="theme-box"><h2>Prefab Concrete<span class="tcount">1</span></h2>
-<div class="entry is-incomplete" data-key="Watanabe-2004-Prefab-Concrete" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Watanabe-2004-Prefab-Concrete</div><div class="divider"></div><span class="t">Perfect Collection: Precast Concrete Architecture</span></h4></div>
+<div class="entry is-incomplete" data-key="Watanabe-2004-Prefab-Concrete" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Watanabe-2004-Prefab-Concrete</div><div class="divider"></div><span class="t">Perfect Collection: Precast Concrete Architecture</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 </div>
 <span id="Prefab-House"></span><div class="theme-box"><h2>Prefab House<span class="tcount">1</span></h2>
-<div class="entry is-incomplete" data-key="Peoples-Architecture-Office-2026-Prefab-House" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Peoples-Architecture-Office-2026-Prefab-House</div><div class="divider"></div><span class="t">Plugin House: Modern Prefab Architecture</span></h4></div>
+<div class="entry is-incomplete" data-key="Peoples-Architecture-Office-2026-Prefab-House" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Peoples-Architecture-Office-2026-Prefab-House</div><div class="divider"></div><span class="t">Plugin House: Modern Prefab Architecture</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 </div>
 <span id="Prefabrication"></span><div class="theme-box"><h2>Prefabrication<span class="tcount">1</span></h2>
@@ -420,7 +426,7 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 </div>
 </div>
 <span id="Rhino"></span><div class="theme-box"><h2>Rhino<span class="tcount">1</span></h2>
-<div class="entry is-incomplete" data-key="McNeel-2023-Rhino" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">McNeel-2023-Rhino</div><div class="divider"></div><span class="t">Rhinoceros 3D</span></h4></div>
+<div class="entry is-incomplete" data-key="McNeel-2023-Rhino" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">McNeel-2023-Rhino</div><div class="divider"></div><span class="t">Rhinoceros 3D</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 </div>
 <span id="Sheet-Based"></span><div class="theme-box"><h2>Sheet Based<span class="tcount">1</span></h2>
@@ -437,7 +443,7 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 </div>
 </div>
 <span id="Simulation"></span><div class="theme-box"><h2>Simulation<span class="tcount">1</span></h2>
-<div class="entry is-incomplete" data-key="Intact-2026-Simulation" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Intact-2026-Simulation</div><div class="divider"></div><span class="t">Intact.Simulation for Rhino Grasshopper – Intact Solutions, Inc.</span></h4></div>
+<div class="entry is-incomplete" data-key="Intact-2026-Simulation" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Intact-2026-Simulation</div><div class="divider"></div><span class="t">Intact.Simulation for Rhino Grasshopper – Intact Solutions, Inc.</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 </div>
 <span id="Structural-Design"></span><div class="theme-box"><h2>Structural Design<span class="tcount">2</span></h2>
@@ -457,19 +463,19 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 </div>
 <div class="entry is-incomplete" data-key="Mitra-2013-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing image"><h4><div class="s">Mitra-2013-Symmetry</div><div class="divider"></div><a href="../Library/Structural-Design/Mitra-2013-Symmetry%20Symmetry%20in%203D%20Geometry%20%20Extraction%20and%20Applications.pdf">Symmetry in 3D Geometry: Extraction and Applications</a></h4></div>
 </div>
-<div class="entry is-incomplete" data-key="Kettle-2007-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Kettle-2007-Symmetry</div><div class="divider"></div><span class="t">Symmetry and structure</span></h4></div>
+<div class="entry is-incomplete" data-key="Kettle-2007-Symmetry" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Kettle-2007-Symmetry</div><div class="divider"></div><span class="t">Symmetry and structure</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="Cotton-1990-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Cotton-1990-Symmetry</div><div class="divider"></div><span class="t">Chemical applications of group theory</span></h4></div>
+<div class="entry is-incomplete" data-key="Cotton-1990-Symmetry" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Cotton-1990-Symmetry</div><div class="divider"></div><span class="t">Chemical applications of group theory</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="Maurya-2019-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Maurya-2019-Symmetry</div><div class="divider"></div><span class="t">Molecular symmetry and group theory</span></h4></div>
+<div class="entry is-incomplete" data-key="Maurya-2019-Symmetry" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Maurya-2019-Symmetry</div><div class="divider"></div><span class="t">Molecular symmetry and group theory</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="Park-2018-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Park-2018-Symmetry</div><div class="divider"></div><span class="t">Subsymmetries for the analysis and design of housing facades</span></h4></div>
+<div class="entry is-incomplete" data-key="Park-2018-Symmetry" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Park-2018-Symmetry</div><div class="divider"></div><span class="t">Subsymmetries for the analysis and design of housing facades</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="Chen-2019-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Chen-2019-Symmetry</div><div class="divider"></div><span class="t">Concept System and Application of Point Group Symmetry in Mechanical Structure Design</span></h4></div>
+<div class="entry is-incomplete" data-key="Chen-2019-Symmetry" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Chen-2019-Symmetry</div><div class="divider"></div><span class="t">Concept System and Application of Point Group Symmetry in Mechanical Structure Design</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="Togo-2024-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Togo-2024-Symmetry</div><div class="divider"></div><span class="t">Spglib: a software library for crystal symmetry search</span></h4></div>
+<div class="entry is-incomplete" data-key="Togo-2024-Symmetry" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Togo-2024-Symmetry</div><div class="divider"></div><span class="t">Spglib: a software library for crystal symmetry search</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete is-mine" data-key="Zhi-2026-Symmetry" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Zhi-2026-Symmetry</div><div class="divider"></div><span class="t">Point group symmetry of polyhedral diagrams in graphic statics</span></h4><span class="mine-badge">my work</span></div>
+<div class="entry is-incomplete is-mine" data-key="Zhi-2026-Symmetry" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Zhi-2026-Symmetry</div><div class="divider"></div><span class="t">Point group symmetry of polyhedral diagrams in graphic statics</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span><span class="tag mine">my work</span></div></div>
 </div>
 </div>
 <span id="TPMS-Material"></span><div class="theme-box"><h2>TPMS Material<span class="tcount">1</span></h2>
@@ -477,7 +483,7 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 </div>
 </div>
 <span id="Thermal-Mass"></span><div class="theme-box"><h2>Thermal Mass<span class="tcount">1</span></h2>
-<div class="entry is-incomplete" data-key="Wang-2024-Thermal-Mass" data-category="Structural-Design"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Wang-2024-Thermal-Mass</div><div class="divider"></div><span class="t">An early design stage parametric exploration of integrated concrete funicular floor element and thermal mass p ... int reduction</span></h4></div>
+<div class="entry is-incomplete" data-key="Wang-2024-Thermal-Mass" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Wang-2024-Thermal-Mass</div><div class="divider"></div><span class="t">An early design stage parametric exploration of integrated concrete funicular floor element and thermal mass p ... int reduction</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 </div>
 <span id="Undulating"></span><div class="theme-box"><h2>Undulating<span class="tcount">1</span></h2>

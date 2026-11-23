@@ -87,26 +87,29 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 /* ---------- cards */
 .entry { display: contents; }
 .title-box, .image { display: inline-flex; vertical-align: top; margin: 8px; }
-.title-box { position: relative; width: var(--card-w); height: var(--img-h); padding: 14px 14px 12px;
+.title-box { position: relative; width: var(--card-w); height: var(--img-h); padding: 12px 14px 12px;
   flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow: hidden;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
   transition: transform .12s ease, box-shadow .12s ease; }
 .title-box:hover { transform: translateY(-1px); box-shadow: var(--shadow-hi); }
 .title-box h4 { margin: 0; font-weight: 400; }
-.title-box h4 .s { font-size: 12.5px; color: var(--muted); letter-spacing: .02em; word-break: break-word; }
-.divider { width: 28px; height: 1px; margin: 9px auto; background: var(--line); }
-.title-box h4 a, .title-box h4 .t { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
-  font-size: 16.5px; line-height: 1.28; color: var(--ink); text-decoration: none; }
+.title-box h4 .s { font-size: 14px; font-weight: 700; color: var(--accent); letter-spacing: .01em; line-height: 1.2; word-break: break-word; }
+.divider { width: 32px; height: 2px; margin: 9px auto 8px; background: #e2c7c3; border-radius: 1px; }
+.title-box h4 a, .title-box h4 .t { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 18px; line-height: 1.24; color: #1a1815; text-decoration: none; }
 .title-box h4 a:hover { color: var(--accent); }
 
 .title-box.incomplete { background: var(--incomplete); border-color: var(--incomplete-line); }
-.title-box.incomplete h4 .s { color: #9b5a52; }
+.title-box.incomplete h4 .s { color: #8f1a14; }
 .title-box.incomplete .divider { background: var(--incomplete-line); }
-.star-badge { position: absolute; top: 7px; left: 7px; width: 30px; height: 30px; display: flex; align-items: center;
-  justify-content: center; font-size: 20px; line-height: 1; color: #e3a500; background: #fff; border-radius: 50%;
-  border: 1px solid #f0dfb0; box-shadow: 0 1px 4px rgba(120, 80, 0, .25); }
-.mine-badge { position: absolute; bottom: 7px; left: 0; right: 0; font-size: 11.5px; letter-spacing: .06em;
-  text-transform: uppercase; color: var(--mine); }
+.star-badge { position: absolute; top: 9px; left: 10px; font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 18px; line-height: 1; color: #e3a500; }
+.card-foot { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 6px; }
+.card-foot .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1;
+  padding: 3px 7px; border-radius: 4px; }
+.card-foot .nopdf { color: #fff; background: var(--accent); }
+.card-foot .mine { color: var(--mine); background: #dcebf2; }
+.title-box.has-foot { padding-top: 28px; padding-bottom: 28px; }
+.title-box.has-foot h4 a, .title-box.has-foot h4 .t { -webkit-line-clamp: 3; }
 
 .image { position: relative; height: var(--img-h); padding: 0; overflow: hidden; background: #fff; border-radius: 6px;
   border: 1px solid var(--line); box-shadow: var(--shadow); transition: transform .12s ease, box-shadow .12s ease; }
@@ -123,8 +126,11 @@ a:hover > .image, .image:hover { transform: translateY(-1px); box-shadow: var(--
   background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 7px;
   opacity: 0; pointer-events: none; transition: opacity .12s; }
 .title-box:hover .tools { opacity: 1; pointer-events: auto; }
-.tools button { border: 0; background: none; border-radius: 5px; cursor: pointer; font-size: 13px; line-height: 1;
-  padding: 4px 6px; color: var(--ink); font-family: var(--font); }
+.tools button { display: inline-flex; align-items: center; justify-content: center; height: 24px; min-width: 24px;
+  border: 0; background: none; border-radius: 5px; cursor: pointer; font-size: 13px; line-height: 1;
+  padding: 0 5px; color: var(--ink); font-family: var(--font); }
+.tools button[data-act=star] { font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 16px;
+  color: #e3a500; padding-bottom: 2px; }
 .tools button:hover { background: var(--bg); color: var(--accent); }
 .drop .title-box { outline: 2px dashed var(--accent); outline-offset: 2px; }
 
@@ -254,7 +260,7 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 </div>
 </div>
 <span id="Curvature"></span><div class="theme-box"><h2>Curvature<span class="tcount">1</span></h2>
-<div class="entry is-incomplete" data-key="Wardetzky-2007-Curvature" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Wardetzky-2007-Curvature</div><div class="divider"></div><span class="t">Discrete quadratic curvature energies</span></h4></div>
+<div class="entry is-incomplete" data-key="Wardetzky-2007-Curvature" data-category="Computer-Graphics"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Wardetzky-2007-Curvature</div><div class="divider"></div><span class="t">Discrete quadratic curvature energies</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 </div>
 <span id="Delaunay-Triangulation"></span><div class="theme-box"><h2>Delaunay Triangulation<span class="tcount">1</span></h2>
@@ -299,9 +305,9 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 </div>
 </div>
 <span id="Graph-Theory"></span><div class="theme-box"><h2>Graph Theory<span class="tcount">2</span></h2>
-<div class="entry is-incomplete" data-key="Ford-1956-Graph-Theory" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Ford-1956-Graph-Theory</div><div class="divider"></div><span class="t">Maximal Flow Through a Network</span></h4></div>
+<div class="entry is-incomplete" data-key="Ford-1956-Graph-Theory" data-category="Computer-Graphics"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Ford-1956-Graph-Theory</div><div class="divider"></div><span class="t">Maximal Flow Through a Network</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="Hierholzer-1873-Graph-Theory" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Hierholzer-1873-Graph-Theory</div><div class="divider"></div><span class="t">Ueber die Möglichkeit, einen Linienzug ohne Wiederholung und ohne Unterbrechung zu umfahren</span></h4></div>
+<div class="entry is-incomplete" data-key="Hierholzer-1873-Graph-Theory" data-category="Computer-Graphics"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Hierholzer-1873-Graph-Theory</div><div class="divider"></div><span class="t">Ueber die Möglichkeit, einen Linienzug ohne Wiederholung und ohne Unterbrechung zu umfahren</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 </div>
 <span id="Hybrid-Modeling"></span><div class="theme-box"><h2>Hybrid Modeling<span class="tcount">1</span></h2>
@@ -342,7 +348,7 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 </div>
 </div>
 <span id="NURBS"></span><div class="theme-box"><h2>NURBS<span class="tcount">1</span></h2>
-<div class="entry is-incomplete" data-key="Piegl-1997-NURBS" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Piegl-1997-NURBS</div><div class="divider"></div><span class="t">The NURBS Book</span></h4></div>
+<div class="entry is-incomplete" data-key="Piegl-1997-NURBS" data-category="Computer-Graphics"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Piegl-1997-NURBS</div><div class="divider"></div><span class="t">The NURBS Book</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 </div>
 <span id="PQ-Mesh"></span><div class="theme-box"><h2>PQ Mesh<span class="tcount">1</span></h2>
@@ -371,13 +377,13 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 <div class="image"><a href="../Library/Computer-Graphics/Weiler-1980-Polygon%20Polygon%20comparison%20using%20a%20graph%20representation.pdf"><img loading="lazy" src="../Library/Computer-Graphics/Weiler-1980-Polygon%20Polygon%20comparison%20using%20a%20graph%20representation3.jpg" data-file="Weiler-1980-Polygon Polygon comparison using a graph representation3.jpg" draggable="false"></a></div>
 <div class="image"><a href="../Library/Computer-Graphics/Weiler-1980-Polygon%20Polygon%20comparison%20using%20a%20graph%20representation.pdf"><img loading="lazy" src="../Library/Computer-Graphics/Weiler-1980-Polygon%20Polygon%20comparison%20using%20a%20graph%20representation4.jpg" data-file="Weiler-1980-Polygon Polygon comparison using a graph representation4.jpg" draggable="false"></a></div>
 </div>
-<div class="entry is-incomplete" data-key="OGC-2011-Polygon" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">OGC-2011-Polygon</div><div class="divider"></div><span class="t">OpenGIS Implementation Standard for Geographic information - Simple feature access - Part 1: Common architecture</span></h4></div>
+<div class="entry is-incomplete" data-key="OGC-2011-Polygon" data-category="Computer-Graphics"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">OGC-2011-Polygon</div><div class="divider"></div><span class="t">OpenGIS Implementation Standard for Geographic information - Simple feature access - Part 1: Common architecture</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="Vatti-1992-Polygon" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Vatti-1992-Polygon</div><div class="divider"></div><span class="t">A generic solution to polygon clipping</span></h4></div>
+<div class="entry is-incomplete" data-key="Vatti-1992-Polygon" data-category="Computer-Graphics"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Vatti-1992-Polygon</div><div class="divider"></div><span class="t">A generic solution to polygon clipping</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="Fogel-2026-Polygon" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Fogel-2026-Polygon</div><div class="divider"></div><span class="t">2D Regularized Boolean Set-Operations</span></h4></div>
+<div class="entry is-incomplete" data-key="Fogel-2026-Polygon" data-category="Computer-Graphics"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Fogel-2026-Polygon</div><div class="divider"></div><span class="t">2D Regularized Boolean Set-Operations</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
-<div class="entry is-incomplete" data-key="OpenCV-2016-Polygon" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">OpenCV-2016-Polygon</div><div class="divider"></div><span class="t">Contours Hierarchy — OpenCV-Python Tutorials beta documentation</span></h4></div>
+<div class="entry is-incomplete" data-key="OpenCV-2016-Polygon" data-category="Computer-Graphics"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">OpenCV-2016-Polygon</div><div class="divider"></div><span class="t">Contours Hierarchy — OpenCV-Python Tutorials beta documentation</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 </div>
 <span id="Polygon-Offset"></span><div class="theme-box"><h2>Polygon Offset<span class="tcount">3</span></h2>
@@ -422,7 +428,7 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 <div class="image"><a href="../Library/Computer-Graphics/Liu-2019-Shape-Stylization%20Cubic%20stylization.pdf"><img loading="lazy" src="../Library/Computer-Graphics/Liu-2019-Shape-Stylization%20Cubic%20stylization4.png" data-file="Liu-2019-Shape-Stylization Cubic stylization4.png" draggable="false"></a></div>
 <div class="image"><a href="../Library/Computer-Graphics/Liu-2019-Shape-Stylization%20Cubic%20stylization.pdf"><img loading="lazy" src="../Library/Computer-Graphics/Liu-2019-Shape-Stylization%20Cubic%20stylization5.png" data-file="Liu-2019-Shape-Stylization Cubic stylization5.png" draggable="false"></a></div>
 </div>
-<div class="entry is-incomplete" data-key="Liu-2021-Shape-Stylization" data-category="Computer-Graphics"><div class="title-box incomplete" title="Incomplete: missing PDF and image"><h4><div class="s">Liu-2021-Shape-Stylization</div><div class="divider"></div><span class="t">Normal-Driven Spherical Shape Analogies</span></h4></div>
+<div class="entry is-incomplete" data-key="Liu-2021-Shape-Stylization" data-category="Computer-Graphics"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Liu-2021-Shape-Stylization</div><div class="divider"></div><span class="t">Normal-Driven Spherical Shape Analogies</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
 </div>
 </div>
 <span id="Spatial-Data-Structure"></span><div class="theme-box"><h2>Spatial Data Structure<span class="tcount">1</span></h2>

@@ -42,7 +42,9 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
     link = f'<a href="{pdf_href}">{title}</a>' if pdf_href else f'<span class="t">{title}</span>'
     tools = ""
     star = '<span class="star-badge" title="Starred">★</span>' if v.get("star") else ""
-    mine = '<span class="mine-badge">my work</span>' if v.get("mine") else ""
+    tags = (['<span class="tag nopdf">NO PDF</span>'] if not v["pdf"] else []) + \
+           (['<span class="tag mine">my work</span>'] if v.get("mine") else [])
+    mine = f'<div class="card-foot">{"".join(tags)}</div>' if tags else ""
     if dynamic:
         complete_btn = ""
         if v.get("incomplete"):
@@ -57,7 +59,8 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
     missing = [w for w, ok in (("PDF", v["pdf"]), ("image", v["images"])) if not ok]
     tip = (f' title="Incomplete: missing {" and ".join(missing)}"' if v.get("incomplete")
            else ' title="Marked complete manually"' if v.get("manual_complete") and missing else "")
-    box_cls = "title-box" + (" starred" if v.get("star") else "") + (" incomplete" if v.get("incomplete") else "")
+    box_cls = ("title-box" + (" starred" if v.get("star") else "") + (" incomplete" if v.get("incomplete") else "")
+               + (" has-foot" if tags else ""))
     ent_cls = "entry" + (" is-incomplete" if v.get("incomplete") else "") + (" is-mine" if v.get("mine") else "")
     out = [f'<div class="{ent_cls}" data-key="{key}" data-category="{escape(cat)}">'
            f'<div class="{box_cls}"{tip}>{star}{tools}<h4><div class="s">{key}</div><div class="divider"></div>{link}</h4>{mine}</div>']
