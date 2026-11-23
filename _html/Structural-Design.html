@@ -177,6 +177,11 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
   color: #fff; background: rgba(35, 30, 25, .92); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
 .image[draggable=true] { cursor: grab; }
 .image.dragging { opacity: .35; outline: 2px dashed var(--accent); outline-offset: 2px; }
+.modal .pdfrow { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); }
+.modal .pdfrow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modal .pdfrow button { flex: none; padding: 4px 10px; font-size: 13px; color: var(--accent); background: #fff; border-color: var(--incomplete-line); }
+.modal .pdfrow button:hover { color: #fff; background: var(--accent); border-color: var(--accent); }
+.card-foot .misc { color: #5f5a52; background: #e9e5dd; }
 </style>
 <script>
 // Sidebar switches (static and live pages); each is remembered per browser.
@@ -202,7 +207,7 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 </head>
 <body data-category="Structural-Design">
 <div class="layout">
-<nav class="sidebar"><div class="nav"><a href="index.html" target="_self"><b>BibGallery</b></a></div><details><summary>Structural Design</summary><p><a href="Additive-Manufacturing.html" target="_self">Additive Manufacturing</a></p><p><a href="Architectural-History-and-Theory.html" target="_self">Architectural History and Theory</a></p><p><a href="Architectural-Technology.html" target="_self">Architectural Technology</a></p><p><a href="Computational-Design.html" target="_self">Computational Design</a></p><p><a href="Computational-Origami.html" target="_self">Computational Origami</a></p><p><a href="Computer-Graphics.html" target="_self">Computer Graphics</a></p><p><a href="Discrete-Mathematics.html" target="_self">Discrete Mathematics</a></p><p><a href="Misc.html" target="_self">Misc</a></p><p><a href="Robotics.html" target="_self">Robotics</a></p><p><a href="Self-Forming.html" target="_self">Self Forming</a></p><p><a href="Structural-Design.html" target="_self">Structural Design</a></p><p><a href="Structural-Theory.html" target="_self">Structural Theory</a></p><p><a href="Temp.html" target="_self">Temp</a></p><p><a href="Theoretical-Computer-Science.html" target="_self">Theoretical Computer Science</a></p></details><hr><div id="themes"><div class="filters"><label class="filter f-incomplete"><input type="checkbox" id="only-incomplete"> Only incomplete <span class="count">43</span></label><label class="filter f-mine"><input type="checkbox" id="only-mine"> Only my work <span class="count">6</span></label></div>
+<nav class="sidebar"><div class="nav"><a href="index.html" target="_self"><b>BibGallery</b></a></div><details><summary>Structural Design</summary><p><a href="Additive-Manufacturing.html" target="_self">Additive Manufacturing</a></p><p><a href="Architectural-History-and-Theory.html" target="_self">Architectural History and Theory</a></p><p><a href="Architectural-Technology.html" target="_self">Architectural Technology</a></p><p><a href="Computational-Design.html" target="_self">Computational Design</a></p><p><a href="Computational-Origami.html" target="_self">Computational Origami</a></p><p><a href="Computer-Graphics.html" target="_self">Computer Graphics</a></p><p><a href="Discrete-Mathematics.html" target="_self">Discrete Mathematics</a></p><p><a href="Misc.html" target="_self">Misc</a></p><p><a href="Robotics.html" target="_self">Robotics</a></p><p><a href="Self-Forming.html" target="_self">Self Forming</a></p><p><a href="Structural-Design.html" target="_self">Structural Design</a></p><p><a href="Structural-Theory.html" target="_self">Structural Theory</a></p><p><a href="Temp.html" target="_self">Temp</a></p><p><a href="Theoretical-Computer-Science.html" target="_self">Theoretical Computer Science</a></p></details><hr><div id="themes"><div class="filters"><label class="filter f-incomplete"><input type="checkbox" id="only-incomplete"> Only incomplete <span class="count">39</span></label><label class="filter f-mine"><input type="checkbox" id="only-mine"> Only my work <span class="count">6</span></label></div>
 <p class="has-incomplete"><a href="#Anticlastic-Shell" target="_self">Anticlastic Shell<span class="n">1</span></a></p>
 <p class=""><a href="#Cast-Floor" target="_self">Cast Floor<span class="n">1</span></a></p>
 <p class="has-incomplete"><a href="#Computational-Chemistry" target="_self">Computational Chemistry<span class="n">1</span></a></p>
@@ -216,10 +221,10 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 <p class=""><a href="#Graphic-Statics-Pavilion" target="_self">Graphic Statics Pavilion<span class="n">2</span></a></p>
 <p class=""><a href="#Graphic-Statics-Table" target="_self">Graphic Statics Table<span class="n">1</span></a></p>
 <p class=""><a href="#Graphical-Form-Finding" target="_self">Graphical Form Finding<span class="n">2</span></a></p>
-<p class="has-incomplete"><a href="#Grasshopper" target="_self">Grasshopper<span class="n">1</span></a></p>
+<p class=""><a href="#Grasshopper" target="_self">Grasshopper<span class="n">1</span></a></p>
 <p class=""><a href="#Machine-Learning-Form-Finding" target="_self">Machine Learning Form Finding<span class="n">2</span></a></p>
 <p class="has-incomplete"><a href="#Material-Analysis" target="_self">Material Analysis<span class="n">1</span></a></p>
-<p class="has-incomplete"><a href="#PolyFrame" target="_self">PolyFrame<span class="n">1</span></a></p>
+<p class=""><a href="#PolyFrame" target="_self">PolyFrame<span class="n">1</span></a></p>
 <p class="has-incomplete"><a href="#Polyhedral-Frame" target="_self">Polyhedral Frame<span class="n">1</span></a></p>
 <p class="has-incomplete"><a href="#Porous-Structure" target="_self">Porous Structure<span class="n">2</span></a></p>
 <p class="has-incomplete has-mine"><a href="#Post-Tensioned" target="_self">Post Tensioned<span class="n">1</span></a></p>
@@ -227,10 +232,10 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 <p class="has-incomplete"><a href="#Prefab-House" target="_self">Prefab House<span class="n">1</span></a></p>
 <p class="has-incomplete"><a href="#Prefabrication" target="_self">Prefabrication<span class="n">1</span></a></p>
 <p class=""><a href="#Reinforced-Beam" target="_self">Reinforced Beam<span class="n">1</span></a></p>
-<p class="has-incomplete"><a href="#Rhino" target="_self">Rhino<span class="n">1</span></a></p>
+<p class=""><a href="#Rhino" target="_self">Rhino<span class="n">1</span></a></p>
 <p class=""><a href="#Sheet-Based" target="_self">Sheet Based<span class="n">1</span></a></p>
 <p class=""><a href="#Shell-Structures" target="_self">Shell Structures<span class="n">1</span></a></p>
-<p class="has-incomplete"><a href="#Simulation" target="_self">Simulation<span class="n">1</span></a></p>
+<p class=""><a href="#Simulation" target="_self">Simulation<span class="n">1</span></a></p>
 <p class="has-incomplete"><a href="#Structural-Design" target="_self">Structural Design<span class="n">2</span></a></p>
 <p class="has-incomplete has-mine"><a href="#Symmetry" target="_self">Symmetry<span class="n">12</span></a></p>
 <p class="has-incomplete"><a href="#TPMS-Material" target="_self">TPMS Material<span class="n">1</span></a></p>
@@ -369,7 +374,7 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 </div>
 </div>
 <span id="Grasshopper"></span><div class="theme-box"><h2>Grasshopper<span class="tcount">1</span></h2>
-<div class="entry is-incomplete" data-key="McNeel-2023-Grasshopper" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">McNeel-2023-Grasshopper</div><div class="divider"></div><span class="t">Grasshopper</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
+<div class="entry" data-key="McNeel-2023-Grasshopper" data-category="Structural-Design"><div class="title-box has-foot"><h4><div class="s">McNeel-2023-Grasshopper</div><div class="divider"></div><span class="t">Grasshopper</span></h4><div class="card-foot"><span class="tag misc">MISC</span></div></div>
 </div>
 </div>
 <span id="Machine-Learning-Form-Finding"></span><div class="theme-box"><h2>Machine Learning Form Finding<span class="tcount">2</span></h2>
@@ -387,7 +392,7 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 </div>
 </div>
 <span id="PolyFrame"></span><div class="theme-box"><h2>PolyFrame<span class="tcount">1</span></h2>
-<div class="entry is-incomplete" data-key="PSL-2026-PolyFrame" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">PSL-2026-PolyFrame</div><div class="divider"></div><span class="t">PolyFrame 2 | Food4Rhino</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
+<div class="entry" data-key="PSL-2026-PolyFrame" data-category="Structural-Design"><div class="title-box has-foot"><h4><div class="s">PSL-2026-PolyFrame</div><div class="divider"></div><span class="t">PolyFrame 2 | Food4Rhino</span></h4><div class="card-foot"><span class="tag misc">MISC</span></div></div>
 </div>
 </div>
 <span id="Polyhedral-Frame"></span><div class="theme-box"><h2>Polyhedral Frame<span class="tcount">1</span></h2>
@@ -426,7 +431,7 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 </div>
 </div>
 <span id="Rhino"></span><div class="theme-box"><h2>Rhino<span class="tcount">1</span></h2>
-<div class="entry is-incomplete" data-key="McNeel-2023-Rhino" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">McNeel-2023-Rhino</div><div class="divider"></div><span class="t">Rhinoceros 3D</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
+<div class="entry" data-key="McNeel-2023-Rhino" data-category="Structural-Design"><div class="title-box has-foot"><h4><div class="s">McNeel-2023-Rhino</div><div class="divider"></div><span class="t">Rhinoceros 3D</span></h4><div class="card-foot"><span class="tag misc">MISC</span></div></div>
 </div>
 </div>
 <span id="Sheet-Based"></span><div class="theme-box"><h2>Sheet Based<span class="tcount">1</span></h2>
@@ -443,7 +448,7 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 </div>
 </div>
 <span id="Simulation"></span><div class="theme-box"><h2>Simulation<span class="tcount">1</span></h2>
-<div class="entry is-incomplete" data-key="Intact-2026-Simulation" data-category="Structural-Design"><div class="title-box incomplete has-foot" title="Incomplete: missing PDF and image"><h4><div class="s">Intact-2026-Simulation</div><div class="divider"></div><span class="t">Intact.Simulation for Rhino Grasshopper – Intact Solutions, Inc.</span></h4><div class="card-foot"><span class="tag nopdf">NO PDF</span></div></div>
+<div class="entry" data-key="Intact-2026-Simulation" data-category="Structural-Design"><div class="title-box has-foot"><h4><div class="s">Intact-2026-Simulation</div><div class="divider"></div><span class="t">Intact.Simulation for Rhino Grasshopper – Intact Solutions, Inc.</span></h4><div class="card-foot"><span class="tag misc">MISC</span></div></div>
 </div>
 </div>
 <span id="Structural-Design"></span><div class="theme-box"><h2>Structural Design<span class="tcount">2</span></h2>

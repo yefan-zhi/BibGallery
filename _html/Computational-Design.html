@@ -177,6 +177,11 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
   color: #fff; background: rgba(35, 30, 25, .92); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
 .image[draggable=true] { cursor: grab; }
 .image.dragging { opacity: .35; outline: 2px dashed var(--accent); outline-offset: 2px; }
+.modal .pdfrow { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); }
+.modal .pdfrow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modal .pdfrow button { flex: none; padding: 4px 10px; font-size: 13px; color: var(--accent); background: #fff; border-color: var(--incomplete-line); }
+.modal .pdfrow button:hover { color: #fff; background: var(--accent); border-color: var(--accent); }
+.card-foot .misc { color: #5f5a52; background: #e9e5dd; }
 </style>
 <script>
 // Sidebar switches (static and live pages); each is remembered per browser.

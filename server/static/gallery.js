@@ -120,6 +120,7 @@ document.addEventListener("click", async (ev) => {
       const on = btn.textContent.trim() === "☆";
       await post("entry/star", { key, star: on }); toast((on ? "★ Starred " : "☆ Unstarred ") + key); refresh(); return;
     }
+    if (act === "copy") return copyBibtex(key, ev.shiftKey);
     if (act === "edit") return editEntry(key);
     if (act === "attach") return pickFiles(key);
     if (act === "delete") {
@@ -263,4 +264,16 @@ async function editEntry(key) {
       refresh();
     } catch (e) { err.textContent = e.message; }
   };
+}
+
+// ---------------------------------------------------------------- copy BibTeX
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+}
+async function copyBibtex(key, latex) {
+  const r = await fetch(`/api/entry/bibtex?key=${encodeURIComponent(key)}${latex ? "&latex=1" : ""}`);
+  if (!r.ok) throw new Error((await r.json()).error);
+  await copyText(await r.text());
+  toast(`Copied ${latex ? "LaTeX-encoded " : ""}BibTeX of ${key}`);
 }

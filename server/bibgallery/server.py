@@ -268,6 +268,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, {"sidebar": sb, "content": content, "version": st.version})
             if name == "settings":
                 return self.send(200, st.settings)
+            if name == "entry/bibtex":
+                return self.send(200, st.citation_bibtex(qs["key"], latex=qs.get("latex") == "1"), "text/plain")
             if name == "no-pdf":
                 out = []
                 for cat, e in st.all_entries():

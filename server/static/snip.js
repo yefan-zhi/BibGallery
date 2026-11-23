@@ -30,7 +30,7 @@ function paintStar() {
     entryKey = r.key;
     showKey(entryKey);
     starred = !!(await (await fetch("/api/entry?key=" + encodeURIComponent(entryKey))).json()).star;
-    paintStar(); starBtn.style.display = ""; editBtn.style.display = "";
+    paintStar(); starBtn.style.display = ""; editBtn.style.display = ""; copyBtn.style.display = "";
   } catch (e) { console.warn(e); }
 })();
 // floating citation key; click to copy
@@ -117,6 +117,7 @@ window.addEventListener("keydown", (e) => {
   if (e.altKey && e.code === "KeyS") { e.preventDefault(); startSnip(); }
   if (e.altKey && e.code === "KeyD") { e.preventDefault(); toggleStar(); }
   if (e.altKey && e.code === "KeyE") { e.preventDefault(); toggleEdit(); }
+  if (e.altKey && e.code === "KeyC") { e.preventDefault(); copyBib(e.shiftKey); }
   if (e.key === "Escape" && editPanel) { closeEdit(); }
   if (e.key === "Escape" && overlay) stopSnip();
 }, true);
@@ -219,4 +220,22 @@ async function toggleEdit() {
       toast("Saved <b>" + esc(r.key) + "</b>");
     } catch (e) { err.textContent = e.message; }
   };
+}
+
+// ---- copy BibTeX
+const copyBtn = document.createElement("button");
+copyBtn.id = "bg-copy"; copyBtn.textContent = "⧉ BibTeX"; copyBtn.style.display = "none";
+copyBtn.title = "Copy BibTeX (Alt+C). Shift-click: LaTeX-encoded";
+document.body.appendChild(copyBtn);
+copyBtn.addEventListener("click", (e) => copyBib(e.shiftKey));
+async function copyBib(latex) {
+  if (!entryKey) return;
+  try {
+    const r = await fetch(`/api/entry/bibtex?key=${encodeURIComponent(entryKey)}${latex ? "&latex=1" : ""}`);
+    if (!r.ok) throw new Error((await r.json()).error);
+    const text = await r.text();
+    try { await navigator.clipboard.writeText(text); }
+    catch { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+    toast(`Copied ${latex ? "LaTeX-encoded " : ""}BibTeX of <b>${entryKey}</b>`);
+  } catch (e) { toast("Copy failed: " + e.message, 5000); }
 }

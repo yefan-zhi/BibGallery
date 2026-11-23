@@ -395,7 +395,10 @@ class Store:
             "star": is_starred(entry),
             "mine": author_matches(field_str(entry, "author"), self.settings.get("my_names", [])),
             "manual_complete": is_flag(entry, "complete"),
-            "incomplete": not is_flag(entry, "complete") and (not pdf or not images),
+            "misc": entry.entry_type.lower() == "misc",
+            # @misc (websites, software, datasets...) is never "incomplete"
+            "incomplete": (entry.entry_type.lower() != "misc" and not is_flag(entry, "complete")
+                           and (not pdf or not images)),
             "pdf": pdf,
             "images": images,
             "files": paths,
@@ -410,6 +413,16 @@ class Store:
         lib = bibtexparser.Library()
         lib.add(entry)
         return bibtexparser.write_string(lib).strip() + "\n"
+
+    INTERNAL_FIELDS = {"file", "theme", "zuozhe", "star", "complete"}
+
+    def citation_bibtex(self, key: str, latex=False) -> str:
+        """Clean BibTeX for citing: BibGallery bookkeeping fields removed."""
+        _, entry = self.find(key)
+        fields = [Field(f.key, f.value) for f in entry.fields
+                  if f.key.lower() not in self.INTERNAL_FIELDS]
+        text = self.entry_bibtex(Entry(entry.entry_type, entry.key, fields))
+        return BibUtils.utf8_to_latex_string(text).strip() + "\n" if latex else text
 
     def all_entries(self):
         for cat in self.categories.values():

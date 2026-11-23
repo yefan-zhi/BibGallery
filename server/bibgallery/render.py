@@ -42,7 +42,8 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
     link = f'<a href="{pdf_href}">{title}</a>' if pdf_href else f'<span class="t">{title}</span>'
     tools = ""
     star = '<span class="star-badge" title="Starred">★</span>' if v.get("star") else ""
-    tags = (['<span class="tag nopdf">NO PDF</span>'] if not v["pdf"] else []) + \
+    tags = (['<span class="tag misc">MISC</span>'] if v.get("misc") else
+            ['<span class="tag nopdf">NO PDF</span>'] if not v["pdf"] else []) + \
            (['<span class="tag mine">my work</span>'] if v.get("mine") else [])
     mine = f'<div class="card-foot">{"".join(tags)}</div>' if tags else ""
     if dynamic:
@@ -53,6 +54,7 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
             complete_btn = '<button data-act="complete" data-on="0" title="Undo manual complete">↺</button>'
         tools = ('<div class="tools">' + complete_btn +
                  f'<button data-act="star" title="{"Unstar" if v.get("star") else "Star"}">{"★" if v.get("star") else "☆"}</button>'
+                 '<button data-act="copy" title="Copy BibTeX (Shift-click: LaTeX-encoded)">⧉</button>'
                  '<button data-act="edit" title="Edit">✎</button>'
                  '<button data-act="attach" title="Attach files (or drop them here)">＋</button>'
                  '<button data-act="delete" title="Delete entry">🗑</button></div>')
