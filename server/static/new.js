@@ -89,12 +89,13 @@ function updateKey() {
 function showDups(d) {
   dupList = d || [];
   $("#dups").innerHTML = dupList.length
-    ? `<div class="msg warn">⚠ This looks like an entry already in the library:\n${dupList.map((x) => `• <a href="/c/${encodeURIComponent(x.category)}#${encodeURIComponent(x.theme)}" target="_blank">${esc(x.key)}</a> (${esc(x.category)}) — ${esc(x.title)}`).join("\n")}\nIf it is a different paper, tick “Save even if duplicate”; the key gets a -2/-3 suffix automatically.</div>`
+    ? `<div class="msg warn">⚠ This looks like an entry already in the library:\n${dupList.map((x) => `• <a href="/c/${encodeURIComponent(x.category)}#${encodeURIComponent(x.theme)}" target="_blank">${esc(x.key)}</a> (${esc(x.category)}) — ${esc(x.title)}${pdfTmp ? ` <button class="linkbtn" data-key="${esc(x.key)}">${x.pdf ? "Replace its PDF with this one" : "Link this PDF to it"}</button>` : ""}`).join("\n")}\nIf it is a different paper, tick “Save even if duplicate”; the key gets a -2/-3 suffix automatically.</div>`
     : "";
 }
 
 function applyResult(r) {
   fields = { ...r.fields };
+  suggestLinks(r.fields);
   $("#etype").value = r.entry_type || "article";
   if (![...$("#etype").options].some((o) => o.value === $("#etype").value)) $("#etype").add(new Option(r.entry_type)), ($("#etype").value = r.entry_type);
   $("#author").value = r.author_part || "";
@@ -212,3 +213,51 @@ async function analyse(data) {
     $("#ident").value = fromUrl.doi || fromUrl.arxiv; doLookup();
   }
 })();
+
+// ------------------------------------------------------------ link to an existing entry (no PDF yet)
+let noPdf = [];
+const words = (t) => new Set(String(t || "").toLowerCase().replace(/<[^>]+>|[{}\\]/g, "").match(/[a-z0-9]{3,}/g) || []);
+function sim(a, b) { const A = words(a), B = words(b); if (!A.size || !B.size) return 0; let n = 0; for (const w of A) if (B.has(w)) n++; return n / Math.min(A.size, B.size); }
+const normDoi = (d) => String(d || "").toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, "").trim();
+function linkRow(x, sugg) {
+  return `<div class="lrow${sugg ? " sugg" : ""}"><div class="lt"><b>${esc(x.key)}</b> · ${esc(x.category)}<span title="${esc(x.title)}">${esc(x.title)}</span></div>
+    <button class="linkbtn" data-key="${esc(x.key)}">Link PDF</button></div>`;
+}
+function suggestLinks(f) {
+  if (!pdfTmp || !noPdf.length) return;
+  const doi = normDoi(f?.doi), titles = [f?.title, $("#titleguess").value].filter(Boolean);
+  const scored = noPdf.map((x) => ({ x, s: (doi && normDoi(x.doi) === doi) ? 2 : Math.max(0, ...titles.map((t) => sim(t, x.title))) }))
+    .filter((o) => o.s >= 0.6).sort((a, b) => b.s - a.s).slice(0, 3);
+  $("#linksugg").innerHTML = scored.length
+    ? `<label>Suggested (same DOI or similar title)</label>` + scored.map((o) => linkRow(o.x, true)).join("") : "";
+}
+function searchLinks() {
+  const q = $("#linkq").value.trim().toLowerCase();
+  if (!q) return ($("#linkres").innerHTML = "");
+  const terms = q.split(/\s+/);
+  const hits = noPdf.filter((x) => { const h = `${x.key} ${x.title} ${x.author} ${x.year} ${x.category}`.toLowerCase(); return terms.every((t) => h.includes(t)); }).slice(0, 12);
+  $("#linkres").innerHTML = hits.map((x) => linkRow(x, false)).join("") || '<div class="muted">No entry without a PDF matches.</div>';
+}
+async function linkTo(key) {
+  const has = !noPdf.some((x) => x.key === key);
+  if (!confirm(has ? `${key} already has a PDF.\nReplace it with this one? (the old PDF goes to .trash)` : `Link this PDF to ${key}?`)) return;
+  try {
+    const r = await post("entry/attach-tmp", { key, pdf_tmp: pdfTmp });
+    pdfTmp = null;
+    const view = `/view/${encodeURIComponent(r.category)}/${encodeURIComponent(r.pdf)}`;
+    const html = `<div class="ok">✓ Linked to <b>${esc(r.key)}</b> as “${esc(r.pdf)}”.\n<a href="${view}">open in reader (screenshots)</a> · <a href="/c/${encodeURIComponent(r.category)}#${encodeURIComponent(r.theme)}">open gallery</a></div>`;
+    $("#linkmsg").innerHTML = html; $("#savemsg").innerHTML = html;
+    $("#save").disabled = true;
+    document.querySelectorAll(".linkbtn").forEach((b) => (b.disabled = true));
+  } catch (e) { $("#linkmsg").innerHTML = `<span class="warn">${esc(e.message)}</span>`; }
+}
+document.addEventListener("click", (e) => { const b = e.target.closest(".linkbtn"); if (b) { e.preventDefault(); linkTo(b.dataset.key); } });
+$("#linkq").addEventListener("input", searchLinks);
+async function initLinks() {
+  noPdf = await api("no-pdf");
+  const show = () => { $("#linkcard").style.display = pdfTmp ? "" : "none"; suggestLinks(fields); };
+  show();
+  $("#pdffile").addEventListener("change", () => setTimeout(show, 500));
+  $("#titleguess").addEventListener("change", () => suggestLinks(fields));
+}
+initLinks();

@@ -268,6 +268,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, {"sidebar": sb, "content": content, "version": st.version})
             if name == "settings":
                 return self.send(200, st.settings)
+            if name == "no-pdf":
+                out = []
+                for cat, e in st.all_entries():
+                    v = st.entry_view(cat, e)
+                    if not v["pdf"]:
+                        out.append({k: v[k] for k in ("key", "category", "title", "year", "doi", "author")})
+                return self.send(200, out)
             if name == "health":
                 return self.send(200, st.health())
             if name == "resolve-file":
@@ -387,6 +394,11 @@ class Handler(BaseHTTPRequestHandler):
             return st.set_star(body["key"], bool(body.get("star", True)))
         if name == "entry/delete":
             return st.delete_entry(body["key"])
+        if name == "entry/attach-tmp":
+            p = st._tmp_path(body["pdf_tmp"])
+            v = st.attach_file(body["key"], "upload.pdf", p.read_bytes())
+            p.unlink(missing_ok=True)
+            return v
         if name == "entry/attach":
             return st.attach_file(qs["key"], qs["filename"], raw)
         if name == "entry/remove-file":

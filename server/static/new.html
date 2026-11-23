@@ -28,6 +28,11 @@
   .cand:hover { border-color: #D0121B; }
   .key { font-family: ui-monospace, Menlo, monospace; font-size: 15px; font-weight: 600; }
   .muted { color: #777; font-size: 12px; }
+  .lrow { display: flex; align-items: center; gap: 8px; padding: 6px 8px; margin: 4px 0; background: #fff; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; }
+  .lrow .lt { flex: 1; min-width: 0; } .lrow .lt b { color: #b5121b; }
+  .lrow .lt span { display: block; color: #555; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lrow button { flex: none; padding: 4px 10px; font-size: 13px; }
+  .lrow.sugg { border-color: #e9c46a; background: #fffaf0; }
 </style>
 </head>
 <body>
@@ -53,6 +58,15 @@
         <textarea id="paste" style="min-height:120px" placeholder="@article{…}"></textarea>
         <button id="parse">Use this BibTeX</button>
       </details>
+    </div>
+    <div class="card" id="linkcard" style="margin-top:16px;display:none">
+      <h1 style="font-size:17px">Link to an existing entry</h1>
+      <div class="muted">Already have this paper in the library without a PDF? Link this PDF to it instead of creating a new entry.</div>
+      <div id="linksugg"></div>
+      <label>Search entries without a PDF</label>
+      <input id="linkq" placeholder="key, title, author or year…" autocomplete="off">
+      <div id="linkres"></div>
+      <div class="msg" id="linkmsg"></div>
     </div>
     <div class="card" style="margin-top:16px">
       <div class="row">
