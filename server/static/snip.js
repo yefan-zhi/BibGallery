@@ -32,10 +32,23 @@ function paintStar() {
     const r = await (await fetch("/api/resolve-file?path=" + encodeURIComponent(REL))).json();
     if (!r.key) return;
     entryKey = r.key;
+    showKey(entryKey);
     starred = !!(await (await fetch("/api/entry?key=" + encodeURIComponent(entryKey))).json()).star;
     paintStar(); starBtn.style.display = "";
   } catch (e) { console.warn(e); }
 })();
+// floating citation key; click to copy
+function showKey(key) {
+  const el = document.createElement("div");
+  el.id = "bg-key"; el.textContent = key; el.title = "Click to copy the citation key";
+  el.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(key); } catch {
+      const t = document.createElement("textarea"); t.value = key; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
+    }
+    toast("Copied <b>" + key + "</b>");
+  });
+  document.body.appendChild(el);
+}
 async function toggleStar() {
   if (!entryKey) return;
   const resp = await fetch("/api/entry/star", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: entryKey, star: !starred }) });
