@@ -13,13 +13,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         // replace the online PDF's tab with the save page (no extra tab)
         if (msg.tabId == null) {
           await chrome.tabs.create({ url: target });
-        } else if (url.startsWith("file:")) {
-          // local PDF: open the save page in its place, then close the file:// tab
+        } else {
+          // close the PDF tab and open the save page in its place (online and local PDFs alike)
           const old = await chrome.tabs.get(msg.tabId);
           await chrome.tabs.create({ url: target, index: old.index + 1, windowId: old.windowId, active: true });
-          await chrome.tabs.remove(msg.tabId);
-        } else {
-          await chrome.tabs.update(msg.tabId, { url: target });
+          await chrome.tabs.remove(msg.tabId).catch(() => {});
         }
         reply({ ok: true });
       } else if (msg.type === "capture") {
