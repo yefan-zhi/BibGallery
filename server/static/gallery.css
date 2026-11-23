@@ -91,7 +91,7 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 .title-box.incomplete { background: var(--incomplete); border-color: var(--incomplete-line); }
 .title-box.incomplete h4 .s { color: #8f1a14; }
 .title-box.incomplete .divider { background: var(--incomplete-line); }
-.star-badge { position: absolute; top: 4px; left: 8px; font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 18px; line-height: 1; color: #e3a500; }
+.star-badge { position: absolute; top: 9px; left: 10px; font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 18px; line-height: 1; color: #e3a500; }
 .mine-badge { position: absolute; bottom: 7px; left: 0; right: 0; font-size: 11.5px; letter-spacing: .06em;
   text-transform: uppercase; color: var(--mine); }
 
@@ -110,8 +110,11 @@ a:hover > .image, .image:hover { transform: translateY(-1px); box-shadow: var(--
   background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 7px;
   opacity: 0; pointer-events: none; transition: opacity .12s; }
 .title-box:hover .tools { opacity: 1; pointer-events: auto; }
-.tools button { border: 0; background: none; border-radius: 5px; cursor: pointer; font-size: 13px; line-height: 1;
-  padding: 4px 6px; color: var(--ink); font-family: var(--font); }
+.tools button { display: inline-flex; align-items: center; justify-content: center; height: 24px; min-width: 24px;
+  border: 0; background: none; border-radius: 5px; cursor: pointer; font-size: 13px; line-height: 1;
+  padding: 0 5px; color: var(--ink); font-family: var(--font); }
+.tools button[data-act=star] { font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 16px;
+  color: #e3a500; padding-bottom: 2px; }
 .tools button:hover { background: var(--bg); color: var(--accent); }
 .drop .title-box { outline: 2px dashed var(--accent); outline-offset: 2px; }
 
