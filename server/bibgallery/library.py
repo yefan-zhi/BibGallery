@@ -442,7 +442,7 @@ class Store:
                 continue
             t = BibUtils.analyse_citation_key(e.key)[2] or "Temp"
             counts[t] = counts.get(t, 0) + 1
-        return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+        return sorted(counts.items(), key=lambda kv: kv[0].lower())  # alphabetical
 
     def categories_summary(self) -> list:
         out = []
