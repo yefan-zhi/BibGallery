@@ -9,3 +9,13 @@
 *.tiff
 *.tif
 *.svg
+# OS / editor / build junk
+.DS_Store
+~$*
+__pycache__/
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz

@@ -16,6 +16,12 @@ class QuickUtils:
         else:
             return string[: max_length - 18] + " ... " + string[-13:]
 
+    def convert_utf8_file_to_latex_file(file_in: str, file_out: str):
+        with open(file_out, "w", encoding="utf-8") as out:
+            with open(file_in, "r", encoding="utf-8") as bibtex_file:
+                bibtex_string = bibtex_file.read()
+                bibtex_string = BibUtils.utf8_to_latex_string(bibtex_string)
+                out.write(bibtex_string)
 
 class BibUtils:
     @staticmethod
@@ -60,7 +66,7 @@ class BibUtils:
         return (
             bibtexparser.write_string(bib_database)
             .replace(r"\&amp;", r"\&")
-            .replace("https://doi.org/", "")
+            .replace("https://doi.org/", "").replace("\{", "{").replace("\}", "}")
         )
 
     @staticmethod
@@ -260,7 +266,7 @@ class BibUpdater:
 
         # load the bib file
         with open(bib_file, "r", encoding="utf-8") as bibtex_file:
-            bibtex_string = bibtex_file.read()
+            bibtex_string = bibtex_file.read().replace("&amp;", "&")
 
         bib_database = bibtexparser.parse_string(bibtex_string)
         category_dict = {}
@@ -275,12 +281,12 @@ class BibUpdater:
                 theme = "Temp"
             if author is None:
                 author = "N/A"
-            entry["theme"] = theme + suffix if suffix else theme
+            entry["theme"] = theme # + suffix if suffix else theme
             entry["zuozhe"] = author
             # print(f"  - Processing {citation_key} in {theme} ...")
             files_string = entry.get("file")
             title = entry.get("title")
-            title = title.value if title is not None else "No Title"
+            title = title.value.replace("{", "").replace("}", "") if title is not None else "No Title"
             title = QuickUtils.compress_string(title)
 
             figure_string = {platform: "" for platform in self.platforms}
@@ -413,7 +419,7 @@ class BibUpdater:
                     output_html[platform] += entry_html
             for platform in self.platforms:
                 output_html[platform] += "</div>\n\n"
-            sidebar_html += f'<p><a href="#{theme}">{theme.replace("-"," ")}</a></p>'
+            sidebar_html += f'<p><a href="#{theme}"  target="_self">{theme.replace("-"," ")}</a></p>'
 
         # generate html file
         html_strings = head_string.split("|")
