@@ -1,15 +1,19 @@
-#bg-snip, #bg-back, #bg-star { position: fixed; right: 18px; z-index: 100001; font: 600 13px -apple-system, "Segoe UI", sans-serif;
-  padding: 8px 14px; border-radius: 18px; border: 0; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.25); text-decoration: none; }
-#bg-snip { bottom: 18px; background: #D0121B; color: #fff; }
-#bg-snip.on { background: #222; }
-#bg-star { bottom: 60px; background: #fff; color: #c58b00; }
-#bg-star.on { background: #e0a100; color: #fff; }
-#bg-back { bottom: 102px; background: #fff; color: #222; }
-#bg-overlay { position: fixed; inset: 0; z-index: 100000; cursor: crosshair; background: rgba(0,0,0,.08); }
-#bg-box { position: fixed; display: none; border: 2px solid #D0121B; background: rgba(208,18,27,.08); }
-.bg-toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 100002; background: #222; color: #fff;
-  padding: 8px 14px; border-radius: 6px; font: 13px -apple-system, "Segoe UI", sans-serif; }
-#bg-key { position: fixed; left: 18px; bottom: 18px; z-index: 100001; font: 600 13px ui-monospace, Menlo, Consolas, monospace;
-  background: rgba(255,255,255,.95); color: #D0121B; padding: 7px 12px; border-radius: 16px; cursor: copy;
-  box-shadow: 0 2px 10px rgba(0,0,0,.25); max-width: 45vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: all; }
-#bg-key:hover { background: #D0121B; color: #fff; }
+/* Reader overlay controls — same flat catalogue look as the gallery. */
+#bg-snip, #bg-back, #bg-star { position: fixed; right: 18px; z-index: 100001; min-width: 112px; text-align: center;
+  font: 700 13px "Libertinus Sans", -apple-system, "Segoe UI", sans-serif; letter-spacing: .04em;
+  padding: 7px 12px; border-radius: 0; border: 1px solid #161616; cursor: pointer; text-decoration: none; }
+#bg-snip { bottom: 18px; background: #161616; color: #fff; }
+#bg-snip:hover, #bg-snip.on { background: #c1121f; border-color: #c1121f; }
+#bg-star { bottom: 56px; background: #fbfbf9; color: #161616; }
+#bg-star.on { color: #c99400; }
+#bg-star:hover { background: #e8e8e3; }
+#bg-back { bottom: 94px; background: #fbfbf9; color: #161616; }
+#bg-back:hover { background: #e8e8e3; }
+#bg-key { position: fixed; left: 18px; bottom: 18px; z-index: 100001; max-width: 45vw; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font: 700 14px "Libertinus Sans", -apple-system, "Segoe UI", sans-serif; color: #c1121f;
+  background: #fbfbf9; border: 1px solid #161616; padding: 7px 12px; cursor: copy; user-select: all; }
+#bg-key:hover { background: #c1121f; border-color: #c1121f; color: #fff; }
+#bg-overlay { position: fixed; inset: 0; z-index: 100000; cursor: crosshair; background: rgba(22,22,22,.08); }
+#bg-box { position: fixed; display: none; border: 1px solid #c1121f; background: rgba(193,18,31,.08); }
+.bg-toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 100002; background: #161616; color: #fff;
+  padding: 8px 14px; font: 13px "Libertinus Sans", -apple-system, "Segoe UI", sans-serif; }
