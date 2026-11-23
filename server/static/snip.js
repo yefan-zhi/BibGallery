@@ -30,7 +30,7 @@ function paintStar() {
     entryKey = r.key;
     showKey(entryKey);
     starred = !!(await (await fetch("/api/entry?key=" + encodeURIComponent(entryKey))).json()).star;
-    paintStar(); starBtn.style.display = ""; editBtn.style.display = ""; copyBtn.style.display = "";
+    paintStar(); starBtn.style.display = ""; editBtn.style.display = ""; copyBtn.style.display = ""; galBtn.style.display = "";
   } catch (e) { console.warn(e); }
 })();
 // floating citation key; click to copy
@@ -118,6 +118,7 @@ window.addEventListener("keydown", (e) => {
   if (e.altKey && e.code === "KeyD") { e.preventDefault(); toggleStar(); }
   if (e.altKey && e.code === "KeyE") { e.preventDefault(); toggleEdit(); }
   if (e.altKey && e.code === "KeyC") { e.preventDefault(); copyBib(e.shiftKey); }
+  if (e.altKey && e.code === "KeyG") { e.preventDefault(); goGallery(); }
   if (e.key === "Escape" && editPanel) { closeEdit(); }
   if (e.key === "Escape" && overlay) stopSnip();
 }, true);
@@ -238,4 +239,15 @@ async function copyBib(latex) {
     catch { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
     toast(`Copied ${latex ? "LaTeX-encoded " : ""}BibTeX of <b>${entryKey}</b>`);
   } catch (e) { toast("Copy failed: " + e.message, 5000); }
+}
+
+// ---- jump to this entry in the gallery
+const galBtn = document.createElement("button");
+galBtn.id = "bg-gallery"; galBtn.textContent = "▦ Gallery"; galBtn.style.display = "none";
+galBtn.title = "Show this entry in the gallery (Alt+G)";
+document.body.appendChild(galBtn);
+galBtn.addEventListener("click", () => goGallery());
+function goGallery() {
+  if (!entryKey) return;
+  location.href = "/c/" + encodeURIComponent(REL.split("/")[0]) + "#entry=" + encodeURIComponent(entryKey);
 }

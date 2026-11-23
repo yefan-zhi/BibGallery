@@ -78,6 +78,26 @@ if (qbox) {
   });
   qbox.addEventListener("keydown", (e) => { if (e.key === "Escape") { qbox.value = ""; qbox.dispatchEvent(new Event("input")); } });
 }
+// ---------------------------------------------------------------- #entry=<key>: scroll to a card
+function focusEntry() {
+  const m = location.hash.match(/^#entry=(.+)$/);
+  if (!m) return;
+  const key = decodeURIComponent(m[1]);
+  const all = [...document.querySelectorAll(`.entry[data-key="${CSS.escape(key)}"]`)];
+  // a starred entry is shown twice; prefer the copy in its own theme
+  const ent = all.find((e) => !e.closest(".starred-box")) || all[0];
+  if (!ent) return;
+  let box = ent.querySelector(".title-box");
+  if (!box.offsetParent) {  // hidden by a filter: show everything on this page (saved setting unchanged)
+    document.body.classList.remove("only-incomplete", "only-mine");
+    document.querySelectorAll("#only-incomplete, #only-mine").forEach((c) => (c.checked = false));
+  }
+  const go = () => box.scrollIntoView({ block: "center" });
+  go(); setTimeout(go, 400); setTimeout(go, 1200);  // lazy images shift the layout while loading
+  box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash");
+}
+window.addEventListener("hashchange", focusEntry);
+setTimeout(focusEntry, 50);
 connect();
 
 $("#catsel")?.addEventListener("change", (e) => (location.href = "/c/" + encodeURIComponent(e.target.value)));

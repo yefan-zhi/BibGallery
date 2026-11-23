@@ -172,3 +172,5 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 .modal .pdfrow button:hover { color: #fff; background: var(--accent); border-color: var(--accent); }
 .card-foot .misc { color: #5f5a52; background: #e9e5dd; }
 .flip { display: inline-block; transform: scaleX(-1); }
+@keyframes bg-flash { 0%, 60% { box-shadow: 0 0 0 4px #e3a500, var(--shadow); } 100% { box-shadow: var(--shadow); } }
+.title-box.flash { animation: bg-flash 2.4s ease-out; }
