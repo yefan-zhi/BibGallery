@@ -61,7 +61,7 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
     missing = [w for w, ok in (("PDF", v["pdf"]), ("image", v["images"])) if not ok]
     tip = (f' title="Incomplete: missing {" and ".join(missing)}"' if v.get("incomplete")
            else ' title="Marked complete manually"' if v.get("manual_complete") and missing else "")
-    box_cls = ("title-box" + (" starred" if v.get("star") else "") + (" incomplete" if v.get("incomplete") else "")
+    box_cls = ("title-box" + (" starred" if v.get("star") else "") + (" incomplete" if v.get("incomplete") else "") + (" misc" if v.get("misc") else "")
                + (" has-foot" if tags else ""))
     ent_cls = "entry" + (" is-incomplete" if v.get("incomplete") else "") + (" is-mine" if v.get("mine") else "")
     out = [f'<div class="{ent_cls}" data-key="{key}" data-category="{escape(cat)}">'
