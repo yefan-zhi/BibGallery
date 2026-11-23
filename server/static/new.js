@@ -195,6 +195,7 @@ async function analyse(data) {
     const { ids, title } = await readPdf(data);
     $("#ident").value = ids.doi || ids.arxiv || "";
     $("#titleguess").value = title || params.get("title") || "";
+    suggestLinks(ids.doi ? { doi: ids.doi } : {});
     await doLookup();
   } catch (e) {
     $("#lookmsg").innerHTML = `<span class="warn">Could not read PDF: ${esc(e.message)}</span>`;
@@ -217,19 +218,38 @@ async function analyse(data) {
 // ------------------------------------------------------------ link to an existing entry (no PDF yet)
 let noPdf = [];
 const words = (t) => new Set(String(t || "").toLowerCase().replace(/<[^>]+>|[{}\\]/g, "").match(/[a-z0-9]{3,}/g) || []);
-function sim(a, b) { const A = words(a), B = words(b); if (!A.size || !B.size) return 0; let n = 0; for (const w of A) if (B.has(w)) n++; return n / Math.min(A.size, B.size); }
+// Dice coefficient on title words (symmetric: one shared word between a short and a long title stays low)
+function sim(a, b) { const A = words(a), B = words(b); if (!A.size || !B.size) return 0; let n = 0; for (const w of A) if (B.has(w)) n++; return 2 * n / (A.size + B.size); }
 const normDoi = (d) => String(d || "").toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, "").trim();
 function linkRow(x, sugg) {
   return `<div class="lrow${sugg ? " sugg" : ""}"><div class="lt"><b>${esc(x.key)}</b> · ${esc(x.category)}<span title="${esc(x.title)}">${esc(x.title)}</span></div>
     <button class="linkbtn" data-key="${esc(x.key)}">Link PDF</button></div>`;
 }
+let promptDismissed = false;
 function suggestLinks(f) {
   if (!pdfTmp || !noPdf.length) return;
   const doi = normDoi(f?.doi), titles = [f?.title, $("#titleguess").value].filter(Boolean);
-  const scored = noPdf.map((x) => ({ x, s: (doi && normDoi(x.doi) === doi) ? 2 : Math.max(0, ...titles.map((t) => sim(t, x.title))) }))
+  const scored = noPdf.map((x) => ({ x, doi: !!(doi && normDoi(x.doi) === doi),
+      s: (doi && normDoi(x.doi) === doi) ? 2 : Math.max(0, ...titles.map((t) => sim(t, x.title))) }))
     .filter((o) => o.s >= 0.6).sort((a, b) => b.s - a.s).slice(0, 3);
   $("#linksugg").innerHTML = scored.length
     ? `<label>Suggested (same DOI or similar title)</label>` + scored.map((o) => linkRow(o.x, true)).join("") : "";
+  showPrompt(scored);
+}
+function showPrompt(scored) {
+  const el = $("#linkprompt");
+  if (promptDismissed || !scored.length || !pdfTmp) { el.style.display = "none"; return; }
+  const best = scored[0], x = best.x;
+  const why = best.doi ? "Same DOI" : `Title match ${Math.round(Math.min(best.s, 1) * 100)}%`;
+  el.innerHTML = `
+    <div class="q">Is this <b>${esc(x.key)}</b>? It is already in <i>${esc(x.category)}</i> but has no PDF yet.</div>
+    <div class="t">${esc(x.title)}${x.year ? " (" + esc(x.year) + ")" : ""}</div>
+    <div class="why">${why}</div>
+    <div class="acts"><button class="primary linkbtn" data-key="${esc(x.key)}">Link PDF to ${esc(x.key)}</button>
+      <button id="lp-no">No, it's a new paper</button></div>
+    ${scored.length > 1 ? `<div class="others">Or: ${scored.slice(1).map((o) => `<a class="linkbtn" data-key="${esc(o.x.key)}">${esc(o.x.key)}</a>`).join(" · ")}</div>` : ""}`;
+  el.style.display = "";
+  $("#lp-no").onclick = () => { promptDismissed = true; el.style.display = "none"; };
 }
 function searchLinks() {
   const q = $("#linkq").value.trim().toLowerCase();
@@ -247,6 +267,7 @@ async function linkTo(key) {
     const view = `/view/${encodeURIComponent(r.category)}/${encodeURIComponent(r.pdf)}`;
     const html = `<div class="ok">✓ Linked to <b>${esc(r.key)}</b> as “${esc(r.pdf)}”.\n<a href="${view}">open in reader (screenshots)</a> · <a href="/c/${encodeURIComponent(r.category)}#${encodeURIComponent(r.theme)}">open gallery</a></div>`;
     $("#linkmsg").innerHTML = html; $("#savemsg").innerHTML = html;
+    $("#linkprompt").innerHTML = html; $("#linkprompt").style.display = "";
     $("#save").disabled = true;
     document.querySelectorAll(".linkbtn").forEach((b) => (b.disabled = true));
   } catch (e) { $("#linkmsg").innerHTML = `<span class="warn">${esc(e.message)}</span>`; }

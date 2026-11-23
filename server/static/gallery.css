@@ -171,3 +171,4 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 .modal .pdfrow button { flex: none; padding: 4px 10px; font-size: 13px; color: var(--accent); background: #fff; border-color: var(--incomplete-line); }
 .modal .pdfrow button:hover { color: #fff; background: var(--accent); border-color: var(--accent); }
 .card-foot .misc { color: #5f5a52; background: #e9e5dd; }
+.flip { display: inline-block; transform: scaleX(-1); }

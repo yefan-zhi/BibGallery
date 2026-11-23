@@ -124,7 +124,7 @@ window.addEventListener("keydown", (e) => {
 
 // ---- metadata editor (side panel)
 const editBtn = document.createElement("button");
-editBtn.id = "bg-edit"; editBtn.textContent = "✎ Edit"; editBtn.title = "Edit metadata (Alt+E)"; editBtn.style.display = "none";
+editBtn.id = "bg-edit"; editBtn.innerHTML = '<span class="flip">✎</span> Edit'; editBtn.title = "Edit metadata (Alt+E)"; editBtn.style.display = "none";
 document.body.appendChild(editBtn);
 editBtn.addEventListener("click", () => toggleEdit());
 let editPanel = null;

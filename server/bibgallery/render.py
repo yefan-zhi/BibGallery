@@ -55,7 +55,7 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
         tools = ('<div class="tools">' + complete_btn +
                  f'<button data-act="star" title="{"Unstar" if v.get("star") else "Star"}">{"★" if v.get("star") else "☆"}</button>'
                  '<button data-act="copy" title="Copy BibTeX (Shift-click: LaTeX-encoded)">⧉</button>'
-                 '<button data-act="edit" title="Edit">✎</button>'
+                 '<button data-act="edit" title="Edit"><span class="flip">✎</span></button>'
                  '<button data-act="attach" title="Attach files (or drop them here)">＋</button>'
                  '<button data-act="delete" title="Delete entry">🗑</button></div>')
     missing = [w for w, ok in (("PDF", v["pdf"]), ("image", v["images"])) if not ok]

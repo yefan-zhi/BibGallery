@@ -37,3 +37,4 @@
 #bg-panel .bg-danger button:hover { color: #fff; background: #b5121b; border-color: #b5121b; }
 #bg-copy { bottom: 144px; background: #fff; color: #222; }
 #bg-copy:hover, #bg-edit:hover, #bg-star:hover { filter: brightness(.96); }
+.flip { display: inline-block; transform: scaleX(-1); }
