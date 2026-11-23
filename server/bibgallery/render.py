@@ -63,11 +63,12 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
            f'<div class="{box_cls}"{tip}>{star}{tools}<h4><div class="s">{key}</div><div class="divider"></div>{link}</h4>{mine}</div>']
     for img in v["images"]:
         src = f"/files/{_q(cat)}/{_q(img)}" if dynamic else f"{static_prefix}{_q(cat)}/{_q(img)}"
-        im = f'<img loading="lazy" src="{src}" data-file="{escape(img)}">'
+        im = f'<img loading="lazy" src="{src}" data-file="{escape(img)}" draggable="false">'
         im = f'<a href="{pdf_href}">{im}</a>' if pdf_href else im
         dele = (f'<button class="img-del" data-file="{escape(img)}" title="Delete this image">×</button>'
                 if dynamic else "")
-        out.append(f'<div class="image">{im}{dele}</div>')
+        drag = ' draggable="true" title="Drag to reorder"' if dynamic else ""
+        out.append(f'<div class="image"{drag}>{im}{dele}</div>')
     out.append("</div>")
     return "\n".join(out)
 

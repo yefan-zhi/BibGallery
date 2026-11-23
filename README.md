@@ -36,6 +36,7 @@ Citation key: `Author-Year-Theme[-n]`. The `theme` and `zuozhe` fields are deriv
 | Incomplete | A card turns red when the entry has no PDF or no image. The sidebar switch **Only incomplete** shows just those (it is remembered, and it works in `_html/` too). Hover a red card and click ✓ to mark it complete anyway (`complete = {true}` in the bib); ↺ undoes it. |
 | Only my work | Sidebar switch: shows entries where one of the authors is you. Your names are set under Tools → *My names* (default “Yefan Zhi”). Word order doesn’t matter, so “Zhi, Yefan” also matches. It can be combined with *Only incomplete*. |
 | Delete an image | Hover an image and click ×. The image moves to `Library/.trash/` and is removed from the bib. |
+| Reorder images | Drag an image to a new position within its entry. The images are renamed so the order is stored in the file names (`<pdf name>.jpg`, `…2.jpg`, `…3.jpg`), and the bib is updated to match. |
 | Attach files | Drag PDFs or images onto a card, or use ＋. |
 | Delete | 🗑 on a card. The entry and its files go to `Library/.trash/<time>-<key>/`. |
 | New entry without a PDF in Chrome | Gallery sidebar or popup → *New entry*. Enter a DOI or arXiv ID, or paste BibTeX. You can add a PDF file. |

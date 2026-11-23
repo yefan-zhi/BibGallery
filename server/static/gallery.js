@@ -69,6 +69,41 @@ document.addEventListener("click", async (ev) => {
   catch (e) { alert(e.message); }
 }, true);
 
+// ---------------------------------------------------------------- drag images to reorder
+let imgDrag = null;
+document.addEventListener("dragstart", (ev) => {
+  const im = ev.target.closest?.(".image[draggable=true]");
+  if (!im) return;
+  const entry = im.closest(".entry");
+  imgDrag = { el: im, entry, before: [...entry.querySelectorAll(".image img")].map((i) => i.dataset.file) };
+  ev.dataTransfer.effectAllowed = "move";
+  ev.dataTransfer.setData("text/x-bg-image", im.querySelector("img").dataset.file);
+  setTimeout(() => im.classList.add("dragging"), 0);
+});
+document.addEventListener("dragover", (ev) => {
+  if (!imgDrag) return;
+  const over = ev.target.closest?.(".image");
+  if (!over || over.closest(".entry") !== imgDrag.entry) return;
+  ev.preventDefault();
+  if (over === imgDrag.el) return;
+  const r = over.getBoundingClientRect();
+  const after = ev.clientX > r.left + r.width / 2;
+  over.parentNode.insertBefore(imgDrag.el, after ? over.nextSibling : over);
+});
+document.addEventListener("drop", (ev) => { if (imgDrag) ev.preventDefault(); }, true);
+document.addEventListener("dragend", async () => {
+  if (!imgDrag) return;
+  const { el, entry, before } = imgDrag;
+  imgDrag = null;
+  el.classList.remove("dragging");
+  const after = [...entry.querySelectorAll(".image img")].map((i) => i.dataset.file);
+  if (after.join("\n") === before.join("\n")) return;
+  try {
+    await post("entry/reorder", { key: entry.dataset.key, order: after });
+    toast("Images reordered and renamed"); refresh();
+  } catch (e) { alert(e.message); refresh(); }
+});
+
 // ---------------------------------------------------------------- card actions
 document.addEventListener("click", async (ev) => {
   const btn = ev.target.closest(".tools button");

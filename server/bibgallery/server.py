@@ -20,7 +20,8 @@ mimetypes.add_type("text/javascript", ".mjs")
 mimetypes.add_type("text/plain", ".ftl")
 mimetypes.add_type("application/octet-stream", ".bcmap")
 mimetypes.add_type("application/octet-stream", ".pfb")
-VIEWER_INJECT = ('<link rel="stylesheet" href="/static/snip.css">'
+VIEWER_INJECT = ('<link rel="icon" type="image/svg+xml" href="/static/reader-icon.svg">'
+                 '<link rel="stylesheet" href="/static/snip.css">'
                  '<script type="module" src="/static/snip.js"></script></head>')
 
 
