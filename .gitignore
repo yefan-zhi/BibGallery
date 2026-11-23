@@ -19,3 +19,12 @@ __pycache__/
 *.log
 *.out
 *.synctex.gz
+
+# BibGallery service
+server/state/
+*.bib.tmp
+.bibgallery.lock
+.trash/
+# code assets (exceptions to the image rules above)
+!extension/icons/*.png
+!server/static/pdfjs/**

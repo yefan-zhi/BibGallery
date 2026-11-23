@@ -201,18 +201,25 @@ Gallery 页面与插件中，每个条目卡片提供：
 
 
 **Q5. 截图方式**：同意以内置 PDF.js 阅读器为主（框选 + 高清重渲染），Chrome 自带阅读器为兼容方案吗？截图格式 jpg 还是 png？新截图在 `file` 字段与 Gallery 中排在末尾即可吗？
+- 截图格式无所谓。可以。
 
 **Q6. Theme 规则**：Theme 是否总是"一个 category 下的子分组"，新建 theme 只需在 key 里体现即可（不需要别的注册）？同一 theme 能否跨 category？key 中作者是取第一作者姓（含连字符/重音时如何处理，如 `Jo{\~a}o` → `Joao`？）
-
+- theme在key里体现，也作为bibtex一个字段维护，这样我可以在jabref里方便看。key的连字符重音等都忽略，就是简单的字母大小写。在bibtex里像现在一样维护一个zuozhe字段和key里面的作者名一致，这样我可以在jabref里方便看。
+ 
 **Q7. 元数据**：bib 条目保留哪些字段？（是否需要 abstract、keywords、url；会议论文用 `@inproceedings` 是否 OK；是否统一用 bibtex 而非 biblatex——目前大部分 category 是 bibtex，个别为 biblatex。）Crossref 请求需要一个联系邮箱（polite pool），可以用你的邮箱吗？
+- 同一用bibtex。287668875@qq.com试试看
 
 **Q8. 保存入口范围**：除了"正在看的在线 PDF"，是否也要支持在出版商落地页 / Google Scholar 结果页一键保存（自动找 PDF 链接）？没有 PDF 只有元数据的条目是否也允许入库？
+- 这个留待之后实现，先不做
 
 **Q9. 重复与移动**：发现重复条目时默认行为？是否需要在 Gallery 上直接修改 category/theme（会触发重命名文件 + 更改 key）？修改 key 是否会影响已有论文中的引用（是否需要保留旧 key 别名）？
+- 重复时检查是不是同一个，如果是同一个就提醒，否在为key-2，key-3等等
 
 **Q10. 导出目标**：当前 `bib_update.py` 里复制到 CV Typst、Portfolio Typst、两个论文项目（另两个被注释）。是否做成插件里可开关的列表？是每次库变化自动复制，还是手动点击？
+好的做成一个插件里可以修改的列表。
 
 **Q11. 发布方式**：插件以"开发者模式加载已解压扩展"安装即可，还是需要打包发布（Chrome Web Store 私有）？
+不用发布。私用。
 
 ---
 
@@ -224,3 +231,17 @@ Gallery 页面与插件中，每个条目卡片提供：
 5. PDF.js 阅读器 + 插件 B（截图）。
 6. 插件 D（工具页：tex/typ 提取、库体检、导出目标）。
 7. mac/win 安装脚本与使用说明。
+
+---
+
+# 8. 实施进度（2026-11-23）
+- [x] 本地服务 `server/`（仅 stdlib + bibtexparser）：内存索引、1.5s 轮询监听（JabRef/Finder/Box 的改动都会捕获）、SSE 实时刷新、动态 Gallery、PDF.js 阅读器、静态 `_html/` 自动导出、`yefan.bib`/`yefan_latex.bib` 自动导出 + 复制到导出目标（与旧 `bib_update.py` 输出逐字节一致）
+- [x] 条目管理：新建（PDF→DOI/arXiv→Crossref/arXiv→标题搜索→手动 BibTeX）、编辑、改 key/category（自动重命名+移动文件）、附加文件、删除到 `.trash`、按 DOI 补全字段、图片排序/删除
+- [x] 截图：阅读器内 ✂ Snip / Alt+S，200 DPI 重渲染；Chrome 自带阅读器用"截取可见区域→裁剪"
+- [x] 重复检测（DOI/标题）→提醒；不同文献同名 key 自动 -2/-3；新 key 作者部分只保留 ASCII 字母
+- [x] 双机写锁（`Library/.bibgallery.lock`，机器 ID 稳定，不随网络变化）、只读模式、接管
+- [x] Chrome 插件 `extension/`：保存在线 PDF、本地 PDF 截图/导入、category 链接、全库搜索、Tools 页（导出目标列表、tex/typ 提取 selected bib、库体检/自动关联文件、重建、日志）
+- [x] mac/win 启动与开机自启脚本、README
+- [ ] 迁移到 `Library/`（需先关闭 JabRef：`python server/migrate_to_library.py`，同时删除旧 `_mac_html/_win_html`）
+- [ ] 在两台机器上安装自启 + 加载插件
+- [ ] Q8（从出版商落地页 / Google Scholar 保存）留待以后

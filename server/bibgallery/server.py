@@ -1,0 +1,430 @@
+"""Local HTTP service (stdlib only). Binds 127.0.0.1."""
+
+import json
+import mimetypes
+import os
+import queue
+import re
+import threading
+import time
+import traceback
+import urllib.parse
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from . import config, exports, metadata, render
+from .library import LibraryError, Store
+
+STATIC = config.SERVER_DIR / "static"
+mimetypes.add_type("text/javascript", ".mjs")
+mimetypes.add_type("text/plain", ".ftl")
+mimetypes.add_type("application/octet-stream", ".bcmap")
+mimetypes.add_type("application/octet-stream", ".pfb")
+VIEWER_INJECT = ('<link rel="stylesheet" href="/static/snip.css">'
+                 '<script type="module" src="/static/snip.js"></script></head>')
+
+
+class App:
+    def __init__(self):
+        self.store = Store()
+        self.clients = set()
+        self.clients_lock = threading.Lock()
+        self.export_due = None
+        self.last_beat = 0
+        self.writer = self.store.heartbeat()
+        self.store.note(f"BibGallery on {config.HOSTNAME} ({config.PLATFORM}); library={self.store.root}; "
+                        f"{'WRITER' if self.writer else 'READ-ONLY (another machine holds the lock)'}")
+
+    # ---- change propagation
+    def broadcast(self, payload: dict):
+        data = json.dumps(payload)
+        with self.clients_lock:
+            for q in list(self.clients):
+                q.put(data)
+
+    def after_change(self, names):
+        names = sorted(set(names))
+        if not names:
+            return
+        if self.store.writable():
+            try:
+                exports.write_static(self.store, names)
+            except Exception as e:
+                self.store.note(f"! static html: {e}")
+            if self.store.settings.get("auto_export", True):
+                self.export_due = time.time() + 3
+        self.broadcast({"type": "change", "categories": names, "version": self.store.version})
+
+    def watch_loop(self):
+        while True:
+            try:
+                names = self.store.poll()
+                with self.store.lock:
+                    names += list(self.store.dirty)
+                    self.store.dirty.clear()
+                self.after_change(names)
+                if self.export_due and time.time() >= self.export_due:
+                    self.export_due = None
+                    exports.export_all(self.store)
+                if time.time() - self.last_beat > 60:
+                    self.last_beat = time.time()
+                    w = self.store.heartbeat()
+                    if w != self.writer:
+                        self.writer = w
+                        self.store.note("now WRITER" if w else "now READ-ONLY")
+                        self.broadcast({"type": "status"})
+            except Exception:
+                self.store.note("! watcher: " + traceback.format_exc(limit=2))
+            time.sleep(1.5)
+
+
+APP: App = None
+
+
+def _json_body(handler):
+    n = int(handler.headers.get("Content-Length") or 0)
+    raw = handler.rfile.read(n) if n else b""
+    return raw
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "BibGallery/1.0"
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt, *args):  # quiet
+        pass
+
+    # ---------------------------------------------------------------- guards
+    def _host_ok(self):
+        host = (self.headers.get("Host") or "").split(":")[0]
+        return host in ("127.0.0.1", "localhost")
+
+    def _origin_ok(self):
+        origin = self.headers.get("Origin")
+        if not origin:
+            return True  # curl / local scripts
+        if origin.startswith("chrome-extension://") or origin.startswith("moz-extension://"):
+            return True
+        return urllib.parse.urlparse(origin).hostname in ("127.0.0.1", "localhost")
+
+    # --------------------------------------------------------------- helpers
+    def send(self, code=200, body=b"", ctype="application/json", headers=None):
+        if isinstance(body, (dict, list)):
+            body = json.dumps(body, ensure_ascii=False).encode()
+        elif isinstance(body, str):
+            body = body.encode()
+        self.send_response(code)
+        self.send_header("Content-Type", ctype + ("; charset=utf-8" if ctype.startswith(("text", "application/json")) else ""))
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def send_file(self, path: Path, cache=False):
+        if not path.is_file():
+            return self.send(404, {"error": "not found"})
+        size = path.stat().st_size
+        ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        rng = self.headers.get("Range")
+        start, end = 0, size - 1
+        code = 200
+        if rng and (m := re.match(r"bytes=(\d*)-(\d*)", rng)):
+            if m.group(1):
+                start = int(m.group(1))
+                end = int(m.group(2)) if m.group(2) else size - 1
+            else:
+                start = size - int(m.group(2))
+            end = min(end, size - 1)
+            code = 206
+        length = end - start + 1
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(length))
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Cache-Control", "max-age=3600" if cache else "no-cache")
+        if code == 206:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.end_headers()
+        if self.command == "HEAD":
+            return
+        with open(path, "rb") as f:
+            f.seek(start)
+            left = length
+            while left > 0:
+                chunk = f.read(min(1 << 20, left))
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                left -= len(chunk)
+
+    def _lib_file(self, rel: str) -> Path:
+        root = APP.store.root.resolve()
+        p = (root / rel).resolve()
+        if root not in p.parents:
+            raise LibraryError("path outside library")
+        return p
+
+    # ------------------------------------------------------------------ GET
+    def do_HEAD(self):
+        self.do_GET()
+
+    def do_GET(self):
+        if not self._host_ok():
+            return self.send(403, {"error": "bad host"})
+        u = urllib.parse.urlparse(self.path)
+        path = urllib.parse.unquote(u.path)
+        qs = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+        st = APP.store
+        try:
+            if path == "/":
+                return self.send(200, render.index_page(st), "text/html")
+            if path.startswith("/c/"):
+                name = path[3:]
+                if name not in st.categories:
+                    return self.send(404, "unknown category", "text/plain")
+                with st.lock:
+                    return self.send(200, render.category_page(st, name, dynamic=True), "text/html")
+            if path == "/search":
+                with st.lock:
+                    return self.send(200, render.search_page(st, qs.get("q", "")), "text/html")
+            if path.startswith("/view/"):
+                rel = path[len("/view/"):]
+                target = ("/static/pdfjs/web/viewer.html?file=" + urllib.parse.quote("/files/" + rel)
+                          + "#bg=" + urllib.parse.quote(rel))
+                return self.send(302, b"", "text/plain", {"Location": target})
+            if path.startswith("/files/"):
+                return self.send_file(self._lib_file(path[len("/files/"):]))
+            if path == "/static/pdfjs/web/viewer.html":
+                html = (STATIC / "pdfjs/web/viewer.html").read_text(encoding="utf-8")
+                return self.send(200, html.replace("</head>", VIEWER_INJECT, 1), "text/html")
+            if path.startswith("/static/"):
+                p = (STATIC / path[len("/static/"):]).resolve()
+                if STATIC.resolve() not in p.parents:
+                    return self.send(403, {"error": "no"})
+                return self.send_file(p, cache="/pdfjs/" in path)
+            if path == "/favicon.ico":
+                return self.send_file(config.ROOT / "extension/icons/icon32.png", cache=True)
+            if path in ("/new", "/crop"):
+                return self.send_file(STATIC / (path[1:] + ".html"))
+            if path.startswith("/tmp/"):
+                return self.send_file(st._tmp_path(path[5:]))
+            if path == "/events":
+                return self.sse()
+            if path.startswith("/api/"):
+                return self.api_get(path[5:], qs)
+            return self.send(404, {"error": "not found"})
+        except LibraryError as e:
+            return self.send(400, {"error": str(e)})
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except Exception as e:
+            st.note("! GET " + path + ": " + traceback.format_exc(limit=3))
+            return self.send(500, {"error": str(e)})
+
+    def api_get(self, name, qs):
+        st = APP.store
+        with st.lock:
+            if name == "status":
+                return self.send(200, {
+                    "ok": True, "host": config.HOSTNAME, "platform": config.PLATFORM,
+                    "writable": st.writable(), "lock": st.lock_info(), "version": st.version,
+                    "library": str(st.root), "migrated": st.root != config.ROOT,
+                    "categories": st.categories_summary(), "log": st.log[-30:]})
+            if name == "categories":
+                return self.send(200, st.categories_summary())
+            if name == "themes":
+                return self.send(200, [{"theme": t, "count": n} for t, n in st.themes(qs.get("category"))])
+            if name == "entry":
+                cat, e = st.find(qs["key"])
+                return self.send(200, st.entry_view(cat, e, full=True))
+            if name == "search":
+                return self.send(200, st.search(qs.get("q", "")))
+            if name == "suggest-key":
+                return self.send(200, {"key": st.suggest_key(qs.get("author", ""), qs.get("year", ""),
+                                                             qs.get("theme", ""), qs.get("exclude"))})
+            if name == "fragment":
+                sb, content = render.category_body(st, qs["category"], dynamic=True)
+                return self.send(200, {"sidebar": sb, "content": content, "version": st.version})
+            if name == "settings":
+                return self.send(200, st.settings)
+            if name == "health":
+                return self.send(200, st.health())
+            if name == "resolve-file":
+                return self.send(200, self.resolve_file(qs.get("path", "")))
+        return self.send(404, {"error": "unknown api"})
+
+    def resolve_file(self, raw: str):
+        """file:///.../Library/<Cat>/<file>.pdf (any platform) -> {category, file, key}."""
+        p = urllib.parse.unquote(raw.removeprefix("file://")).replace("\\", "/")
+        p = re.sub(r"^/([A-Za-z]:/)", r"\1", p)
+        parts = p.split("/")
+        st = APP.store
+        for i in range(len(parts) - 1, 0, -1):
+            if parts[i - 1] in st.categories and i == len(parts) - 1:
+                cat = st.categories[parts[i - 1]]
+                fname = parts[i]
+                for e in cat.lib.entries:
+                    v = st.entry_view(cat, e)
+                    if fname in v["files"]:
+                        return {"category": cat.name, "file": fname, "key": e.key, "in_library": True}
+                return {"category": cat.name, "file": fname, "key": None, "in_library": True}
+        return {"in_library": False}
+
+    def sse(self):
+        q = queue.Queue()
+        with APP.clients_lock:
+            APP.clients.add(q)
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection", "keep-alive")
+            self.end_headers()
+            self.wfile.write(f"data: {json.dumps({'type': 'hello', 'version': APP.store.version})}\n\n".encode())
+            self.wfile.flush()
+            while True:
+                try:
+                    msg = q.get(timeout=15)
+                    self.wfile.write(f"data: {msg}\n\n".encode())
+                except queue.Empty:
+                    self.wfile.write(b": ping\n\n")
+                self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+        finally:
+            with APP.clients_lock:
+                APP.clients.discard(q)
+            self.close_connection = True
+
+    # ----------------------------------------------------------------- POST
+    def do_OPTIONS(self):
+        self.send(204, b"", "text/plain")
+
+    def do_POST(self):
+        if not self._host_ok() or not self._origin_ok():
+            return self.send(403, {"error": "forbidden origin"})
+        u = urllib.parse.urlparse(self.path)
+        name = urllib.parse.unquote(u.path).removeprefix("/api/")
+        qs = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+        raw = _json_body(self)
+        st = APP.store
+        try:
+            if name in ("tmp", "entry/attach", "snapshot"):
+                data = raw
+                body = {}
+            else:
+                body = json.loads(raw or b"{}")
+            res = self.api_post(name, qs, body, raw)
+            return self.send(200, res if res is not None else {"ok": True})
+        except LibraryError as e:
+            return self.send(400, {"error": str(e)})
+        except metadata.LookupError_ as e:
+            return self.send(404, {"error": str(e)})
+        except Exception as e:
+            st.note("! POST " + name + ": " + traceback.format_exc(limit=3))
+            return self.send(500, {"error": f"{type(e).__name__}: {e}"})
+
+    def api_post(self, name, qs, body, raw):
+        st = APP.store
+        email = st.settings.get("crossref_email", "")
+        if name == "lookup":
+            r = metadata.lookup(body.get("doi", ""), body.get("arxiv", ""), body.get("title", ""), email)
+            for item in ([r["result"]] if r["result"] else []) + r["candidates"]:
+                item["author_part"], item["year"] = metadata.key_parts(item["fields"])
+                item["duplicates"] = st.duplicates(item["fields"].get("doi", ""), item["fields"].get("title", ""))
+            return r
+        if name == "parse-bibtex":
+            import bibtexparser
+            lib = bibtexparser.parse_string(body.get("bibtex", ""))
+            if not lib.entries:
+                raise LibraryError("No BibTeX entry found")
+            e = lib.entries[0]
+            fields = {k: f.value for k, f in e.fields_dict.items()}
+            a, y = metadata.key_parts(fields)
+            return {"entry_type": e.entry_type.lower(), "fields": fields, "author_part": a, "year": y,
+                    "duplicates": st.duplicates(fields.get("doi", ""), fields.get("title", ""))}
+        if name == "tmp":
+            return {"id": st.save_tmp(raw)}
+        if name == "entry/create":
+            etype, fields, key = body.get("entry_type", "article"), body.get("fields", {}), body.get("key")
+            if body.get("bibtex"):
+                import bibtexparser
+                lib = bibtexparser.parse_string(body["bibtex"])
+                if lib.failed_blocks or len(lib.entries) != 1:
+                    raise LibraryError("BibTeX must contain exactly one valid entry (check braces)")
+                e = lib.entries[0]
+                etype, key = e.entry_type.lower(), e.key
+                fields = {k: f.value for k, f in e.fields_dict.items()}
+            return st.create_entry(body["category"], etype, fields, key, body.get("pdf_tmp"), body.get("force", False))
+        if name == "entry/update":
+            return st.update_entry(body["key"], body["bibtex"], body.get("category"))
+        if name == "entry/delete":
+            return st.delete_entry(body["key"])
+        if name == "entry/attach":
+            return st.attach_file(qs["key"], qs["filename"], raw)
+        if name == "entry/remove-file":
+            return st.remove_file(body["key"], body["file"])
+        if name == "entry/reorder":
+            return st.reorder_files(body["key"], body["order"])
+        if name == "entry/refresh":
+            import bibtexparser
+            from bibtexparser.model import Field
+            lib = bibtexparser.parse_string(body.get("bibtex", ""))
+            if len(lib.entries) != 1:
+                raise LibraryError("BibTeX must contain exactly one entry")
+            e = lib.entries[0]
+            doi = e.fields_dict["doi"].value if "doi" in e.fields_dict else ""
+            if not doi:
+                raise LibraryError("Entry has no DOI")
+            r = metadata.from_doi(doi, email)
+            have = {k.lower() for k in e.fields_dict}
+            added = {k: v for k, v in r["fields"].items() if k.lower() not in have and v}
+            for k, v in added.items():
+                e.set_field(Field(k, v))
+            return {"added": added, "bibtex": st.entry_bibtex(e)}
+        if name == "snapshot":
+            return st.add_snapshot(qs["pdf"], raw, qs.get("ext", ".jpg"))
+        if name == "category/create":
+            return {"name": st.create_category(body["name"])}
+        if name == "rebuild":
+            st.load_all()
+            exports.write_static(st)
+            msgs = exports.export_all(st, force=True)
+            APP.broadcast({"type": "change", "categories": list(st.categories), "version": st.version})
+            return {"messages": msgs}
+        if name == "export":
+            return {"messages": exports.export_all(st, force=True)}
+        if name == "extract-keys":
+            return exports.extract_selected(st, body.get("text", ""), body.get("kind", "tex"))
+        if name == "settings":
+            allowed = set(config.DEFAULTS)
+            new = {**st.settings, **{k: v for k, v in body.items() if k in allowed}}
+            config.save(new)
+            st.settings = config.load()
+            return st.settings
+        if name == "lock/takeover":
+            APP.writer = st.heartbeat(force=True)
+            APP.broadcast({"type": "status"})
+            return {"writable": st.writable()}
+        if name == "health/link":
+            return {"linked": st.link_unlinked()}
+        raise LibraryError("unknown api " + name)
+
+
+def serve(port=None):
+    global APP
+    APP = App()
+    port = port or int(APP.store.settings.get("port", 8765))
+    threading.Thread(target=APP.watch_loop, daemon=True).start()
+    if APP.store.writable():
+        exports.write_static(APP.store)
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    httpd.daemon_threads = True
+    APP.store.note(f"listening on http://127.0.0.1:{port}")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass

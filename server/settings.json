@@ -1,0 +1,21 @@
+{
+  "port": 8765,
+  "library_dir": "Library",
+  "static_html_dir": "_html",
+  "crossref_email": "287668875@qq.com",
+  "box_root": {
+    "mac": "/Users/yefanzhi/Library/CloudStorage/Box-Box",
+    "win": "C:/Users/28766/Box"
+  },
+  "auto_export": true,
+  "exports": [
+    {"name": "CV Typst", "source": "yefan.bib", "target": "YefanBox/YefanPortfolio2/Yefan CV Typst/bib/yefan.bib", "enabled": true},
+    {"name": "Portfolio Typst", "source": "yefan.bib", "target": "YefanBox/YefanPortfolio2/Yefan Portfolio Typst/bib/yefan.bib", "enabled": true},
+    {"name": "Overhang Trimming (Typst)", "source": "yefan.bib", "target": "YefanBox/YefanResearch/2026_ZHI_Overhang_Trimming/ZHI Overhang Trimming/bib/yefan.bib", "enabled": false},
+    {"name": "IASS Symmetry (Typst)", "source": "yefan.bib", "target": "YefanBox/YefanResearch/2026_ZHI_IASS_Symmetry/ZHI 2026 IASS Symmetry/bib/yefan.bib", "enabled": false},
+    {"name": "Floor Toolpath (LaTeX)", "source": "yefan_latex.bib", "target": "YefanBox/YefanResearch/2026_ZHI_Floor_Toolpath/ZHI_2026_Floor_Toolpath/yefan_latex.bib", "enabled": true},
+    {"name": "Overhang Trimming (LaTeX)", "source": "yefan_latex.bib", "target": "YefanBox/YefanResearch/2026_ZHI_Overhang_Trimming/ZHI_2026_Overhang_Trimming/yefan_latex.bib", "enabled": true}
+  ],
+  "lock_stale_minutes": 15,
+  "bib_backups_keep": 30
+}

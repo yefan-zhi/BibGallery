@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>BibGallery · Tools</title>
+<style>
+  body { font: 14px -apple-system, "Segoe UI", system-ui, sans-serif; color: #111; max-width: 960px; margin: 24px auto; padding: 0 16px; }
+  h1 { color: #D0121B; font-size: 22px; }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  .card { background: #f4f4f4; border-radius: 8px; padding: 14px 16px; margin: 14px 0; }
+  button { font: inherit; padding: 6px 12px; border-radius: 5px; border: 1px solid #bbb; background: #fff; cursor: pointer; margin: 2px 4px 2px 0; }
+  button.primary { background: #D0121B; border-color: #D0121B; color: #fff; }
+  input[type=text], select { font: inherit; padding: 5px; border: 1px solid #bbb; border-radius: 4px; box-sizing: border-box; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: 3px 4px; text-align: left; font-size: 13px; }
+  td input[type=text] { width: 100%; }
+  .muted { color: #666; font-size: 12px; }
+  .out { white-space: pre-wrap; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; background: #fff; border-radius: 4px; padding: 8px; max-height: 320px; overflow: auto; margin-top: 8px; }
+  .out:empty { display: none; }
+  .bad { color: #D0121B; } .good { color: #2a9d3f; }
+  details summary { cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>BibGallery · Tools</h1>
+
+<div class="card">
+  <h2>Service</h2>
+  <label>Server URL <input type="text" id="server" style="width:260px"></label> <button id="saveserver">Save</button>
+  <div id="status" style="margin-top:8px"></div>
+  <button id="takeover">Take over writer lock on this machine</button>
+  <div class="muted">Only one machine (mac or win) writes at a time. Take over only if the other machine is off or its service is stopped.</div>
+</div>
+
+<div class="card">
+  <h2>Export targets</h2>
+  <div class="muted">After each library change, <code>yefan.bib</code> and <code>yefan_latex.bib</code> are rebuilt and copied to the enabled targets. Paths are relative to the Box root (<span id="boxroot"></span>) or absolute.</div>
+  <table id="exports"><thead><tr><th>On</th><th>Name</th><th>Source</th><th>Target</th><th></th></tr></thead><tbody></tbody></table>
+  <button id="addexport">＋ Add target</button>
+  <label style="margin-left:12px"><input type="checkbox" id="autoexport"> Export automatically on change</label>
+  <div style="margin-top:8px"><button class="primary" id="saveexports">Save list</button><button id="exportnow">Export now</button></div>
+  <div class="out" id="exportout"></div>
+</div>
+
+<div class="card">
+  <h2>Selected bib from a paper</h2>
+  <div class="muted">Pick a <code>.tex</code> or <code>.typ</code> file. Its citation keys are extracted, then <code>yefan_selected.bib</code> and <code>yefan_latex_selected.bib</code> are written to the library root.</div>
+  <input type="file" id="texfile" accept=".tex,.typ">
+  <div class="out" id="texout"></div>
+</div>
+
+<div class="card">
+  <h2>Library check</h2>
+  <button id="health">Run check</button><button id="link">Link files named “&lt;key&gt; …” that are not in the bib</button>
+  <div class="out" id="healthout"></div>
+</div>
+
+<div class="card">
+  <h2>Maintenance</h2>
+  <label>Crossref contact email <input type="text" id="email" style="width:240px"></label> <button id="saveemail">Save</button>
+  <div style="margin-top:8px"><button id="rebuild">Rebuild everything (reload bibs, static HTML, exports)</button></div>
+  <div class="muted">Static offline galleries: <code>_html/</code> in the library root (open <code>_html/index.html</code>).</div>
+  <details style="margin-top:8px"><summary>Recent log</summary><div class="out" id="log"></div></details>
+</div>
+
+<script src="common.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

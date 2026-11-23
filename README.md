@@ -1,0 +1,49 @@
+# BibGallery
+
+A local reference library: `Library/<Category>/<Category>.bib` with PDFs and screenshots, shown as galleries. Use it through a Chrome extension backed by a small local service. JabRef can still open the bibs; the service's version always wins.
+
+```
+Library/<Category>/        bib + "<key> <Title>.pdf" + "<key> <Title>.jpg / …2.jpg / …3.jpg"
+server/                    local service (Python stdlib + bibtexparser), settings.json
+extension/                 Chrome extension (load unpacked)
+_html/                     static offline galleries (auto-generated, relative links, mac + win)
+yefan.bib, yefan_latex.bib merged exports (auto-generated, copied to the export targets)
+```
+
+Citation key: `Author-Year-Theme[-n]`. The `theme` and `zuozhe` fields are derived from the key on every load, so JabRef can show them.
+
+## Setup (once per machine)
+
+1. **Service autostart**
+   - mac: `server/install_autostart_mac.sh` (log: `~/Library/Logs/bibgallery.log`)
+   - win: `powershell -ExecutionPolicy Bypass -File server\install_autostart_win.ps1`
+   - Run it by hand instead: `server/start_mac.command` / `server\start_win.bat`
+   - Python: conda env `bibgallery` (needs only `bibtexparser` 2.x).
+2. **Extension**: open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick `extension/`.
+   Then open the extension's details and turn on **Allow access to file URLs**. This is needed for screenshots and imports of `file://` PDFs.
+   Shortcut: `Alt+B` opens the popup.
+3. Open <http://127.0.0.1:8765>.
+
+## Daily use
+
+| Task | How |
+|---|---|
+| Save an online PDF | Open the PDF in Chrome → BibGallery popup → **Save this PDF**. The new-entry page reads the DOI or arXiv ID from the PDF, looks up Crossref or arXiv, and suggests `Author-Year-Theme` (adds `-2`, `-3` if taken). It warns about duplicates. Pick a category and theme (or create new ones), then Save. If the lookup fails, paste BibTeX. |
+| Screenshot a figure | Click a title or image in a gallery. The PDF opens in the BibGallery reader. Press **✂ Snip** (or `Alt+S`) and drag. The region is re-rendered at 200 DPI and saved as `<pdf name>N.jpg`. The gallery updates live. In Chrome's own PDF viewer (a `file://` PDF), use popup → *Capture visible area* → crop. |
+| Edit / move / rename | Hover a card, then ✎. Change the category, author, year or theme, and the key, PDF and images are renamed or moved together. Edit any BibTeX field. Reorder or remove images. *Fill missing fields via DOI* adds fields from Crossref. |
+| Attach files | Drag PDFs or images onto a card, or use ＋. |
+| Delete | 🗑 on a card. The entry and its files go to `Library/.trash/<time>-<key>/`. |
+| New entry without a PDF in Chrome | Gallery sidebar or popup → *New entry*. Enter a DOI or arXiv ID, or paste BibTeX. You can add a PDF file. |
+| Selected bib for a paper | Tools → choose a `.tex` or `.typ` file. Writes `yefan_selected.bib` and `yefan_latex_selected.bib` and lists keys missing from the library. |
+| Export targets | Tools → edit the list (CV, Portfolio, paper folders). Exports run automatically after each change. |
+| Library check | Tools → lists entries without a PDF, missing or unlinked files, bad keys and odd characters. *Link files* registers `<key> …` files that are not in the bib. |
+
+## Two machines (Box)
+
+Only one machine writes. Each service claims `Library/.bibgallery.lock` with a heartbeat. The other machine runs read-only and still shows live updates as Box syncs. If the writer machine is off, use Tools → **Take over writer lock** (the lock also expires after 15 minutes without a heartbeat).
+
+## Safety
+
+- Every bib write first copies the old file to `server/state/bib_backups/<Category>/` (keeps 30).
+- The service listens on 127.0.0.1 only and rejects write requests from other websites.
+- One-shot rebuild without the service: `python server/run.py --once` (or the old `bib_update.py`).

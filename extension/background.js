@@ -1,0 +1,26 @@
+importScripts("common.js");
+
+// The popup closes as soon as it loses focus, so long jobs (downloading a PDF) run here.
+chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  (async () => {
+    try {
+      if (msg.type === "save-pdf") {
+        const url = realPdfUrl(msg.url);
+        const buf = await fetchPdf(url);
+        const id = await uploadTmp(buf);
+        const q = new URLSearchParams({ tmp: id, url, title: msg.title || "" });
+        await openServer("/new?" + q.toString());
+        reply({ ok: true });
+      } else if (msg.type === "capture") {
+        const dataUrl = await chrome.tabs.captureVisibleTab(msg.windowId, { format: "png" });
+        const blob = await (await fetch(dataUrl)).blob();
+        const id = await uploadTmp(blob);
+        await openServer("/crop?" + new URLSearchParams({ tmp: id, pdf: msg.pdf }).toString());
+        reply({ ok: true });
+      }
+    } catch (e) {
+      reply({ ok: false, error: e.message });
+    }
+  })();
+  return true; // async reply
+});

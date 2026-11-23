@@ -1,0 +1,696 @@
+"""In-memory index of the library + every write operation on it.
+
+Layout:   <library_dir>/<Category>/<Category>.bib  + PDFs + images
+Keys:     Author-Year-Theme[-n]
+Files:    "<key> <Title>.pdf", images "<key> <Title>.jpg", "...2.jpg", "...3.jpg"
+"""
+
+import hashlib
+import json
+import os
+import pathlib
+import re
+import shutil
+import tempfile
+import threading
+import time
+import unicodedata
+import uuid
+from datetime import datetime
+from pathlib import Path
+
+import bibtexparser
+from bibtexparser.model import Entry, ExplicitComment, Field
+
+from . import config
+from .util import (
+    IMG_EXT,
+    BibUtils,
+    QuickUtils,
+    ascii_letters,
+    clean_theme,
+    first_author_lastname,
+    norm_doi,
+    norm_title,
+    safe_filename_title,
+)
+
+TMP_DIR = Path(tempfile.gettempdir()) / "bibgallery_uploads"
+TRASH_NAME = ".trash"
+LOCK_NAME = ".bibgallery.lock"
+NEW_BIB_COMMENT = "@comment{jabref-meta: databaseType:bibtex;}\n"
+FILE_TYPE = {".pdf": "PDF", ".jpg": "JPG image", ".jpeg": "JPG image", ".png": "PNG image",
+             ".gif": "GIF image", ".bmp": "BMP image", ".webp": "WEBP image"}
+
+
+class LibraryError(Exception):
+    pass
+
+
+def split_files(value: str):
+    """JabRef file field -> [(desc, path, type)]."""
+    out = []
+    if not value:
+        return out
+    for part in value.split(";"):
+        if not part.strip():
+            continue
+        parts = re.split(r"(?<!\\):", part, maxsplit=2)
+        if len(parts) != 3:
+            parts = (["", part, ""] + [""])[:3]
+        out.append(tuple(parts))
+    return out
+
+
+def join_files(files) -> str:
+    return ";".join(f"{a}:{b}:{c}" for a, b, c in files)
+
+
+def field_str(entry: Entry, name: str, default=""):
+    f = entry.fields_dict.get(name)
+    if f is None:
+        for k, v in entry.fields_dict.items():
+            if k.lower() == name:
+                f = v
+                break
+    return f.value if f is not None else default
+
+
+def set_field(entry: Entry, name: str, value: str):
+    if name in entry.fields_dict:
+        entry.fields_dict[name].value = value
+    else:
+        entry.set_field(Field(name, value))
+
+
+def display_text(s: str) -> str:
+    return re.sub(r"<[^>]+>", "", (s or "").replace("{", "").replace("}", "")).strip()
+
+
+class Category:
+    def __init__(self, name: str, directory: Path, bib_path: Path):
+        self.name = name
+        self.dir = directory
+        self.bib_path = bib_path
+        self.lib = None
+        self.disk_text = ""
+        self.sig = None
+        self.mtime = 0
+
+
+class Store:
+    def __init__(self):
+        self.lock = threading.RLock()
+        self.settings = config.load()
+        self.categories: dict[str, Category] = {}
+        self.version = 0
+        self.log = []  # recent messages for the UI
+        self.dirty = set()  # categories written by us, consumed by the watcher
+        self.load_all()
+
+    # ------------------------------------------------------------------ misc
+    @property
+    def root(self) -> Path:
+        return config.library_dir(self.settings)
+
+    def note(self, msg: str):
+        line = f"{datetime.now():%H:%M:%S} {msg}"
+        print(line, flush=True)
+        try:
+            config.STATE_DIR.mkdir(parents=True, exist_ok=True)
+            logf = config.STATE_DIR / f"service-{config.PLATFORM}.log"
+            if logf.exists() and logf.stat().st_size > 2_000_000:
+                logf.replace(logf.with_suffix(".old.log"))
+            with open(logf, "a", encoding="utf-8") as f:
+                f.write(f"{datetime.now():%Y-%m-%d} {line}\n")
+        except OSError:
+            pass
+        self.log = (self.log + [line])[-200:]
+
+    # ------------------------------------------------------- cross-machine lock
+    @property
+    def lock_path(self) -> Path:
+        return self.root / LOCK_NAME
+
+    def lock_info(self):
+        try:
+            with open(self.lock_path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return None
+
+    def writable(self) -> bool:
+        info = self.lock_info()
+        if not info or info.get("host") == config.HOSTNAME:
+            return True
+        age = time.time() - float(info.get("heartbeat", 0))
+        return age > 60 * float(self.settings.get("lock_stale_minutes", 15))
+
+    def heartbeat(self, force=False):
+        """Claim/refresh the writer lock. Returns True if this machine is the writer."""
+        if not force and not self.writable():
+            return False
+        info = self.lock_info() or {}
+        stale_window = 60 * float(self.settings.get("lock_stale_minutes", 15))
+        if (force or info.get("host") != config.HOSTNAME
+                or time.time() - float(info.get("heartbeat", 0)) > stale_window / 3):
+            tmp = self.lock_path.with_suffix(".tmp")
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump({"host": config.HOSTNAME, "platform": config.PLATFORM,
+                           "heartbeat": time.time()}, f)
+            tmp.replace(self.lock_path)
+        return True
+
+    def require_writable(self):
+        if not self.writable():
+            info = self.lock_info() or {}
+            raise LibraryError(
+                f"Read-only: {info.get('host')} is the writer. Take over in the extension's Tools page if that machine is off.")
+
+    # ------------------------------------------------------------- scanning
+    def discover(self):
+        found = {}
+        root = self.root
+        for d in sorted(root.iterdir(), key=lambda p: p.name):
+            if not d.is_dir() or d.name[0] in "._":
+                continue
+            bibs = sorted(p for p in d.iterdir() if p.suffix == ".bib" and p.is_file())
+            if bibs:
+                found[d.name] = (d, bibs[0])
+        return found
+
+    @staticmethod
+    def signature(directory: Path) -> str:
+        h = hashlib.md5()
+        try:
+            with os.scandir(directory) as it:
+                items = sorted((e.name, e.stat().st_mtime_ns, e.stat().st_size)
+                               for e in it if not e.name.startswith("."))
+        except FileNotFoundError:
+            return ""
+        h.update(repr(items).encode())
+        return h.hexdigest()
+
+    def load_all(self):
+        with self.lock:
+            self.categories = {}
+            for name, (d, bib) in self.discover().items():
+                cat = Category(name, d, bib)
+                self.categories[name] = cat
+                self._load(cat)
+            self.version += 1
+
+    def _load(self, cat: Category):
+        with open(cat.bib_path, "r", encoding="utf-8") as f:
+            text = f.read()
+        cat.disk_text = text
+        cat.lib = bibtexparser.parse_string(text.replace("&amp;", "&"))
+        for b in cat.lib.failed_blocks:
+            self.note(f"! {cat.name}: unparsable block near: {str(b.raw)[:80]!r}")
+        changed = False
+        for entry in cat.lib.entries:
+            changed |= self._normalize(cat, entry)
+        new_text = bibtexparser.write_string(cat.lib)
+        if (changed or new_text != text) and self.writable():
+            self._write(cat, backup=True)
+        cat.sig = self.signature(cat.dir)
+        cat.mtime = time.time()
+
+    def _normalize(self, cat: Category, entry: Entry) -> bool:
+        """Absolute -> relative file paths; derive theme/zuozhe from the key."""
+        changed = False
+        files = split_files(field_str(entry, "file"))
+        new_files = []
+        for a, b, c in files:
+            b2 = b.replace("\\:", ":")
+            rel = None
+            if b2.startswith("/") or (len(b2) > 1 and b2[1] == ":"):
+                p = b2.replace("\\", "/")
+                for base in (cat.dir, *self._platform_cat_dirs(cat.name)):
+                    base = str(base).replace("\\", "/").rstrip("/") + "/"
+                    if p.lower().startswith(base.lower()):
+                        rel = p[len(base):]
+                        break
+                if rel is None:
+                    self.note(f"! {entry.key}: file outside category folder: {b2}")
+            new_files.append((a, rel if rel is not None else b, c))
+        if files and new_files != files:
+            set_field(entry, "file", join_files(new_files))
+            changed = True
+        author, _, theme, _ = BibUtils.analyse_citation_key(entry.key)
+        theme = theme or "Temp"
+        author = author or "N/A"
+        if field_str(entry, "theme") != theme:
+            set_field(entry, "theme", theme)
+            changed = True
+        if field_str(entry, "zuozhe") != author:
+            set_field(entry, "zuozhe", author)
+            changed = True
+        return changed
+
+    def _platform_cat_dirs(self, name):
+        rel = self.root.relative_to(config.box_root(self.settings)) if self._under_box() else None
+        out = []
+        for plat, base in self.settings.get("box_root", {}).items():
+            if rel is not None:
+                out.append(pathlib.PurePath(base) / rel / name)
+            # legacy layout (before the Library/ move)
+            out.append(pathlib.PurePath(base) / "YefanBox/YefanBibliographies2" / name)
+            out.append(pathlib.PurePath(base) / "YefanBox/YefanBibliographies2/Library" / name)
+        return out
+
+    def _under_box(self):
+        try:
+            self.root.relative_to(config.box_root(self.settings))
+            return True
+        except ValueError:
+            return False
+
+    def _write(self, cat: Category, backup=True):
+        if backup and cat.bib_path.exists():
+            bdir = config.STATE_DIR / "bib_backups" / cat.name
+            bdir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(cat.bib_path, bdir / f"{datetime.now():%Y%m%d-%H%M%S}.bib")
+            keep = int(self.settings.get("bib_backups_keep", 30))
+            for old in sorted(bdir.glob("*.bib"))[:-keep]:
+                old.unlink(missing_ok=True)
+        text = bibtexparser.write_string(cat.lib)
+        tmp = cat.bib_path.with_suffix(".bib.tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, cat.bib_path)
+        cat.disk_text = text
+        cat.sig = self.signature(cat.dir)
+        cat.mtime = time.time()
+        self.version += 1
+        self.dirty.add(cat.name)
+
+    def poll(self) -> list:
+        """Detect on-disk changes (JabRef, Finder, Box sync). Returns changed category names."""
+        changed = []
+        with self.lock:
+            found = self.discover()
+            for name in list(self.categories):
+                if name not in found:
+                    del self.categories[name]
+                    changed.append(name)
+            for name, (d, bib) in found.items():
+                cat = self.categories.get(name)
+                sig = self.signature(d)
+                if cat is None:
+                    cat = self.categories[name] = Category(name, d, bib)
+                elif sig == cat.sig:
+                    continue
+                cat.bib_path = bib
+                try:
+                    self._load(cat)
+                except Exception as e:  # half-written file from Box/JabRef: retry next tick
+                    self.note(f"! reload {name} failed: {e}")
+                    continue
+                changed.append(name)
+            if changed:
+                self.version += 1
+        return changed
+
+    # --------------------------------------------------------------- queries
+    def entry_view(self, cat: Category, entry: Entry, full=False) -> dict:
+        files = split_files(field_str(entry, "file"))
+        paths = [b.replace("\\:", ":") for _, b, _ in files]
+        pdf = next((p for p in paths if p.lower().endswith(".pdf")), None)
+        images = [p for p in paths if p.lower().endswith(IMG_EXT)]
+        author, year, theme, suffix = BibUtils.analyse_citation_key(entry.key)
+        v = {
+            "key": entry.key,
+            "type": entry.entry_type,
+            "category": cat.name,
+            "theme": theme or "Temp",
+            "title": display_text(field_str(entry, "title")) or "No Title",
+            "author": display_text(field_str(entry, "author")),
+            "year": field_str(entry, "year") or (year or ""),
+            "doi": field_str(entry, "doi"),
+            "pdf": pdf,
+            "images": images,
+            "files": paths,
+        }
+        if full:
+            v["fields"] = {k: f.value for k, f in entry.fields_dict.items()}
+            v["bibtex"] = self.entry_bibtex(entry)
+        return v
+
+    @staticmethod
+    def entry_bibtex(entry: Entry) -> str:
+        lib = bibtexparser.Library()
+        lib.add(entry)
+        return bibtexparser.write_string(lib).strip() + "\n"
+
+    def all_entries(self):
+        for cat in self.categories.values():
+            for e in cat.lib.entries:
+                yield cat, e
+
+    def find(self, key: str):
+        for cat, e in self.all_entries():
+            if e.key == key:
+                return cat, e
+        raise LibraryError(f"No entry with key {key!r}")
+
+    def themes(self, category=None) -> list:
+        counts = {}
+        for cat, e in self.all_entries():
+            if category and cat.name != category:
+                continue
+            t = BibUtils.analyse_citation_key(e.key)[2] or "Temp"
+            counts[t] = counts.get(t, 0) + 1
+        return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+
+    def categories_summary(self) -> list:
+        out = []
+        for name, cat in sorted(self.categories.items()):
+            n = len(cat.lib.entries)
+            out.append({"name": name, "entries": n})
+        return out
+
+    def search(self, q: str, limit=200) -> list:
+        terms = [t for t in q.lower().split() if t]
+        res = []
+        for cat, e in self.all_entries():
+            hay = " ".join([e.key, field_str(e, "title"), field_str(e, "author"),
+                            field_str(e, "year"), field_str(e, "doi"), cat.name]).lower()
+            if all(t in hay for t in terms):
+                res.append(self.entry_view(cat, e))
+                if len(res) >= limit:
+                    break
+        return res
+
+    def duplicates(self, doi="", title="", exclude_key=None) -> list:
+        d, t = norm_doi(doi), norm_title(title)
+        out = []
+        for cat, e in self.all_entries():
+            if e.key == exclude_key:
+                continue
+            if (d and norm_doi(field_str(e, "doi")) == d) or (
+                    t and len(t) > 12 and norm_title(field_str(e, "title")) == t):
+                out.append(self.entry_view(cat, e))
+        return out
+
+    def all_keys(self) -> set:
+        return {e.key for _, e in self.all_entries()}
+
+    def suggest_key(self, author: str, year: str, theme: str, exclude_key=None) -> str:
+        author = ascii_letters(author)
+        base = f"{author or 'Anon'}-{(year or '0000')[:4]}-{clean_theme(theme) or 'Temp'}"
+        keys = self.all_keys() - {exclude_key}
+        if base not in keys:
+            return base
+        n = 2
+        while f"{base}-{n}" in keys:
+            n += 1
+        return f"{base}-{n}"
+
+    # ---------------------------------------------------------------- writes
+    def _cat(self, name) -> Category:
+        if name not in self.categories:
+            raise LibraryError(f"Unknown category {name!r}")
+        return self.categories[name]
+
+    def create_category(self, name: str) -> str:
+        self.require_writable()
+        name = clean_theme(name)
+        if not name:
+            raise LibraryError("Empty category name")
+        with self.lock:
+            if name in self.categories:
+                return name
+            if self.root == config.ROOT:
+                raise LibraryError("Library/ folder missing; run the migration first")
+            d = self.root / name
+            d.mkdir(parents=True, exist_ok=True)
+            bib = d / f"{name}.bib"
+            if not bib.exists():
+                bib.write_text(NEW_BIB_COMMENT, encoding="utf-8")
+            cat = self.categories[name] = Category(name, d, bib)
+            self._load(cat)
+            self.version += 1
+            self.note(f"+ category {name}")
+            return name
+
+    def _pdf_name(self, key, title, directory: Path):
+        stem = f"{key} {safe_filename_title(title)}".strip()
+        name = f"{stem}.pdf"
+        n = 2
+        while (directory / name).exists():
+            name = f"{stem}{n}.pdf"
+            n += 1
+        return name
+
+    def _next_image_name(self, cat: Category, entry: Entry, base_stem: str, ext: str):
+        taken = {p.lower() for _, p, _ in split_files(field_str(entry, "file"))}
+        existing = {p.name.lower() for p in cat.dir.iterdir()}
+        n = 1
+        while True:
+            stem = base_stem if n == 1 else f"{base_stem}{n}"
+            clash = any((stem + e).lower() in existing or (stem + e).lower() in taken for e in IMG_EXT)
+            if not clash:
+                return stem + ext
+            n += 1
+
+    def _append_file(self, entry: Entry, filename: str):
+        files = split_files(field_str(entry, "file"))
+        ext = os.path.splitext(filename)[1].lower()
+        files.append(("", filename, FILE_TYPE.get(ext, ext.lstrip(".").upper())))
+        set_field(entry, "file", join_files(files))
+
+    def create_entry(self, category: str, entry_type: str, fields: dict, key: str,
+                     pdf_tmp: str = None, force_duplicate=False) -> dict:
+        self.require_writable()
+        with self.lock:
+            cat = self._cat(category)
+            if not key or BibUtils.analyse_citation_key(key)[0] is None:
+                raise LibraryError("Key must look like Author-Year-Theme")
+            if key in self.all_keys():
+                raise LibraryError(f"Key {key} already exists")
+            if not force_duplicate:
+                dups = self.duplicates(fields.get("doi", ""), fields.get("title", ""))
+                if dups:
+                    raise LibraryError("Duplicate of " + ", ".join(d["key"] for d in dups))
+            entry = Entry(entry_type or "article", key, [])
+            for k, v in fields.items():
+                if v not in (None, "") and k not in ("file", "theme", "zuozhe"):
+                    entry.set_field(Field(k, str(v)))
+            if pdf_tmp:
+                src = self._tmp_path(pdf_tmp)
+                name = self._pdf_name(key, fields.get("title", ""), cat.dir)
+                shutil.move(str(src), cat.dir / name)
+                self._append_file(entry, name)
+            self._normalize(cat, entry)
+            cat.lib.add(entry)
+            self._write(cat)
+            self.note(f"+ {key} -> {category}")
+            return self.entry_view(cat, entry, full=True)
+
+    def update_entry(self, key: str, bibtex: str, category: str = None) -> dict:
+        """Replace an entry with edited BibTeX. A key or category change renames/moves its files."""
+        self.require_writable()
+        with self.lock:
+            old_cat, old = self.find(key)
+            parsed = bibtexparser.parse_string(bibtex)
+            if parsed.failed_blocks or len(parsed.entries) != 1:
+                raise LibraryError("BibTeX must contain exactly one valid entry")
+            new = parsed.entries[0]
+            new_cat = self._cat(category or old_cat.name)
+            if BibUtils.analyse_citation_key(new.key)[0] is None:
+                raise LibraryError("Key must look like Author-Year-Theme")
+            if new.key != key and new.key in self.all_keys():
+                raise LibraryError(f"Key {new.key} already exists")
+            # rename / move files
+            files = []
+            for a, b, c in split_files(field_str(new, "file")):
+                b2 = b.replace("\\:", ":")
+                d, base = os.path.dirname(b2), os.path.basename(b2)
+                # the edited file field may still use the old key, or already the new one
+                old_name = new_name = base
+                if new.key != key:
+                    if base.startswith(key) and not base.startswith(new.key):
+                        new_name = new.key + base[len(key):]
+                    elif base.startswith(new.key) and not (old_cat.dir / b2).exists():
+                        old_name = key + base[len(new.key):]
+                src = old_cat.dir / os.path.join(d, old_name)
+                nb = os.path.join(d, new_name)
+                dst = new_cat.dir / nb
+                if src != dst and src.exists():
+                    if dst.exists():
+                        raise LibraryError(f"Target file exists: {dst.name}")
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(src), dst)
+                files.append((a, nb if dst.exists() else b, c))
+            if files:
+                set_field(new, "file", join_files(files))
+            self._normalize(new_cat, new)
+            if new_cat is old_cat:
+                old_cat.lib.replace(old, new, fail_on_duplicate_key=False)
+                self._write(old_cat)
+            else:
+                old_cat.lib.remove(old)
+                new_cat.lib.add(new)
+                self._write(old_cat)
+                self._write(new_cat)
+            self.note(f"~ {key}" + (f" -> {new.key}" if new.key != key else "")
+                      + (f" ({old_cat.name} -> {new_cat.name})" if new_cat is not old_cat else ""))
+            return self.entry_view(new_cat, new, full=True)
+
+    def delete_entry(self, key: str):
+        self.require_writable()
+        with self.lock:
+            cat, entry = self.find(key)
+            trash = self.root / TRASH_NAME / f"{datetime.now():%Y%m%d-%H%M%S}-{key}"
+            trash.mkdir(parents=True, exist_ok=True)
+            (trash / "entry.bib").write_text(self.entry_bibtex(entry), encoding="utf-8")
+            (trash / "category.txt").write_text(cat.name, encoding="utf-8")
+            for _, b, _ in split_files(field_str(entry, "file")):
+                src = cat.dir / b.replace("\\:", ":")
+                if src.exists():
+                    shutil.move(str(src), trash / src.name)
+            cat.lib.remove(entry)
+            self._write(cat)
+            self.note(f"- {key} (moved to {TRASH_NAME})")
+
+    def attach_file(self, key: str, filename: str, data: bytes) -> dict:
+        self.require_writable()
+        with self.lock:
+            cat, entry = self.find(key)
+            ext = os.path.splitext(filename)[1].lower()
+            title = field_str(entry, "title")
+            if ext == ".pdf":
+                name = self._pdf_name(key, title, cat.dir)
+            elif ext in IMG_EXT:
+                name = self._next_image_name(cat, entry, self._image_stem(entry, title), ext)
+            else:
+                name = f"{key} {os.path.basename(filename)}"
+            (cat.dir / name).write_bytes(data)
+            self._append_file(entry, name)
+            self._write(cat)
+            self.note(f"+ file {name}")
+            return self.entry_view(cat, entry, full=True)
+
+    def _image_stem(self, entry: Entry, title: str):
+        for _, b, _ in split_files(field_str(entry, "file")):
+            if b.lower().endswith(".pdf"):
+                return os.path.splitext(b.replace("\\:", ":"))[0]
+        return f"{entry.key} {safe_filename_title(title)}".strip()
+
+    def add_snapshot(self, pdf_rel: str, data: bytes, ext=".jpg") -> dict:
+        """pdf_rel = '<Category>/<file>.pdf'. Saves '<pdf stem>N<ext>' next to the PDF."""
+        self.require_writable()
+        ext = ext if ext.startswith(".") else "." + ext
+        with self.lock:
+            category, _, fname = pdf_rel.partition("/")
+            cat = self._cat(category)
+            entry = None
+            for e in cat.lib.entries:
+                if any(b.replace("\\:", ":") == fname for _, b, _ in split_files(field_str(e, "file"))):
+                    entry = e
+                    break
+            if entry is None:
+                raise LibraryError(f"No entry in {category} links {fname}")
+            stem = os.path.splitext(fname)[0]
+            name = self._next_image_name(cat, entry, stem, ext)
+            (cat.dir / name).write_bytes(data)
+            self._append_file(entry, name)
+            self._write(cat)
+            self.note(f"+ snapshot {name}")
+            return {"file": name, "entry": self.entry_view(cat, entry)}
+
+    def remove_file(self, key: str, filename: str):
+        self.require_writable()
+        with self.lock:
+            cat, entry = self.find(key)
+            files = [f for f in split_files(field_str(entry, "file")) if f[1].replace("\\:", ":") != filename]
+            set_field(entry, "file", join_files(files))
+            src = cat.dir / filename
+            if src.exists():
+                trash = self.root / TRASH_NAME / f"{datetime.now():%Y%m%d-%H%M%S}-{key}-file"
+                trash.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(src), trash / src.name)
+            self._write(cat)
+
+    def reorder_files(self, key: str, order: list):
+        self.require_writable()
+        with self.lock:
+            cat, entry = self.find(key)
+            files = split_files(field_str(entry, "file"))
+            rank = {name: i for i, name in enumerate(order)}
+            files.sort(key=lambda f: rank.get(f[1].replace("\\:", ":"), len(rank)))
+            set_field(entry, "file", join_files(files))
+            self._write(cat)
+
+    # --------------------------------------------------------------- uploads
+    def save_tmp(self, data: bytes) -> str:
+        TMP_DIR.mkdir(parents=True, exist_ok=True)
+        for old in TMP_DIR.iterdir():  # clean uploads older than a day
+            if time.time() - old.stat().st_mtime > 86400:
+                old.unlink(missing_ok=True)
+        tid = uuid.uuid4().hex
+        (TMP_DIR / tid).write_bytes(data)
+        return tid
+
+    def _tmp_path(self, tid: str) -> Path:
+        if not re.fullmatch(r"[0-9a-f]{32}", tid or ""):
+            raise LibraryError("bad upload id")
+        p = TMP_DIR / tid
+        if not p.exists():
+            raise LibraryError("upload expired; save again")
+        return p
+
+    # ---------------------------------------------------------------- health
+    def health(self) -> dict:
+        report = {"no_pdf": [], "missing_files": [], "unlinked_files": [], "bad_keys": [],
+                  "odd_chars": [], "duplicate_keys": []}
+        seen = {}
+        odd = re.compile("[✅ ​﻿ ]")
+        with self.lock:
+            for cat in self.categories.values():
+                linked = set()
+                for e in cat.lib.entries:
+                    v = self.entry_view(cat, e)
+                    if e.key in seen:
+                        report["duplicate_keys"].append({"key": e.key, "categories": [seen[e.key], cat.name]})
+                    seen[e.key] = cat.name
+                    if BibUtils.analyse_citation_key(e.key)[0] is None:
+                        report["bad_keys"].append({"key": e.key, "category": cat.name})
+                    if not v["pdf"]:
+                        report["no_pdf"].append({"key": e.key, "category": cat.name})
+                    for p in v["files"]:
+                        linked.add(unicodedata.normalize("NFC", p))
+                        if not (cat.dir / p).exists():
+                            report["missing_files"].append({"key": e.key, "category": cat.name, "file": p})
+                    for k, f in e.fields_dict.items():
+                        if isinstance(f.value, str) and odd.search(f.value):
+                            report["odd_chars"].append({"key": e.key, "category": cat.name, "field": k})
+                keys = sorted((e.key for e in cat.lib.entries), key=len, reverse=True)
+                for p in sorted(cat.dir.iterdir()):
+                    if p.is_file() and p.suffix != ".bib" and not p.name.startswith(".") and unicodedata.normalize("NFC", p.name) not in linked:
+                        nm = unicodedata.normalize("NFC", p.name)
+                        owner = next((k for k in keys if nm.startswith(unicodedata.normalize("NFC", k) + " ")
+                                      or nm.startswith(unicodedata.normalize("NFC", k) + ".")), None)
+                        report["unlinked_files"].append({"category": cat.name, "file": nm, "key": owner})
+        return report
+
+    def link_unlinked(self) -> int:
+        """Register files named '<key> ...' that sit in a category folder but are not in the bib."""
+        self.require_writable()
+        n = 0
+        touched = set()
+        with self.lock:
+            for item in self.health()["unlinked_files"]:
+                if not item["key"]:
+                    continue
+                cat = self.categories[item["category"]]
+                entry = next(e for e in cat.lib.entries if e.key == item["key"])
+                self._append_file(entry, item["file"])
+                n += 1
+                touched.add(cat.name)
+            for name in touched:
+                self._write(self.categories[name])
+        self.note(f"linked {n} files")
+        return n
+

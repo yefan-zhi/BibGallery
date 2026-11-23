@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>BibGallery · Crop screenshot</title>
+<style>
+  body { margin: 0; font: 14px -apple-system, "Segoe UI", sans-serif; background: #333; color: #fff; }
+  header { padding: 10px 16px; display: flex; gap: 12px; align-items: center; background: #222; position: sticky; top: 0; z-index: 2; }
+  header b { color: #ff6b6b; }
+  button { font: inherit; padding: 6px 14px; border-radius: 4px; border: 0; cursor: pointer; }
+  .primary { background: #D0121B; color: #fff; }
+  #stage { position: relative; display: inline-block; margin: 16px; cursor: crosshair; user-select: none; }
+  #stage img { display: block; max-width: calc(100vw - 32px); }
+  #box { position: absolute; border: 2px solid #D0121B; background: rgba(208,18,27,.1); display: none; }
+</style>
+</head>
+<body>
+<header><span>Drag to select the region, then save. Target: <b id="target"></b></span><span style="flex:1"></span>
+  <span id="msg"></span><button id="all">Use whole image</button><button class="primary" id="save">Save</button></header>
+<div id="stage"><img id="img"><div id="box"></div></div>
+<script>
+const params = new URLSearchParams(location.search);
+const pdf = params.get("pdf");
+document.getElementById("target").textContent = pdf;
+const img = document.getElementById("img"), box = document.getElementById("box"), stage = document.getElementById("stage");
+img.src = "/tmp/" + params.get("tmp");
+let sel = null, x0, y0, drag = false;
+stage.onmousedown = (e) => { const r = stage.getBoundingClientRect(); drag = true; x0 = e.clientX - r.left; y0 = e.clientY - r.top; sel = null; box.style.display = "block"; Object.assign(box.style, { left: x0 + "px", top: y0 + "px", width: 0, height: 0 }); };
+window.onmousemove = (e) => {
+  if (!drag) return; const r = stage.getBoundingClientRect();
+  const x = Math.max(0, Math.min(r.width, e.clientX - r.left)), y = Math.max(0, Math.min(r.height, e.clientY - r.top));
+  sel = { x: Math.min(x0, x), y: Math.min(y0, y), w: Math.abs(x - x0), h: Math.abs(y - y0) };
+  Object.assign(box.style, { left: sel.x + "px", top: sel.y + "px", width: sel.w + "px", height: sel.h + "px" });
+};
+window.onmouseup = () => (drag = false);
+async function save(whole) {
+  const k = img.naturalWidth / img.clientWidth;
+  const s = whole || !sel || sel.w < 5 ? { x: 0, y: 0, w: img.clientWidth, h: img.clientHeight } : sel;
+  const c = document.createElement("canvas"); c.width = Math.round(s.w * k); c.height = Math.round(s.h * k);
+  c.getContext("2d").drawImage(img, s.x * k, s.y * k, s.w * k, s.h * k, 0, 0, c.width, c.height);
+  const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.92));
+  const resp = await fetch(`/api/snapshot?pdf=${encodeURIComponent(pdf)}&ext=.jpg`, { method: "POST", body: blob });
+  const j = await resp.json();
+  document.getElementById("msg").textContent = resp.ok ? "✓ Saved " + j.file : "✗ " + j.error;
+  if (resp.ok) setTimeout(() => window.close(), 1200);
+}
+document.getElementById("save").onclick = () => save(false);
+document.getElementById("all").onclick = () => save(true);
+</script>
+</body>
+</html>

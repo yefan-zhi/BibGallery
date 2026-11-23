@@ -1,0 +1,9 @@
+#bg-snip, #bg-back { position: fixed; right: 18px; z-index: 100001; font: 600 13px -apple-system, "Segoe UI", sans-serif;
+  padding: 8px 14px; border-radius: 18px; border: 0; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.25); text-decoration: none; }
+#bg-snip { bottom: 18px; background: #D0121B; color: #fff; }
+#bg-snip.on { background: #222; }
+#bg-back { bottom: 60px; background: #fff; color: #222; }
+#bg-overlay { position: fixed; inset: 0; z-index: 100000; cursor: crosshair; background: rgba(0,0,0,.08); }
+#bg-box { position: fixed; display: none; border: 2px solid #D0121B; background: rgba(208,18,27,.08); }
+.bg-toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 100002; background: #222; color: #fff;
+  padding: 8px 14px; border-radius: 6px; font: 13px -apple-system, "Segoe UI", sans-serif; }

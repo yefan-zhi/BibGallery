@@ -1,0 +1,120 @@
+"""Gallery HTML. Same look as the old head.html; one page works on mac and win.
+
+dynamic (served by the local server): PDFs open in the built-in reader, live refresh,
+          edit/attach/delete controls.
+static  (exported to _html/): relative file links, works without the server.
+"""
+
+from html import escape
+from urllib.parse import quote
+
+from . import config
+from .util import QuickUtils
+
+CSS_FILE = config.SERVER_DIR / "static" / "gallery.css"
+
+
+def _css():
+    return CSS_FILE.read_text(encoding="utf-8")
+
+
+def _q(path: str) -> str:
+    return quote(path, safe="/")
+
+
+def card(v: dict, dynamic: bool, static_prefix="") -> str:
+    cat = v["category"]
+    if v["pdf"]:
+        pdf_href = (f"/view/{_q(cat)}/{_q(v['pdf'])}" if dynamic
+                    else f"{static_prefix}{_q(cat)}/{_q(v['pdf'])}")
+    else:
+        pdf_href = None
+    title = escape(QuickUtils.compress_string(v["title"]))
+    key = escape(v["key"])
+    link = f'<a href="{pdf_href}">{title}</a>' if pdf_href else title
+    tools = ""
+    if dynamic:
+        tools = ('<div class="tools">'
+                 '<button data-act="edit" title="Edit">✎</button>'
+                 '<button data-act="attach" title="Attach files (or drop them here)">＋</button>'
+                 '<button data-act="delete" title="Delete">🗑</button></div>')
+    out = [f'<div class="entry" data-key="{key}" data-category="{escape(cat)}">'
+           f'<div class="title-box">{tools}<h4><div class="s">{key}</div><div class="divider"></div>{link}</h4></div>']
+    for img in v["images"]:
+        src = f"/files/{_q(cat)}/{_q(img)}" if dynamic else f"{static_prefix}{_q(cat)}/{_q(img)}"
+        inner = f'<div class="image"><img loading="lazy" src="{src}" data-file="{escape(img)}"></div>'
+        out.append(f'<a href="{pdf_href}">{inner}</a>' if pdf_href else inner)
+    out.append("</div>")
+    return "\n".join(out)
+
+
+def category_body(store, name, dynamic=True, static_prefix=""):
+    cat = store.categories[name]
+    groups = {}
+    for e in cat.lib.entries:
+        v = store.entry_view(cat, e)
+        groups.setdefault(v["theme"], []).append(v)
+    content, sidebar = [], []
+    for theme in sorted(groups):
+        content.append(f'<span id="{escape(theme)}"></span><div class="theme-box"><h2>{escape(theme)}</h2>')
+        content += [card(v, dynamic, static_prefix) for v in groups[theme]]
+        content.append("</div>")
+        sidebar.append(f'<p><a href="#{escape(theme)}" target="_self">{escape(theme.replace("-", " "))}</a></p>')
+    return "\n".join(sidebar), "\n".join(content)
+
+
+def _nav(store, current, dynamic):
+    if not dynamic:
+        opts = "".join(f'<p><a href="{_q(c)}.html" target="_self">{escape(c.replace("-", " "))}</a></p>'
+                       for c in store.categories)
+        return f'<div class="nav"><a href="index.html" target="_self"><b>All categories</b></a></div><details><summary>Switch</summary>{opts}</details><hr>'
+    opts = "".join(f'<option value="{escape(c)}"{" selected" if c == current else ""}>{escape(c)}</option>'
+                   for c in store.categories)
+    return ('<div class="nav"><a href="/" target="_self"><b>BibGallery</b></a>'
+            '<span id="live" title="live updates">●</span></div>'
+            f'<select id="catsel">{opts}</select>'
+            '<form action="/search" target="_self"><input name="q" placeholder="Search all…"></form>'
+            '<button id="newentry" class="wide">＋ New entry (DOI / arXiv / BibTeX)</button><hr>')
+
+
+def page(title, sidebar, content, dynamic, category=""):
+    script = ('<script src="/static/gallery.js" defer></script>' if dynamic else "")
+    return f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>{escape(title)}</title>
+<base target="_blank">
+<style>{_css()}</style>
+{script}
+</head>
+<body data-category="{escape(category)}">
+<div class="layout">
+<nav class="sidebar">{sidebar}</nav>
+<main class="content">{content}</main>
+</div>
+</body>
+</html>"""
+
+
+def category_page(store, name, dynamic=False, static_prefix=""):
+    sb, content = category_body(store, name, dynamic, static_prefix)
+    return page(name, _nav(store, name, dynamic) + '<div id="themes">' + sb + "</div>", content, dynamic, name)
+
+
+def index_page(store, static=False):
+    dynamic = not static
+    rows = []
+    for c in store.categories_summary():
+        href = f"{_q(c['name'])}.html" if static else f"/c/{_q(c['name'])}"
+        rows.append(f'<a class="cat-tile" href="{href}" target="_self"><b>{escape(c["name"].replace("-", " "))}</b>'
+                    f'<span>{c["entries"]} entries</span></a>')
+    content = '<div class="theme-box"><h2>Categories</h2>' + "".join(rows) + "</div>"
+    return page("BibGallery", _nav(store, "", dynamic), content, dynamic)
+
+
+def search_page(store, q):
+    results = store.search(q) if q.strip() else []
+    content = (f'<div class="theme-box"><h2>{len(results)} results for “{escape(q)}”</h2>'
+               + "\n".join(card(v, True) for v in results) + "</div>")
+    return page(f"Search: {q}", _nav(store, "", True), content, True)

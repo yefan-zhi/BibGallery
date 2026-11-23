@@ -1,0 +1,189 @@
+// BibGallery gallery page: live refresh + entry management (edit / move / attach / delete).
+const $ = (s, el = document) => el.querySelector(s);
+const CATEGORY = document.body.dataset.category;
+
+async function api(path, opts = {}) {
+  const r = await fetch("/api/" + path, opts);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+const post = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+function toast(msg, ms = 2500) {
+  const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), ms);
+}
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ---------------------------------------------------------------- live refresh
+let refreshing = false;
+async function refresh() {
+  if (!CATEGORY || refreshing) return;
+  refreshing = true;
+  try {
+    const main = $("main.content"), y = main.scrollTop;
+    const f = await api("fragment?category=" + encodeURIComponent(CATEGORY));
+    $("#themes").innerHTML = f.sidebar;
+    main.innerHTML = f.content;
+    main.scrollTop = y;
+  } catch (e) { console.warn(e); }
+  refreshing = false;
+}
+function connect() {
+  const es = new EventSource("/events");
+  es.onopen = () => $("#live")?.classList.add("on");
+  es.onerror = () => $("#live")?.classList.remove("on");
+  es.onmessage = (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.type !== "change") return;
+    if (CATEGORY) { if (m.categories.includes(CATEGORY)) { refresh(); toast("Updated"); } }
+    else if (!document.querySelector(".modal-bg")) location.reload();
+  };
+}
+connect();
+
+$("#catsel")?.addEventListener("change", (e) => (location.href = "/c/" + encodeURIComponent(e.target.value)));
+$("#newentry")?.addEventListener("click", () => window.open("/new" + (CATEGORY ? "?category=" + encodeURIComponent(CATEGORY) : ""), "_blank"));
+
+// ---------------------------------------------------------------- card actions
+document.addEventListener("click", async (ev) => {
+  const btn = ev.target.closest(".tools button");
+  if (!btn) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const key = btn.closest(".entry").dataset.key;
+  const act = btn.dataset.act;
+  try {
+    if (act === "edit") return editEntry(key);
+    if (act === "attach") return pickFiles(key);
+    if (act === "delete") {
+      if (!confirm(`Delete ${key}?\nThe entry and its files go to Library/.trash (recoverable).`)) return;
+      await post("entry/delete", { key }); toast("Deleted " + key); refresh();
+    }
+  } catch (e) { alert(e.message); }
+});
+
+async function attachFiles(key, files) {
+  for (const f of files) {
+    await api(`entry/attach?key=${encodeURIComponent(key)}&filename=${encodeURIComponent(f.name)}`, { method: "POST", body: f });
+  }
+  toast(`Attached ${files.length} file(s) to ${key}`); refresh();
+}
+function pickFiles(key) {
+  const inp = document.createElement("input"); inp.type = "file"; inp.multiple = true; inp.accept = ".pdf,image/*";
+  inp.onchange = () => attachFiles(key, [...inp.files]).catch((e) => alert(e.message));
+  inp.click();
+}
+// drag & drop files onto a card
+let dropTarget = null;
+document.addEventListener("dragover", (ev) => {
+  const ent = ev.target.closest?.(".entry");
+  if (!ent || !ev.dataTransfer.types.includes("Files")) return;
+  ev.preventDefault();
+  if (dropTarget !== ent) { dropTarget?.classList.remove("drop"); dropTarget = ent; ent.classList.add("drop"); }
+});
+document.addEventListener("dragleave", (ev) => { if (!ev.relatedTarget) { dropTarget?.classList.remove("drop"); dropTarget = null; } });
+document.addEventListener("drop", (ev) => {
+  const ent = ev.target.closest?.(".entry");
+  dropTarget?.classList.remove("drop"); dropTarget = null;
+  if (!ent || !ev.dataTransfer.files.length) return;
+  ev.preventDefault();
+  attachFiles(ent.dataset.key, [...ev.dataTransfer.files]).catch((e) => alert(e.message));
+});
+
+// ---------------------------------------------------------------- edit modal
+function modal(html) {
+  const bg = document.createElement("div"); bg.className = "modal-bg";
+  bg.innerHTML = `<div class="modal">${html}</div>`;
+  bg.addEventListener("mousedown", (e) => { if (e.target === bg) bg.remove(); });
+  document.body.appendChild(bg);
+  return bg;
+}
+
+function keyOf(bibtex) { const m = bibtex.match(/@\w+\s*\{\s*([^,\s]+)\s*,/); return m ? m[1] : ""; }
+function setKey(bibtex, key) { return bibtex.replace(/(@\w+\s*\{\s*)([^,\s]+)(\s*,)/, `$1${key}$3`); }
+function splitKey(key) {
+  const m = key.match(/^(.*?)-(\d{4})-(.*?)(-\d+)?$/);
+  return m ? { author: m[1], year: m[2], theme: m[3] } : { author: "", year: "", theme: "" };
+}
+
+async function editEntry(key) {
+  const [v, cats] = await Promise.all([api("entry?key=" + encodeURIComponent(key)), api("categories")]);
+  const p = splitKey(key);
+  const thumbs = v.images.map((f) => `<div data-file="${esc(f)}" draggable="true"><img src="/files/${encodeURIComponent(v.category)}/${encodeURIComponent(f)}"><button data-rm="${esc(f)}">×</button></div>`).join("");
+  const bg = modal(`
+    <h3>Edit ${esc(key)}</h3>
+    <div class="row">
+      <div><label>Category</label><select id="m-cat">${cats.map((c) => `<option${c.name === v.category ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
+      <div><label>Author (key)</label><input id="m-author" value="${esc(p.author)}"></div>
+      <div><label>Year</label><input id="m-year" value="${esc(p.year)}"></div>
+      <div><label>Theme</label><input id="m-theme" list="m-themes" value="${esc(p.theme)}"><datalist id="m-themes"></datalist></div>
+    </div>
+    <label>New key: <b id="m-key">${esc(key)}</b> &nbsp; <small>(changing the key or category renames / moves the PDF and images)</small></label>
+    <label>BibTeX</label><textarea id="m-bib">${esc(v.bibtex)}</textarea>
+    <label>Images (drag to reorder)</label><div class="thumbs" id="m-thumbs">${thumbs || "<small>none</small>"}</div>
+    <div class="err" id="m-err"></div>
+    <div class="btns">
+      <button id="m-refresh" title="Add fields missing from this entry, looked up by DOI">Fill missing fields via DOI</button>
+      <span style="flex:1"></span>
+      <button id="m-cancel">Cancel</button><button class="primary" id="m-save">Save</button>
+    </div>`);
+  const bib = $("#m-bib", bg), err = $("#m-err", bg);
+  const loadThemes = async () => {
+    const ts = await api("themes?category=" + encodeURIComponent($("#m-cat", bg).value));
+    $("#m-themes", bg).innerHTML = ts.map((t) => `<option value="${esc(t.theme)}">`).join("");
+  };
+  loadThemes();
+  let tmr;
+  const rekey = () => {
+    clearTimeout(tmr);
+    tmr = setTimeout(async () => {
+      const a = $("#m-author", bg).value, y = $("#m-year", bg).value, t = $("#m-theme", bg).value;
+      const same = a === p.author && y === p.year && t === p.theme;
+      const k = same ? key : (await api(`suggest-key?author=${encodeURIComponent(a)}&year=${encodeURIComponent(y)}&theme=${encodeURIComponent(t)}&exclude=${encodeURIComponent(key)}`)).key;
+      $("#m-key", bg).textContent = k; bib.value = setKey(bib.value, k);
+    }, 250);
+  };
+  ["#m-author", "#m-year", "#m-theme"].forEach((s) => $(s, bg).addEventListener("input", rekey));
+  $("#m-cat", bg).addEventListener("change", loadThemes);
+  bib.addEventListener("input", () => ($("#m-key", bg).textContent = keyOf(bib.value)));
+  $("#m-cancel", bg).onclick = () => bg.remove();
+  $("#m-refresh", bg).onclick = async () => {
+    try {
+      const r = await post("entry/refresh", { key, bibtex: bib.value });
+      const n = Object.keys(r.added).length;
+      if (!n) return toast("Nothing missing");
+      bib.value = r.bibtex;
+      toast(`Added ${n} field(s): ${Object.keys(r.added).join(", ")}. Review and Save.`);
+    } catch (e) { err.textContent = e.message; }
+  };
+  // thumbnails: remove + reorder
+  const thumbsEl = $("#m-thumbs", bg);
+  let order = null, dragEl = null;
+  thumbsEl.addEventListener("click", async (e) => {
+    const f = e.target.dataset?.rm; if (!f) return;
+    if (!confirm("Remove image " + f + "?")) return;
+    await post("entry/remove-file", { key, file: f }); e.target.parentElement.remove();
+  });
+  thumbsEl.addEventListener("dragstart", (e) => { dragEl = e.target.closest("[data-file]"); });
+  thumbsEl.addEventListener("dragover", (e) => {
+    e.preventDefault(); const over = e.target.closest("[data-file]");
+    if (dragEl && over && over !== dragEl) { thumbsEl.insertBefore(dragEl, over.compareDocumentPosition(dragEl) & 4 ? over : over.nextSibling); order = true; }
+  });
+  $("#m-save", bg).onclick = async () => {
+    err.textContent = "";
+    try {
+      if (order) {
+        const imgs = [...thumbsEl.querySelectorAll("[data-file]")].map((d) => d.dataset.file);
+        await post("entry/reorder", { key, order: [v.pdf, ...imgs].filter(Boolean) });
+        // keep textarea in sync with the reordered file field
+        const fresh = await api("entry?key=" + encodeURIComponent(key));
+        const fileLine = fresh.bibtex.match(/\tfile = \{.*\},?\n/);
+        if (fileLine) bib.value = bib.value.replace(/\tfile = \{.*\},?\n/, fileLine[0]);
+      }
+      const r = await post("entry/update", { key, bibtex: bib.value, category: $("#m-cat", bg).value });
+      bg.remove(); toast("Saved " + r.key);
+      if (r.category !== CATEGORY) toast(`Moved to ${r.category}`);
+      refresh();
+    } catch (e) { err.textContent = e.message; }
+  };
+}
