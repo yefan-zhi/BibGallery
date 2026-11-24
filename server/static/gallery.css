@@ -34,6 +34,13 @@ a { color: inherit; }
 .nav { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
 .nav a { text-decoration: none; font-size: 21px; }
 .nav a b { font-weight: 700; }
+.nav .zoom { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; margin-right: 8px; align-self: center;
+  font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.nav .zoom span { min-width: 34px; text-align: center; }
+.nav .zoom button { width: 22px; height: 22px; padding: 0; font: inherit; font-size: 15px; line-height: 1; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 5px; cursor: pointer; }
+.nav .zoom button:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.nav .zoom button:disabled { opacity: .35; cursor: default; }
 #live { font-size: 11px; color: #c9c3b8; transition: color .3s; }
 #live.on { color: #3a9a52; }
 .sidebar select, .sidebar input[name=q], .sidebar .wide {
@@ -76,7 +83,7 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 /* ---------- cards */
 .entry { display: contents; }
 .title-box, .image { display: inline-flex; vertical-align: top; margin: 8px; }
-.title-box { position: relative; width: var(--card-w); height: var(--img-h); padding: 12px 14px 12px;
+.title-box { container-type: size; position: relative; width: var(--card-w); height: var(--img-h); padding: 12px 14px 12px;
   flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow: hidden;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
   transition: transform .12s ease, box-shadow .12s ease; }
@@ -103,7 +110,13 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 .card-foot .nopdf { color: #fff; background: var(--accent); }
 .card-foot .mine { color: var(--mine); background: #dcebf2; }
 .title-box.has-foot { padding-bottom: 8px; }
-.title-box.has-foot h4 { margin: auto 0; }
+.title-box.has-foot h4 { margin: 0; }
+/* Equal spacers above and below the title keep it centred in the space above the tags;
+   on a starred card the top spacer never shrinks below the star badge. */
+.title-box::before, .title-box::after { content: ""; flex: 1 1 0; min-height: 0; }
+.title-box::after { order: 1; }
+.title-box .card-foot { order: 2; }
+.title-box.starred::before { min-height: 16px; }
 .title-box.has-foot h4 a, .title-box.has-foot h4 .t { -webkit-line-clamp: 3; }
 /* crowded cards (two rows of tags + venue): one-line title so the key clears the star badge */
 .title-box.has-foot:has(.tag:nth-child(3)):has(.venue) h4 a, .title-box.has-foot:has(.tag:nth-child(3)):has(.venue) h4 .t { -webkit-line-clamp: 1; }
@@ -112,7 +125,8 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 
 .image { position: relative; height: var(--img-h); padding: 0; overflow: hidden; background: #fff; border-radius: 6px;
   border: 1px solid var(--line); box-shadow: var(--shadow); transition: transform .12s ease, box-shadow .12s ease; }
-.image img { height: 100%; max-height: 100%; display: block; }
+.image { max-width: calc(100% - 16px); }
+.image img { height: 100%; max-height: 100%; max-width: 100%; object-fit: contain; display: block; }
 a:hover > .image, .image:hover { transform: translateY(-1px); box-shadow: var(--shadow-hi); }
 .img-del { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; padding: 0; border: 1px solid var(--line);
   border-radius: 50%; background: rgba(255,255,255,.94); color: var(--ink); font-size: 14px; line-height: 1; cursor: pointer;
@@ -191,3 +205,10 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 .flip { display: inline-block; transform: scaleX(-1); }
 @keyframes bg-flash { 0%, 60% { box-shadow: 0 0 0 4px #e3a500, var(--shadow); } 100% { box-shadow: var(--shadow); } }
 .title-box.flash { animation: bg-flash 2.4s ease-out; }
+
+/* row-height zoom: fit the (fixed-size) text to the card height */
+@container (min-height: 250px) { .title-box h4 a, .title-box h4 .t { -webkit-line-clamp: 6 !important; } }
+@container (min-height: 320px) { .title-box h4 a, .title-box h4 .t { -webkit-line-clamp: 9 !important; } }
+@container (max-height: 175px) { .title-box:not(:has(.tag:nth-child(3))) h4 a, .title-box:not(:has(.tag:nth-child(3))) h4 .t { -webkit-line-clamp: 2 !important; } }
+@container (max-height: 150px) { .title-box h4 a, .title-box h4 .t { -webkit-line-clamp: 1 !important; } .title-box h4 .venue { display: none; } }
+@container (max-height: 125px) { .title-box .divider, .title-box h4 a, .title-box h4 .t { display: none; } }
