@@ -98,7 +98,7 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
                + (" has-foot" if tags else ""))
     ent_cls = "entry" + (" is-incomplete" if v.get("incomplete") else "") + (" is-mine" if v.get("mine") else "") + (" is-pending" if v.get("pending") else "")
     out = [f'<div class="{ent_cls}" data-key="{key}" data-category="{escape(cat)}">'
-           f'<div class="{box_cls}"{tip}>{star}{tools}<h4><div class="s">{key}</div>{venue}<div class="divider"></div>{link}</h4>{mine}</div>']
+           f'<div class="{box_cls}"{tip}>{star}{tools}<h4><div class="s" title="Click to copy the citation key">{key}</div>{venue}<div class="divider"></div>{link}</h4>{mine}</div>']
     for i, note in enumerate(v.get("notes") or []):
         if dynamic:
             out.append(f'<div class="note" data-i="{i}" title="Click to edit">'
@@ -312,6 +312,23 @@ FILTER_JS = """<script>
   document.addEventListener("scroll", hide, true);
   window.addEventListener("blur", hide);
 })();
+// Click a card's citation key to copy it (live and static pages).
+document.addEventListener("click", function (e) {
+  var k = e.target.closest && e.target.closest(".title-box h4 .s");
+  if (!k) return;
+  e.preventDefault(); e.stopPropagation();
+  var key = k.textContent.trim();
+  function done() {
+    k.classList.remove("copied"); void k.offsetWidth; k.classList.add("copied");
+    setTimeout(function () { k.classList.remove("copied"); }, 1200);
+    if (typeof window.toast === "function") window.toast("Copied " + key);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(key).then(done, fallback); else fallback();
+  function fallback() {
+    var t = document.createElement("textarea"); t.value = key; document.body.appendChild(t); t.select();
+    try { document.execCommand("copy"); } catch (err) {} t.remove(); done();
+  }
+});
 // Sidebar right padding = 16px minus the real scrollbar width (0 with overlay scrollbars).
 document.addEventListener("DOMContentLoaded", function () {
   var s = document.querySelector(".sidebar"); if (!s) return;

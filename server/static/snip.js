@@ -46,14 +46,17 @@ function showKey(key) {
   starBtn.addEventListener("click", toggleStar);
   const el = document.createElement("span"); el.className = "bg-keytext";
   el.textContent = key; el.title = "Click to copy the citation key";
-  box.append(starBtn, el, copyBtn, editBtn);  // copy / edit as round icons right of the key
+  box.append(starBtn, el);
+  // copy / edit: round buttons of the same height, outside the key pill, to its right
+  const bar = document.createElement("div"); bar.id = "bg-keybar";
+  bar.append(box, copyBtn, editBtn);
   el.addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(key); } catch {
       const t = document.createElement("textarea"); t.value = key; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
     }
     toast("Copied <b>" + key + "</b>");
   });
-  document.body.appendChild(box);
+  document.body.appendChild(bar);
 }
 async function toggleStar() {
   if (!entryKey) return;
