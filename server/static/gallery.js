@@ -9,9 +9,12 @@ async function api(path, opts = {}) {
   return j;
 }
 const post = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+// Toasts stack bottom-right: the newest at the bottom, older ones pushed up until they expire.
 function toast(msg, ms = 2500) {
+  let stack = document.getElementById("toasts");
+  if (!stack) { stack = document.createElement("div"); stack.id = "toasts"; document.body.appendChild(stack); }
   const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
-  document.body.appendChild(t); setTimeout(() => t.remove(), ms);
+  stack.appendChild(t); setTimeout(() => t.remove(), ms);
 }
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -89,9 +92,7 @@ function focusEntry() {
   if (!ent) return;
   let box = ent.querySelector(".title-box");
   if (!box.offsetParent) {  // hidden by a filter: show everything on this page (saved setting unchanged)
-    document.body.classList.remove("only-incomplete", "only-mine"); document.body.classList.add("show-pending");
-    document.querySelectorAll("#only-incomplete, #only-mine").forEach((c) => (c.checked = false));
-    const sp = document.getElementById("show-pending"); if (sp) sp.checked = true;
+    window.bgFilterShowAll?.();
   }
   const go = () => box.scrollIntoView({ block: "center" });
   go(); setTimeout(go, 400); setTimeout(go, 1200);  // lazy images shift the layout while loading
@@ -158,7 +159,7 @@ document.addEventListener("dragend", async () => {
   if (after.join("\n") === before.join("\n")) return;
   try {
     await post("entry/reorder", { key: entry.dataset.key, order: after });
-    toast("Images reordered and renamed"); refresh();
+    toast("Images reordered"); refresh();
   } catch (e) { alert(e.message); refresh(); }
 });
 

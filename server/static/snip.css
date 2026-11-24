@@ -6,7 +6,8 @@
 #bg-star.on { background: #e0a100; color: #fff; }
 #bg-overlay { position: fixed; inset: 0; z-index: 100000; cursor: crosshair; background: rgba(0,0,0,.08); }
 #bg-box { position: fixed; display: none; border: 2px solid #D0121B; background: rgba(208,18,27,.08); }
-.bg-toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 100002; background: #222; color: #fff;
+#bg-toasts { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 100002; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.bg-toast { background: #222; color: #fff;
   padding: 8px 14px; border-radius: 6px; font: 13px -apple-system, "Segoe UI", sans-serif; }
 #bg-key { position: fixed; left: 18px; bottom: 18px; z-index: 100001; font: 600 13px ui-monospace, Menlo, Consolas, monospace;
   background: rgba(255,255,255,.95); color: #D0121B; padding: 7px 12px; border-radius: 16px; cursor: copy;

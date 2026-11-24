@@ -60,11 +60,17 @@ a { color: inherit; }
 .sidebar details p { margin: 3px 0; font-size: 14.5px; }
 .sidebar details a { text-decoration: none; }
 
-.sidebar .filter { display: flex; align-items: center; gap: 8px; padding: 5px 8px; margin: 0 -8px; border-radius: 6px;
+.sidebar .filter { display: flex; align-items: center; gap: 8px; padding: 4px 0; margin: 0;
   font-size: 14.5px; cursor: pointer; user-select: none; }
-.sidebar .filter:hover { background: var(--bg); }
-.sidebar .filter input { width: 15px; height: 15px; margin: 0; flex: none; accent-color: var(--accent); cursor: pointer; }
-.sidebar .filter .count { margin-left: auto; min-width: 24px; text-align: center; font-size: 12.5px; padding: 1px 7px; border-radius: 10px; }
+.sidebar .filter .flabel { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* Show | Hide | Only, one segmented button like the zoom control */
+.sidebar .filter .seg { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--bg); }
+.sidebar .filter .seg button { padding: 2px 6px; font: inherit; font-size: 11.5px; line-height: 1.4; color: var(--muted); background: transparent;
+  border: 0; border-radius: 0; cursor: pointer; }
+.sidebar .filter .seg button + button { border-left: 1px solid var(--line); }
+.sidebar .filter .seg button:hover { color: var(--ink); }
+.sidebar .filter .seg button.on { color: #fff; background: var(--accent); }
+.sidebar .filter .count { min-width: 24px; text-align: center; font-size: 12.5px; padding: 1px 7px; border-radius: 10px; }
 .sidebar .filter.f-incomplete .count { background: var(--incomplete); color: #8c2a22; }
 .sidebar .filter.f-mine .count { background: #dcebf2; color: var(--mine); }
 .sidebar .filters { margin-bottom: 10px; }
@@ -161,16 +167,7 @@ a:hover > .image, .image:hover { transform: translateY(-1px); box-shadow: var(--
 .drop .title-box { outline: 2px dashed var(--accent); outline-offset: 2px; }
 
 /* filters (combine: both on = my incomplete entries) */
-body.only-incomplete .entry:not(.is-incomplete),
-body.only-mine .entry:not(.is-mine) { display: none; }
-body.only-incomplete .theme-box:has(.entry):not(:has(.entry.is-incomplete)),
-body.only-mine .theme-box:has(.entry):not(:has(.entry.is-mine)),
-body.only-incomplete.only-mine .theme-box:has(.entry):not(:has(.entry.is-incomplete.is-mine)) { display: none; }
-body:not(.show-pending) .entry.is-pending,
-body:not(.show-pending) .theme-box:has(.entry):not(:has(.entry:not(.is-pending))),
-body:not(.show-pending) #themes p.all-pending { display: none; }
-body.only-incomplete #themes p:not(.has-incomplete),
-body.only-mine #themes p:not(.has-mine) { display: none; }
+.f-out { display: none !important; }
 
 /* ---------- index page */
 .cat-tile { display: inline-flex; flex-direction: column; justify-content: flex-end; gap: 4px; width: 210px; height: 124px;
@@ -205,7 +202,8 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 .modal .thumbs img { height: 70px; border-radius: 4px; border: 1px solid var(--line); cursor: grab; }
 .modal .thumbs button { position: absolute; top: 2px; right: 2px; padding: 0 5px; font-size: 11px; }
 
-.toast { position: fixed; bottom: 18px; right: 18px; z-index: 20; padding: 9px 16px; font-size: 14px;
+#toasts { position: fixed; bottom: 18px; right: 18px; z-index: 20; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+.toast { padding: 9px 16px; font-size: 14px;
   color: #fff; background: rgba(35, 30, 25, .92); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
 .image[draggable=true] { cursor: grab; }
 .image.dragging { opacity: .35; outline: 2px dashed var(--accent); outline-offset: 2px; }

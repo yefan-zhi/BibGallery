@@ -782,49 +782,25 @@ class Store:
             self._write(cat)
 
     def reorder_files(self, key: str, order: list) -> dict:
-        """Reorder an entry's images by renaming them: <stem>.ext, <stem>2.ext, <stem>3.ext ...
-        (stem = the PDF's name). Non-image files keep their names and slots in the file field."""
+        """Reorder an entry's images by rewriting the order they are listed in its `file` field
+        (the gallery shows them in that order). Files are not renamed; non-image files keep their slots."""
         self.require_writable()
         with self.lock:
             cat, entry = self.find(key)
             files = split_files(field_str(entry, "file"))
             names = [b.replace("\\:", ":") for _, b, _ in files]
-            imgs = [n for n in names if n.lower().endswith(IMG_EXT)]
-            rank = {n: i for i, n in enumerate(order)}
-            new_order = sorted(imgs, key=lambda n: (rank.get(n, len(rank)), imgs.index(n)))
-            stem = self._image_stem(entry, field_str(entry, "title"))
-            targets = [f"{stem}{'' if i == 0 else i + 1}{os.path.splitext(n)[1].lower()}"
-                       for i, n in enumerate(new_order)]
-            mapping = dict(zip(new_order, targets))
-            # refuse to clobber an unrelated file that already has a target name
-            for t in targets:
-                if (cat.dir / t).exists() and t not in imgs:
-                    raise LibraryError(f"{t} already exists and is not an image of {key}")
-            # two-phase rename so swaps never overwrite each other
-            tag = uuid.uuid4().hex[:8]
-            staged = []
-            for src, dst in mapping.items():
-                if src == dst or not (cat.dir / src).exists():
-                    continue
-                tmp = cat.dir / f".reorder-{tag}-{len(staged)}{os.path.splitext(src)[1]}"
-                os.replace(cat.dir / src, tmp)
-                staged.append((tmp, cat.dir / dst))
-            for tmp, dst in staged:
-                os.replace(tmp, dst)
-            # rebuild the file field: images take their new order/names in the image slots
-            it = iter(new_order)
-            out = []
-            for a, b, c in files:
-                n = b.replace("\\:", ":")
-                if n.lower().endswith(IMG_EXT):
-                    n2 = next(it)
-                    t = mapping[n2]
-                    out.append(("", t, FILE_TYPE.get(os.path.splitext(t)[1].lower(), c)))
-                else:
-                    out.append((a, b, c))
+            img_slots = [i for i, n in enumerate(names) if n.lower().endswith(IMG_EXT)]
+            norm = lambda n: unicodedata.normalize("NFC", n)
+            rank = {norm(n): i for i, n in enumerate(order)}
+            new_order = sorted(img_slots, key=lambda i: (rank.get(norm(names[i]), len(rank)), i))
+            if new_order == img_slots:
+                return self.entry_view(cat, entry)
+            out = list(files)
+            for slot, src in zip(img_slots, new_order):
+                out[slot] = files[src]
             set_field(entry, "file", join_files(out))
             self._write(cat)
-            self.note(f"reordered {len(new_order)} images of {key}")
+            self.note(f"reordered {len(img_slots)} images of {key}")
             return self.entry_view(cat, entry)
 
     def set_flag(self, key: str, name: str, on: bool) -> dict:

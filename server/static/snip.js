@@ -5,8 +5,10 @@ const fileParam = new URLSearchParams(location.search).get("file") || "";
 const REL = decodeURIComponent(fileParam).replace(/^\/files\//, ""); // "<Category>/<file>.pdf"
 
 function toast(msg, ms = 3000) {
+  let stack = document.getElementById("bg-toasts");
+  if (!stack) { stack = document.createElement("div"); stack.id = "bg-toasts"; document.body.appendChild(stack); }
   const t = document.createElement("div"); t.className = "bg-toast"; t.innerHTML = msg;
-  document.body.appendChild(t); setTimeout(() => t.remove(), ms);
+  stack.appendChild(t); setTimeout(() => t.remove(), ms);
 }
 
 const btn = document.createElement("button");
