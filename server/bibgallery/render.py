@@ -249,6 +249,13 @@ FILTER_JS = """<script>
   });
   document.addEventListener("DOMContentLoaded", window.bgSyncFilter);
 })();
+// Sidebar right padding = 16px minus the real scrollbar width (0 with overlay scrollbars).
+document.addEventListener("DOMContentLoaded", function () {
+  var s = document.querySelector(".sidebar"); if (!s) return;
+  var cs = getComputedStyle(s);
+  var sb = s.offsetWidth - s.clientWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
+  document.documentElement.style.setProperty("--sb-pr", Math.max(0, 16 - sb) + "px");
+});
 // Cards whose key + venue + title are taller than the card: drop title lines until it all fits.
 window.bgFitCards = function () {
   var boxes = Array.prototype.slice.call(document.querySelectorAll(".title-box"));
