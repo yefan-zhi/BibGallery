@@ -138,14 +138,14 @@ def _nav(store, current, dynamic):
     if not dynamic:
         opts = "".join(f'<p><a href="{_q(c)}.html" target="_self">{escape(c.replace("-", " "))}</a></p>'
                        for c in store.categories)
-        return (f'<div class="nav"><a href="index.html" target="_self"><b>BibGallery</b></a><span class="zoom" title="Row height (text size stays the same)"><button type="button" data-zoom="-1" aria-label="Lower rows">−</button><span id="zoomv">50%</span><button type="button" data-zoom="1" aria-label="Taller rows">+</button></span></div>'
+        return (f'<div class="nav"><a href="index.html" target="_self"><b>BibGallery</b></a><span class="zoom" title="Row height (text size stays the same)"><button type="button" data-zoom="-1" aria-label="Lower rows">−</button><button type="button" data-zoom="1" aria-label="Taller rows">+</button></span></div>'
                 f'<details><summary>{escape(current.replace("-", " ") or "Categories")}</summary>{opts}</details><hr>')
     opts = "".join(f'<option value="{escape(c)}"{" selected" if c == current else ""}>{escape(c.replace("-", " "))}</option>'
                    for c in store.categories)
     if not current:
         opts = '<option value="" selected>Choose a category…</option>' + opts
-    return ('<div class="nav"><a href="/" target="_self"><b>BibGallery</b></a>'
-            '<span class="zoom" title="Row height (text size stays the same)"><button type="button" data-zoom="-1" aria-label="Lower rows">−</button><span id="zoomv">50%</span><button type="button" data-zoom="1" aria-label="Taller rows">+</button></span><span id="live" title="live updates">●</span></div>'
+    return ('<div class="nav"><span id="live" title="Live updates"></span><a href="/" target="_self"><b>BibGallery</b></a>'
+            '<span class="zoom" title="Row height (text size stays the same)"><button type="button" data-zoom="-1" aria-label="Lower rows">−</button><button type="button" data-zoom="1" aria-label="Taller rows">+</button></span></div>'
             f'<select id="catsel">{opts}</select>'
             '<form action="/search" target="_self"><input name="q" placeholder="Search all…" autocomplete="off"></form>'
             '<button id="newentry" class="wide">＋ New entry</button><hr>')
@@ -171,16 +171,17 @@ FILTER_JS = """<script>
   });
   document.addEventListener("DOMContentLoaded", window.bgSyncFilter);
 })();
-// Row-height zoom: 50% = 200px rows (the original size), 30%..100% in 10% steps; font size unchanged.
+// Row-height zoom: 50% = 200px rows (the original size), 10%..100% in 10% steps; font size unchanged.
 (function () {
   var Z = 50;
   try { Z = parseInt(localStorage.getItem("bg-zoom"), 10) || 50; } catch (e) {}
   function apply() {
-    Z = Math.max(30, Math.min(100, Z));
+    Z = Math.max(10, Math.min(100, Z));
     document.documentElement.style.setProperty("--img-h", (Z * 4) + "px");
-    var v = document.getElementById("zoomv"); if (v) v.textContent = Z + "%";
+    document.documentElement.dataset.zoom = Z;
+    var t = document.querySelector(".nav .zoom"); if (t) t.title = "Row height " + Z + "% (text size stays the same)";
     document.querySelectorAll("[data-zoom]").forEach(function (b) {
-      b.disabled = (b.dataset.zoom === "1" && Z >= 100) || (b.dataset.zoom === "-1" && Z <= 30);
+      b.disabled = (b.dataset.zoom === "1" && Z >= 100) || (b.dataset.zoom === "-1" && Z <= 10);
     });
   }
   window.bgSyncZoom = apply;
