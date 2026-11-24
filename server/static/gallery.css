@@ -80,8 +80,8 @@ a { color: inherit; }
 .sidebar .filter .seg button:hover { color: var(--accent); background: var(--panel); }
 .sidebar .filter .seg button.on { color: var(--accent); background: var(--panel); font-weight: 700; }
 .sidebar .filter .count { min-width: 24px; text-align: center; font-size: 12.5px; padding: 1px 7px; border-radius: 10px; }
-.sidebar .filter.f-incomplete .count { background: var(--incomplete); color: #8c2a22; }
-.sidebar .filter.f-mine .count { background: #dcebf2; color: var(--mine); }
+.sidebar .filter.f-incomplete .count { background: #fac6c1; color: #751f1f; box-shadow: inset 0 0 0 1px #d18882; }
+.sidebar .filter.f-mine .count { background: #b5daf1; color: #00496f; box-shadow: inset 0 0 0 1px #6fa6c7; }
 .sidebar .filters { margin-bottom: 10px; }
 
 #themes p { margin: 0; }
@@ -135,8 +135,10 @@ button.star-badge:hover { opacity: 1; transform: scale(1.15); }
 .card-foot { flex: none; align-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 6px; }
 .card-foot .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1;
   padding: 3px 7px; border-radius: 4px; white-space: nowrap; }
-.card-foot .nopdf { color: #fff; background: var(--accent); }
-.card-foot .mine { color: var(--mine); background: #dcebf2; }
+/* labels: one family, same lightness for every background / border / text (OKLCH L .87 / .70 / .38), only the hue changes */
+.card-foot .tag { border: 1px solid transparent; }
+.card-foot .nopdf { color: #751f1f; background: #fac6c1; border-color: #d18882; }
+.card-foot .mine { color: #00496f; background: #b5daf1; border-color: #6fa6c7; }
 .title-box.has-foot { padding-bottom: 8px; }
 .title-box.has-foot h4 { margin: 0; }
 /* Equal spacers above and below the title keep it centred in the space above the tags;
@@ -242,11 +244,11 @@ html[data-rowzoom="10"] .note, html[data-rowzoom="20"] .note { padding: 4px 10px
 .modal .pdfrow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .modal .pdfrow button { flex: none; padding: 4px 10px; font-size: 13px; color: var(--accent); background: #fff; border-color: var(--incomplete-line); }
 .modal .pdfrow button:hover { color: #fff; background: var(--accent); border-color: var(--accent); }
-.card-foot .misc { color: #5b3f86; background: #e9def7; }
-.card-foot .pending { color: #6b5a1c; background: #f3dc79; }
+.card-foot .misc { color: #503070; background: #ddcbf5; border-color: #ab91c9; }
+.card-foot .pending { color: #573e00; background: #e7d39c; border-color: #b59c55; }
 .title-box.pending { background: #fbefb8; border-color: #e6cf6a; }
 .title-box.pending .divider { background: #e3c95a; }
-.sidebar .filter.f-pending .count { background: #f3dc79; color: #6b5a1c; }
+.sidebar .filter.f-pending .count { background: #e7d39c; color: #573e00; box-shadow: inset 0 0 0 1px #b59c55; }
 .flip { display: inline-block; transform: scaleX(-1); }
 @keyframes bg-flash { 0%, 60% { box-shadow: 0 0 0 4px #e3a500, var(--shadow); } 100% { box-shadow: var(--shadow); } }
 .title-box.flash { animation: bg-flash 2.4s ease-out; }
