@@ -20,8 +20,12 @@ FONTS = [("Libertinus Sans", "LibertinusSans-Regular.otf", "normal", "400"),
 
 def _css(font_base: str):
     faces = "".join(
-        f'@font-face{{font-family:"{fam}";src:local("{fam}"),url("{font_base}{f}") format("opentype");'
-        f"font-style:{style};font-weight:{weight};font-display:swap}}\n"
+        # installed fonts are matched by each style's full / PostScript name ("Libertinus Sans Bold",
+        # "LibertinusSans-Bold"), not the family name; then the bundled file (cached) as a fallback.
+        # font-display:block avoids the flash of a stand-in font while it loads.
+        f'@font-face{{font-family:"{fam}";src:local("{fam} {f.split("-")[1][:-4]}"),local("{f[:-4]}"),'
+        f'url("{font_base}{f}") format("opentype");'
+        f"font-style:{style};font-weight:{weight};font-display:block}}\n"
         for fam, f, style, weight in FONTS)
     return faces + CSS_FILE.read_text(encoding="utf-8")
 
@@ -358,10 +362,15 @@ document.addEventListener("DOMContentLoaded", function () {
 window.bgFitCards = function () {
   var boxes = Array.prototype.slice.call(document.querySelectorAll(".title-box"));
   var titles = boxes.map(function (b) { var t = b.querySelector("h4 a, h4 .t"); if (t) t.style.removeProperty("-webkit-line-clamp"); return t; });
-  function over(b) {  // last line of content runs past the card's edge (bottom padding may be used)
-    var f = b.querySelector(".card-foot"), h = b.querySelector("h4");
-    var last = f && f.offsetParent ? f : h;
-    return last.getBoundingClientRect().bottom > b.getBoundingClientRect().bottom - 3;
+  function over(b) {
+    // The title is centred by equal spacers above and below it (inside the padding; the one below
+    // ends at the tags). Too much text squeezes the spacer below first, so the text ends up
+    // touching the bottom: shorten the title until the space below is at least the space above.
+    var cs = getComputedStyle(b), r = b.getBoundingClientRect(), h = b.querySelector("h4").getBoundingClientRect();
+    var f = b.querySelector(".card-foot"), fr = f && f.offsetParent ? f.getBoundingClientRect() : null;
+    var innerTop = r.top + parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop);
+    var innerBottom = fr ? fr.top : r.bottom - parseFloat(cs.borderBottomWidth) - parseFloat(cs.paddingBottom);
+    return (innerBottom - h.bottom) < (h.top - innerTop) - 1;
   }
   boxes.forEach(function (b, i) {
     var t = titles[i];

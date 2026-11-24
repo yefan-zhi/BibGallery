@@ -166,7 +166,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(length))
         self.send_header("Accept-Ranges", "bytes")
-        self.send_header("Cache-Control", "max-age=3600" if cache else "no-cache")
+        self.send_header("Cache-Control", "max-age=2592000" if cache else "no-cache")
         if code == 206:
             self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
         self.end_headers()
@@ -227,7 +227,7 @@ class Handler(BaseHTTPRequestHandler):
                 p = (STATIC / path[len("/static/"):]).resolve()
                 if STATIC.resolve() not in p.parents:
                     return self.send(403, {"error": "no"})
-                return self.send_file(p, cache="/pdfjs/" in path)
+                return self.send_file(p, cache="/pdfjs/" in path or "/fonts/" in path)
             if path == "/favicon.ico":
                 return self.send_file(config.ROOT / "extension/icons/icon32.png", cache=True)
             if path in ("/new", "/crop"):
