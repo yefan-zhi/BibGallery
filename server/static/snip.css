@@ -1,5 +1,6 @@
 #bg-snip, #bg-snipmark, #bg-star, #bg-edit, #bg-copy, #bg-gallery, #bg-note { position: fixed; right: 18px; z-index: 100001; font: 600 13px -apple-system, "Segoe UI", sans-serif;
   padding: 8px 14px; border-radius: 18px; border: 0; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.25); text-decoration: none; }
+/* stack, bottom up: capture & annotate (Snip, Snip & mark, Take note) | this entry (Star, Edit, BibTeX) | leave (Go to gallery) */
 /* same line icons as the gallery cards (window.BG_ICONS from /static/icons.js) */
 #bg-snip:not([style*="none"]), #bg-snipmark, #bg-star:not([style*="none"]), #bg-edit:not([style*="none"]), #bg-copy:not([style*="none"]),
 #bg-gallery:not([style*="none"]), #bg-note:not([style*="none"]) { display: inline-flex; align-items: center; gap: 6px; }
@@ -8,7 +9,7 @@
 #bg-snip.on { background: #222; }
 #bg-snipmark { bottom: 60px; background: #fff; color: #D0121B; }
 #bg-snipmark.on { background: #222; color: #fff; }
-#bg-star { bottom: 102px; background: #fff; color: #c58b00; }
+#bg-star { bottom: 154px; background: #fff; color: #c58b00; }
 #bg-star.on { background: #e0a100; color: #fff; }
 #bg-overlay { position: fixed; inset: 0; z-index: 100000; cursor: crosshair; background: rgba(0,0,0,.08); }
 #bg-box { position: fixed; display: none; border: 2px solid #D0121B; background: rgba(208,18,27,.08); }
@@ -19,7 +20,7 @@
   background: rgba(255,255,255,.95); color: #D0121B; padding: 7px 12px; border-radius: 16px; cursor: copy;
   box-shadow: 0 2px 10px rgba(0,0,0,.25); max-width: 45vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: all; }
 #bg-key:hover { background: #D0121B; color: #fff; }
-#bg-edit { bottom: 144px; background: #fff; color: #222; }
+#bg-edit { bottom: 196px; background: #fff; color: #222; }
 #bg-edit.on { background: #222; color: #fff; }
 #bg-panel { position: fixed; top: 40px; right: 0; bottom: 0; width: 430px; z-index: 100003; overflow-y: auto;
   padding: 16px 18px 20px; background: #fff; border-left: 1px solid #e6e1d8; box-shadow: -8px 0 30px rgba(0,0,0,.12);
@@ -42,10 +43,10 @@
 #bg-panel .bg-danger button { flex: none; font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 6px; cursor: pointer;
   color: #b5121b; background: #fff; border: 1px solid #e5a39b; }
 #bg-panel .bg-danger button:hover { color: #fff; background: #b5121b; border-color: #b5121b; }
-#bg-copy { bottom: 186px; background: #fff; color: #222; }
+#bg-copy { bottom: 238px; background: #fff; color: #222; }
 #bg-copy:hover, #bg-edit:hover, #bg-star:hover { filter: brightness(.96); }
 .flip { display: inline-block; transform: scaleX(-1); }
-#bg-gallery { bottom: 228px; background: #fff; color: #222; }
+#bg-gallery { bottom: 290px; background: #fff; color: #222; }
 #bg-gallery:hover { filter: brightness(.96); }
 
 /* quick tooltip (see render.py) */
@@ -53,7 +54,7 @@
   font: 12.5px/1.35 -apple-system, "Segoe UI", system-ui, sans-serif; color: #fff; background: rgba(35, 30, 25, .94);
   box-shadow: 0 4px 14px rgba(0,0,0,.18); opacity: 0; transition: opacity .12s; white-space: pre-line; }
 
-#bg-note { bottom: 270px; background: #fff; color: #222; }
+#bg-note { bottom: 102px; background: #fff; color: #222; }
 #bg-note.on { background: #222; color: #fff; }
 .bg-notes .bg-sub { font: 600 12.5px ui-monospace, Menlo, Consolas, monospace; color: #b5121b; margin-bottom: 10px; }
 .bg-notelist { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }

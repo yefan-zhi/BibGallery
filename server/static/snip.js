@@ -269,7 +269,7 @@ async function copyBib(latex) {
 
 // ---- jump to this entry in the gallery
 const galBtn = document.createElement("button");
-galBtn.id = "bg-gallery"; label(galBtn, "gallery", "Gallery"); galBtn.style.display = "none";
+galBtn.id = "bg-gallery"; label(galBtn, "gallery", "Go to gallery"); galBtn.style.display = "none";
 galBtn.title = "Show this entry in the gallery (Alt+G)";
 document.body.appendChild(galBtn);
 galBtn.addEventListener("click", () => goGallery());
