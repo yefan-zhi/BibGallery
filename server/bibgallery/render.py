@@ -59,10 +59,11 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
             complete_btn = '<button data-act="complete" data-on="0" title="Undo manual complete">↺</button>'
         tools = ('<div class="tools">' + complete_btn +
                  f'<button data-act="pending" data-on="{0 if v.get("pending") else 1}" title="{"Remove from pending" if v.get("pending") else "Mark as pending (hidden unless Show pending is on)"}">{"▶" if v.get("pending") else "⏸"}</button>'
+                 '<button data-act="note" title="Add a note"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 2h6l3 3v9h-9z M9.5 2v3h3 M5.5 8h5M5.5 10.5h5M5.5 5.5h2"/></svg></button>'
                  '<button data-act="copy" title="Copy BibTeX (Shift-click: LaTeX-encoded)">⧉</button>'
                  '<button data-act="edit" title="Edit"><span class="flip">✎</span></button>'
                  + ('' if v["pdf"] else '<button data-act="attach" title="Attach a PDF (or drop files here)">＋</button>') +
-                 '<button data-act="delete" title="Delete entry">🗑</button></div>')
+                 '<button data-act="delete" title="Delete entry"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h11M6.5 4.5V3a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1.5M4 4.5l.7 8.6a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9l.7-8.6M6.8 7v4.5M9.2 7v4.5"/></svg></button></div>')
     missing = [w for w, ok in (("PDF", v["pdf"]), ("image", v["images"])) if not ok]
     tip = (f' title="Incomplete: missing {" and ".join(missing)}"' if v.get("incomplete")
            else ' title="Marked complete manually"' if v.get("manual_complete") and missing else "")
@@ -73,6 +74,13 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
     ent_cls = "entry" + (" is-incomplete" if v.get("incomplete") else "") + (" is-mine" if v.get("mine") else "") + (" is-pending" if v.get("pending") else "")
     out = [f'<div class="{ent_cls}" data-key="{key}" data-category="{escape(cat)}">'
            f'<div class="{box_cls}"{tip}>{star}{tools}<h4><div class="s">{key}</div>{venue}<div class="divider"></div>{link}</h4>{mine}</div>']
+    for i, note in enumerate(v.get("notes") or []):
+        if dynamic:
+            out.append(f'<div class="note" data-i="{i}" title="Click to edit">'
+                       f'<div class="note-text">{escape(note)}</div>'
+                       f'<button class="note-del" data-i="{i}" title="Delete this note">×</button></div>')
+        else:
+            out.append(f'<div class="note"><div class="note-text">{escape(note)}</div></div>')
     for img in v["images"]:
         src = f"/files/{_q(cat)}/{_q(img)}" if dynamic else f"{static_prefix}{_q(cat)}/{_q(img)}"
         im = f'<img loading="lazy" src="{src}" data-file="{escape(img)}" draggable="false">'
@@ -152,17 +160,17 @@ def _nav(store, current, dynamic):
     if not dynamic:
         opts = "".join(f'<p><a href="{_q(c)}.html" target="_self">{escape(c.replace("-", " "))}</a></p>'
                        for c in store.categories)
-        return (f'<div class="nav"><a href="index.html" target="_self"><b>BibGallery</b></a><span class="zoom" title="Row height (text size stays the same)"><button type="button" data-zoom="-1" aria-label="Lower rows">−</button><button type="button" data-zoom="1" aria-label="Taller rows">+</button></span></div>'
+        return (f'<div class="nav"><a href="index.html" target="_self"><b>BibGallery</b></a><span class="zoom"><button type="button" data-zoom="-1" aria-label="Shorter rows" data-tip="Shorter rows">−</button><button type="button" data-zoom="1" aria-label="Taller rows" data-tip="Taller rows">+</button></span></div>'
                 f'<details><summary>{escape(current.replace("-", " ") or "Categories")}</summary>{opts}</details><hr>')
     opts = "".join(f'<option value="{escape(c)}"{" selected" if c == current else ""}>{escape(c.replace("-", " "))}</option>'
                    for c in store.categories)
     if not current:
         opts = '<option value="" selected>Choose a category…</option>' + opts
     return ('<div class="nav"><span id="live" title="Live updates"></span><a href="/" target="_self"><b>BibGallery</b></a>'
-            '<span class="zoom" title="Row height (text size stays the same)"><button type="button" data-zoom="-1" aria-label="Lower rows">−</button><button type="button" data-zoom="1" aria-label="Taller rows">+</button></span></div>'
+            '<span class="zoom"><button type="button" data-zoom="-1" aria-label="Shorter rows" data-tip="Shorter rows">−</button><button type="button" data-zoom="1" aria-label="Taller rows" data-tip="Taller rows">+</button></span></div>'
             f'<select id="catsel">{opts}</select>'
             '<form action="/search" target="_self"><input name="q" placeholder="Search all…" autocomplete="off"></form>'
-            '<button id="newentry" class="wide">＋ New entry</button><hr>')
+            '<button id="newentry" class="wide" title="Add an entry from a PDF, DOI, arXiv ID or BibTeX">＋ New entry</button><hr>')
 
 
 FILTER_JS = """<script>
@@ -249,6 +257,34 @@ FILTER_JS = """<script>
   });
   document.addEventListener("DOMContentLoaded", window.bgSyncFilter);
 })();
+// Quick tooltips for every button / control with a title (the browser's own appear late).
+(function () {
+  var tip = null, cur = null, timer = 0;
+  function target(el) { return el && el.closest ? el.closest("[data-tip],[title]") : null; }
+  function hide() { clearTimeout(timer); cur = null; if (tip) tip.style.opacity = "0"; }
+  function show(el) {
+    var text = el.dataset.tip;
+    if (!text) return;
+    if (!tip) { tip = document.createElement("div"); tip.className = "bg-tip"; document.body.appendChild(tip); }
+    tip.textContent = text; tip.style.opacity = "0"; tip.style.display = "block";
+    var r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    var x = Math.min(Math.max(6, r.left + r.width / 2 - w / 2), innerWidth - w - 6);
+    var y = r.top - h - 7; if (y < 6) y = r.bottom + 7;
+    tip.style.left = x + "px"; tip.style.top = y + "px"; tip.style.opacity = "1";
+  }
+  document.addEventListener("pointerover", function (e) {
+    var el = target(e.target);
+    if (el === cur) return;
+    hide();
+    if (!el) return;
+    if (el.hasAttribute("title")) { if (!el.dataset.tip) el.dataset.tip = el.getAttribute("title"); el.removeAttribute("title"); }
+    if (el.disabled) return;
+    cur = el; timer = setTimeout(function () { if (cur === el) show(el); }, 250);
+  });
+  document.addEventListener("pointerdown", hide, true);
+  document.addEventListener("scroll", hide, true);
+  window.addEventListener("blur", hide);
+})();
 // Sidebar right padding = 16px minus the real scrollbar width (0 with overlay scrollbars).
 document.addEventListener("DOMContentLoaded", function () {
   var s = document.querySelector(".sidebar"); if (!s) return;
@@ -285,7 +321,9 @@ document.addEventListener("DOMContentLoaded", function () {
     Z = Math.max(10, Math.min(100, Z));
     document.documentElement.style.setProperty("--img-h", (Z * 4) + "px");
     document.documentElement.dataset.rowzoom = Z;
-    var t = document.querySelector(".nav .zoom"); if (t) t.title = "Row height " + Z + "% (text size stays the same)";
+    document.querySelectorAll("button[data-zoom]").forEach(function (b) {
+      b.dataset.tip = (b.dataset.zoom === "1" ? "Taller rows" : "Shorter rows") + " (now " + Z + "%; text size stays the same)";
+    });
     document.querySelectorAll("button[data-zoom]").forEach(function (b) {
       b.disabled = (b.dataset.zoom === "1" && Z >= 100) || (b.dataset.zoom === "-1" && Z <= 10);
     });

@@ -89,6 +89,22 @@ def is_flag(entry: Entry, name: str) -> bool:
     return field_str(entry, name).strip().lower() in ("true", "1", "yes")
 
 
+NOTE_SEP = "\n---\n"  # notes in the `biji` field are separated by a line of three dashes
+
+
+def get_notes(entry: Entry) -> list:
+    raw = field_str(entry, "biji")
+    return [n.strip() for n in re.split(r"\n[ \t]*-{3,}[ \t]*\n", raw.replace("\r\n", "\n")) if n.strip()]
+
+
+def clean_note(text: str) -> str:
+    """Keep a note safe inside {...}: braces would unbalance the field, and a dashes-only
+    line would split it into two notes."""
+    t = (text or "").replace("\r\n", "\n").replace("{", "(").replace("}", ")")
+    t = re.sub(r"(?m)^[ \t]*-{3,}[ \t]*$", "—", t)
+    return t.strip()
+
+
 def is_starred(entry: Entry) -> bool:
     return is_flag(entry, "star")
 
@@ -398,6 +414,7 @@ class Store:
             "mine": author_matches(field_str(entry, "author"), self.settings.get("my_names", [])),
             "manual_complete": is_flag(entry, "complete"),
             "pending": is_flag(entry, "pending"),
+            "notes": get_notes(entry),
             "misc": entry.entry_type.lower() == "misc",
             # @misc (websites, software, datasets...) is never "incomplete"
             "incomplete": (entry.entry_type.lower() != "misc" and not is_flag(entry, "complete")
@@ -456,7 +473,7 @@ class Store:
                 return v
         return get("journal", "journaltitle", "booktitle", "series", "howpublished")
 
-    INTERNAL_FIELDS = {"file", "theme", "zuozhe", "star", "complete", "pending"}
+    INTERNAL_FIELDS = {"file", "theme", "zuozhe", "star", "complete", "pending", "biji"}
 
     def citation_bibtex(self, key: str, latex=False) -> str:
         """Clean BibTeX for citing: BibGallery bookkeeping fields removed."""
@@ -801,6 +818,39 @@ class Store:
             set_field(entry, "file", join_files(out))
             self._write(cat)
             self.note(f"reordered {len(img_slots)} images of {key}")
+            return self.entry_view(cat, entry)
+
+    def set_note(self, key: str, index, text) -> dict:
+        """Add (index None), replace (text) or delete (text None) one note in the `biji` field."""
+        self.require_writable()
+        with self.lock:
+            cat, entry = self.find(key)
+            notes = get_notes(entry)
+            if index is None:
+                t = clean_note(text)
+                if not t:
+                    raise LibraryError("The note is empty")
+                notes.append(t)
+                what = "added"
+            else:
+                i = int(index)
+                if not 0 <= i < len(notes):
+                    raise LibraryError("That note no longer exists (the page may be out of date)")
+                if text is None:
+                    notes.pop(i)
+                    what = "deleted"
+                else:
+                    t = clean_note(text)
+                    if not t:
+                        raise LibraryError("The note is empty (use delete to remove it)")
+                    notes[i] = t
+                    what = "edited"
+            if notes:
+                set_field(entry, "biji", NOTE_SEP.join(notes))
+            elif "biji" in entry.fields_dict:
+                entry.pop("biji")
+            self._write(cat)
+            self.note(f"note {what} on {key}")
             return self.entry_view(cat, entry)
 
     def set_flag(self, key: str, name: str, on: bool) -> dict:

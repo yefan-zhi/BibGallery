@@ -253,3 +253,32 @@ function goGallery() {
   if (!entryKey) return;
   location.href = "/c/" + encodeURIComponent(REL.split("/")[0]) + "#entry=" + encodeURIComponent(entryKey);
 }
+
+// Quick tooltips for every button / control with a title (the browser's own appear late).
+(function () {
+  var tip = null, cur = null, timer = 0;
+  function target(el) { return el && el.closest ? el.closest("[data-tip],[title]") : null; }
+  function hide() { clearTimeout(timer); cur = null; if (tip) tip.style.opacity = "0"; }
+  function show(el) {
+    var text = el.dataset.tip;
+    if (!text) return;
+    if (!tip) { tip = document.createElement("div"); tip.className = "bg-tip"; document.body.appendChild(tip); }
+    tip.textContent = text; tip.style.opacity = "0"; tip.style.display = "block";
+    var r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    var x = Math.min(Math.max(6, r.left + r.width / 2 - w / 2), innerWidth - w - 6);
+    var y = r.top - h - 7; if (y < 6) y = r.bottom + 7;
+    tip.style.left = x + "px"; tip.style.top = y + "px"; tip.style.opacity = "1";
+  }
+  document.addEventListener("pointerover", function (e) {
+    var el = target(e.target);
+    if (el === cur) return;
+    hide();
+    if (!el) return;
+    if (el.hasAttribute("title")) { if (!el.dataset.tip) el.dataset.tip = el.getAttribute("title"); el.removeAttribute("title"); }
+    if (el.disabled) return;
+    cur = el; timer = setTimeout(function () { if (cur === el) show(el); }, 250);
+  });
+  document.addEventListener("pointerdown", hide, true);
+  document.addEventListener("scroll", hide, true);
+  window.addEventListener("blur", hide);
+})();

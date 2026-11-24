@@ -117,6 +117,41 @@ document.addEventListener("click", async (ev) => {
   } catch (e) { alert(e.message); }
 });
 
+// ---------------------------------------------------------------- notes (bib field `biji`)
+function noteEditor(key, index, text) {
+  const isNew = index == null;
+  const bg = modal(`<h3>${isNew ? "New note" : "Edit note"}</h3><small>${esc(key)}</small>
+    <textarea id="n-text" class="note-input" placeholder="Write your note…">${esc(text || "")}</textarea>
+    <div class="btns"><button id="n-cancel">Cancel</button><button id="n-save" class="primary">Save</button></div>`);
+  const ta = bg.querySelector("#n-text"); setTimeout(() => ta.focus(), 30);
+  const save = async () => {
+    const t = ta.value.trim();
+    if (!t) return alert("The note is empty.");
+    try {
+      await post("entry/note", isNew ? { key, text: t } : { key, index, text: t });
+      bg.remove(); toast(isNew ? "Note added" : "Note saved"); refresh();
+    } catch (e) { alert(e.message); }
+  };
+  bg.querySelector("#n-save").onclick = save;
+  bg.querySelector("#n-cancel").onclick = () => bg.remove();
+  ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) save(); if (e.key === "Escape") bg.remove(); });
+}
+document.addEventListener("click", async (ev) => {
+  const del = ev.target.closest(".note-del");
+  const box = ev.target.closest(".note[data-i]");
+  if (!del && !box) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const key = (del || box).closest(".entry").dataset.key;
+  if (del) {
+    const preview = del.closest(".note").querySelector(".note-text").textContent.slice(0, 120);
+    if (!confirm(`Delete this note from ${key}?\n\n“${preview}”\n\nThis cannot be undone.`)) return;
+    try { await post("entry/note", { key, index: +del.dataset.i, delete: true }); toast("Note deleted"); refresh(); }
+    catch (e) { alert(e.message); }
+    return;
+  }
+  noteEditor(key, +box.dataset.i, box.querySelector(".note-text").textContent);
+}, true);
+
 // ---------------------------------------------------------------- image delete
 document.addEventListener("click", async (ev) => {
   const b = ev.target.closest(".img-del");
@@ -184,6 +219,7 @@ document.addEventListener("click", async (ev) => {
       await post("entry/star", { key, star: on }); toast((on ? "★ Starred " : "☆ Unstarred ") + key); refresh(); return;
     }
     if (act === "copy") return copyBibtex(key, ev.shiftKey);
+    if (act === "note") return noteEditor(key, null, "");
     if (act === "edit") return editEntry(key);
     if (act === "attach") return pickFiles(key);
     if (act === "delete") {

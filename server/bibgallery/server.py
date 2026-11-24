@@ -395,6 +395,8 @@ class Handler(BaseHTTPRequestHandler):
             return {"starred": st.set_theme_star(body["category"], body["theme"], bool(body.get("star", True)))}
         if name == "entry/pending":
             return st.set_flag(body["key"], "pending", bool(body.get("pending", True)))
+        if name == "entry/note":  # {key, index?: int, text?: str, delete?: bool}
+            return st.set_note(body["key"], body.get("index"), None if body.get("delete") else body.get("text", ""))
         if name == "entry/complete":
             return st.set_flag(body["key"], "complete", bool(body.get("complete", True)))
         if name == "entry/star":

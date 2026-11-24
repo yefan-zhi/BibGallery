@@ -41,3 +41,8 @@
 .flip { display: inline-block; transform: scaleX(-1); }
 #bg-gallery { bottom: 186px; background: #fff; color: #222; }
 #bg-gallery:hover { filter: brightness(.96); }
+
+/* quick tooltip (see render.py) */
+.bg-tip { position: fixed; z-index: 100005; display: none; max-width: 280px; padding: 5px 9px; border-radius: 6px; pointer-events: none;
+  font: 12.5px/1.35 -apple-system, "Segoe UI", system-ui, sans-serif; color: #fff; background: rgba(35, 30, 25, .94);
+  box-shadow: 0 4px 14px rgba(0,0,0,.18); opacity: 0; transition: opacity .12s; white-space: pre-line; }
