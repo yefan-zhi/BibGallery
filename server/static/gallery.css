@@ -39,7 +39,7 @@ a { color: inherit; }
 .nav a b { font-weight: 700; }
 /* segmented − | + control */
 .nav .zoom { display: inline-flex; margin-left: auto; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--bg); }
-.nav .zoom button { width: 26px; height: 22px; padding: 0; font: inherit; font-size: 15px; line-height: 1; color: var(--ink);
+.nav .zoom button { width: 21px; height: 20px; padding: 0; font: inherit; font-size: 15px; line-height: 1; color: var(--ink);
   background: transparent; border: 0; border-radius: 0; cursor: pointer; }
 .nav .zoom button + button { border-left: 1px solid var(--line); }
 .nav .zoom button:hover:not(:disabled) { color: var(--accent); background: var(--panel); }
