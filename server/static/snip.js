@@ -21,13 +21,11 @@ markBtn.id = "bg-snipmark"; label(markBtn, "mark", "Snip &amp; mark");
 markBtn.title = "Screenshot a region, then draw, highlight or type on it before it is saved (Alt+M)";
 document.body.appendChild(markBtn);
 
-// ---- star toggle
-const starBtn = document.createElement("button");
-starBtn.id = "bg-star"; label(starBtn, "star", "Star"); starBtn.style.display = "none";
-document.body.appendChild(starBtn);
-let entryKey = null, starred = false;
+// ---- star: hollow / solid star in front of the floating key (like the gallery cards)
+let entryKey = null, starred = false, starBtn = null;
 function paintStar() {
-  label(starBtn, starred ? "starfill" : "star", starred ? "Starred" : "Star");
+  if (!starBtn) return;
+  starBtn.textContent = starred ? "★" : "☆";
   starBtn.classList.toggle("on", starred);
   starBtn.title = (starred ? "Unstar " : "Star ") + entryKey + " (Alt+D)";
 }
@@ -38,20 +36,24 @@ function paintStar() {
     entryKey = r.key;
     showKey(entryKey);
     starred = !!(await (await fetch("/api/entry?key=" + encodeURIComponent(entryKey))).json()).star;
-    paintStar(); starBtn.style.display = ""; editBtn.style.display = ""; copyBtn.style.display = ""; galBtn.style.display = ""; noteBtn.style.display = "";
+    paintStar(); editBtn.style.display = ""; copyBtn.style.display = ""; galBtn.style.display = ""; noteBtn.style.display = "";
   } catch (e) { console.warn(e); }
 })();
 // floating citation key; click to copy
 function showKey(key) {
-  const el = document.createElement("div");
-  el.id = "bg-key"; el.textContent = key; el.title = "Click to copy the citation key";
+  const box = document.createElement("div"); box.id = "bg-key";
+  starBtn = document.createElement("button"); starBtn.className = "bg-keystar";
+  starBtn.addEventListener("click", toggleStar);
+  const el = document.createElement("span"); el.className = "bg-keytext";
+  el.textContent = key; el.title = "Click to copy the citation key";
+  box.append(starBtn, el);
   el.addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(key); } catch {
       const t = document.createElement("textarea"); t.value = key; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
     }
     toast("Copied <b>" + key + "</b>");
   });
-  document.body.appendChild(el);
+  document.body.appendChild(box);
 }
 async function toggleStar() {
   if (!entryKey) return;
@@ -60,7 +62,6 @@ async function toggleStar() {
   if (!resp.ok) return toast("Star failed: " + j.error, 5000);
   starred = j.star; paintStar(); toast(starred ? "★ Starred " + entryKey : "☆ Unstarred " + entryKey);
 }
-starBtn.addEventListener("click", toggleStar);
 
 let overlay = null, markMode = false;
 function startSnip(mark = false) {
