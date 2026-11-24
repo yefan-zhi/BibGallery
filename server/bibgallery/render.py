@@ -63,11 +63,13 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
     missing = [w for w, ok in (("PDF", v["pdf"]), ("image", v["images"])) if not ok]
     tip = (f' title="Incomplete: missing {" and ".join(missing)}"' if v.get("incomplete")
            else ' title="Marked complete manually"' if v.get("manual_complete") and missing else "")
+    venue = (f'<div class="venue" title="{escape(v["venue"])}">{escape(v["venue"])}</div>'
+             if v.get("venue") else "")
     box_cls = ("title-box" + (" starred" if v.get("star") else "") + (" incomplete" if v.get("incomplete") else "") + (" misc" if v.get("misc") else "") + (" pending" if v.get("pending") else "")
                + (" has-foot" if tags else ""))
     ent_cls = "entry" + (" is-incomplete" if v.get("incomplete") else "") + (" is-mine" if v.get("mine") else "") + (" is-pending" if v.get("pending") else "")
     out = [f'<div class="{ent_cls}" data-key="{key}" data-category="{escape(cat)}">'
-           f'<div class="{box_cls}"{tip}>{star}{tools}<h4><div class="s">{key}</div><div class="divider"></div>{link}</h4>{mine}</div>']
+           f'<div class="{box_cls}"{tip}>{star}{tools}<h4><div class="s">{key}</div>{venue}<div class="divider"></div>{link}</h4>{mine}</div>']
     for img in v["images"]:
         src = f"/files/{_q(cat)}/{_q(img)}" if dynamic else f"{static_prefix}{_q(cat)}/{_q(img)}"
         im = f'<img loading="lazy" src="{src}" data-file="{escape(img)}" draggable="false">'

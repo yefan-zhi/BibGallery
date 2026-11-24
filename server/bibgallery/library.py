@@ -32,6 +32,7 @@ from .util import (
     clean_theme,
     first_author_lastname,
     norm_doi,
+    short_venue,
     norm_title,
     safe_filename_title,
 )
@@ -392,6 +393,7 @@ class Store:
             "author": display_text(field_str(entry, "author")),
             "year": field_str(entry, "year") or (year or ""),
             "doi": field_str(entry, "doi"),
+            "venue": self._venue(entry),
             "star": is_starred(entry),
             "mine": author_matches(field_str(entry, "author"), self.settings.get("my_names", [])),
             "manual_complete": is_flag(entry, "complete"),
@@ -414,6 +416,20 @@ class Store:
         lib = bibtexparser.Library()
         lib.add(entry)
         return bibtexparser.write_string(lib).strip() + "\n"
+
+    @staticmethod
+    def _venue(entry: Entry) -> str:
+        t = entry.entry_type.lower()
+        for name in ("journal", "booktitle", "journaltitle", "series",
+                     *(["school"] if "thesis" in t else []), *(["institution"] if t == "techreport" else []),
+                     *(["publisher"] if t in ("book", "inbook", "incollection") else []), "howpublished"):
+            raw = field_str(entry, name)
+            if raw and not re.search(r"\\url|https?://|www\.", raw):
+                conf = True if (name == "booktitle" and t in ("inproceedings", "conference", "proceedings")) else None
+                v = short_venue(raw, conf)
+                if v:
+                    return v
+        return ""
 
     INTERNAL_FIELDS = {"file", "theme", "zuozhe", "star", "complete", "pending"}
 

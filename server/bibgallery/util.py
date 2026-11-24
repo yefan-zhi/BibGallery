@@ -218,3 +218,71 @@ def author_matches(author: str, my_names) -> bool:
         if any(t and t <= words for t in targets):
             return True
     return False
+
+
+
+_ORD = r"(?:\d+(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)"
+_MEETING = r"(?i)conference|symposium|workshop|meeting|congress|colloquium|proceedings|\bproc\b|catalog"
+_JOURNALISH = r"(?i)journal|transactions|\btrans\b|letters|series|review|magazine|materials today|national academy|royal society"
+# well-known meetings whose bib entries rarely carry the acronym
+_CONF_ALIAS = [
+    (r"association for computer.aided design in architecture", "ACADIA"),
+    (r"computer.aided architectural design research in asia", "CAADRIA"),
+    (r"education and research in computer.aided architectural design in europe", "eCAADe"),
+    (r"computer graphics and interactive techniques", "SIGGRAPH"),
+    (r"robotic fabrication in architecture", "RobArch"),
+    (r"advances in architectural geometry", "AAG"),
+    (r"simulation for architecture and urban design", "SimAUD"),
+    (r"design modell?ing symposium", "DMS"),
+    (r"symposium on computational fabrication", "SCF"),
+    (r"symposium on solid modeling", "SM"),
+    (r"non.photorealistic animation and rendering", "NPAR"),
+    (r"solid freeform fabrication", "SFF"),
+    (r"symposium on biomedical imaging", "ISBI"),
+    (r"origami (?:in )?science", "OSME"),
+    (r"shell and spatial structures", "IASS"),
+]
+_NOT_ACRO = {"IEEE", "ACM", "SPIE", "IFIP", "AAAI", "SIAM", "THE", "AND", "OF", "ON", "IN"}
+
+
+def _drop_year(s: str) -> str:
+    s = re.sub(r"\s*['’]\d\d\b", "", s)                      # SCG '94
+    return re.sub(r"\s*\b(?:19|20)\d\d\b", "", s).strip(" -–:,")
+
+
+def short_venue(s: str, conference: bool | None = None) -> str:
+    """Venue line for a card.
+    Conferences collapse to their short name (ACADIA, IASS, ICRA...): no year, no theme.
+    Journals keep their name, minus filler like a leading year or "arXiv preprint arXiv:...".
+    `conference` None = guess from the wording."""
+    s = (s or "").replace("\\&", "&")
+    s = re.sub(r"\s+", " ", strip_latex(s)).strip(" ,;")
+    if not s:
+        return ""
+    if re.match(r"(?i)arxiv\b", s):
+        return "arXiv"
+    if conference is None:
+        conference = bool(re.search(_MEETING, s)) and not re.search(_JOURNALISH, s)
+    if not conference:
+        return _drop_year(s)
+
+    # 1) explicit acronym: "... (ACADIA)", "... - SIGGRAPH '98", "ROBARCH 2018 - ..."
+    m = re.search(r"\(([A-Za-z][A-Za-z0-9&'’ -]{1,20})\)\s*$", s)
+    if m and sum(c.isupper() for c in m.group(1)) >= 2:
+        return _drop_year(m.group(1))
+    m = re.search(r"\s[-–]\s+([A-Z][A-Za-z]*[A-Z][A-Za-z]*)\s*(?:['’]\d\d|\d{4})?\s*$", s)
+    if m:
+        return m.group(1)
+    for pat, name in _CONF_ALIAS:
+        if re.search(pat, s, re.I):
+            return name
+    # 2) drop filler words and the theme after ":"
+    t = re.sub(r"(?i)^(?:in:?\s+)?(?:the\s+)?(?:projects catalog of the\s+)?(?:proceedings|proc\.?)"
+               r"(?:\s+(?:of|from))?(?:\s+the)?\s*", "", s)
+    t = _drop_year(re.sub(r"(?i)^the\s+", "", t.split(":")[0].split(" - ")[0]))
+    t = re.sub(rf"(?i)\b{_ORD}\s+|\bannual\s+", "", t).strip()
+    # 3) an all-caps name inside it (IASS, RILEM, FABRICATE, ROBARCH...)
+    for w in re.findall(r"\b[A-Z][A-Z0-9]{2,}\b", t):
+        if w not in _NOT_ACRO:
+            return w
+    return (t[:1].upper() + t[1:]) if t else _drop_year(s)
