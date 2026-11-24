@@ -22,6 +22,8 @@ mimetypes.add_type("application/octet-stream", ".bcmap")
 mimetypes.add_type("application/octet-stream", ".pfb")
 VIEWER_INJECT = ('<link rel="icon" type="image/svg+xml" href="/static/reader-icon.svg">'
                  '<link rel="stylesheet" href="/static/snip.css">'
+                 '<link rel="stylesheet" href="/static/imgedit.css">'
+                 '<script src="/static/imgedit.js"></script>'
                  '<script type="module" src="/static/snip.js"></script></head>')
 
 
@@ -342,7 +344,7 @@ class Handler(BaseHTTPRequestHandler):
         raw = _json_body(self)
         st = APP.store
         try:
-            if name in ("tmp", "entry/attach", "snapshot"):
+            if name in ("tmp", "entry/attach", "snapshot", "entry/replace-image"):
                 data = raw
                 body = {}
             else:
@@ -430,6 +432,8 @@ class Handler(BaseHTTPRequestHandler):
             for k, v in added.items():
                 e.set_field(Field(k, v))
             return {"added": added, "bibtex": st.entry_bibtex(e)}
+        if name == "entry/replace-image":
+            return st.replace_image(qs["key"], qs["file"], raw)
         if name == "snapshot":
             return st.add_snapshot(qs["pdf"], raw, qs.get("ext", ".jpg"))
         if name == "category/create":

@@ -421,6 +421,7 @@ class Store:
                            and (not pdf or not images)),
             "pdf": pdf,
             "images": images,
+            "image_ver": {p: self._mtime(cat.dir / p) for p in images},
             "files": paths,
         }
         if full:
@@ -797,6 +798,37 @@ class Store:
                 trash.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(src), trash / src.name)
             self._write(cat)
+
+    @staticmethod
+    def _mtime(path) -> int:
+        try:
+            return int(os.stat(path).st_mtime)
+        except OSError:
+            return 0
+
+    def replace_image(self, key: str, filename: str, data: bytes) -> dict:
+        """Overwrite one of an entry's images in place (edited in the browser). The previous
+        version goes to Library/.trash so a bad edit can be recovered."""
+        self.require_writable()
+        if not data:
+            raise LibraryError("Empty image")
+        with self.lock:
+            cat, entry = self.find(key)
+            names = [b.replace("\\:", ":") for _, b, _ in split_files(field_str(entry, "file"))]
+            norm = lambda n: unicodedata.normalize("NFC", n)
+            match = next((n for n in names if norm(n) == norm(filename)), None)
+            if not match or not match.lower().endswith(IMG_EXT) or "/" in match or "\\" in match:
+                raise LibraryError(f"{filename} is not an image of {key}")
+            path = cat.dir / match
+            if path.exists():
+                trash = self.root / TRASH_NAME / f"{datetime.now():%Y%m%d-%H%M%S}-{key}-edited"
+                trash.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(path, trash / path.name)
+            tmp = path.with_name(f".edit-{uuid.uuid4().hex[:8]}{path.suffix}")
+            tmp.write_bytes(data)
+            os.replace(tmp, path)
+            self.note(f"edited image {match}")
+            return self.entry_view(cat, entry)
 
     def reorder_files(self, key: str, order: list) -> dict:
         """Reorder an entry's images by rewriting the order they are listed in its `file` field

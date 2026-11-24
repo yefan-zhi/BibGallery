@@ -14,6 +14,10 @@ function toast(msg, ms = 3000) {
 const btn = document.createElement("button");
 btn.id = "bg-snip"; btn.textContent = "✂ Snip"; btn.title = "Screenshot a region into the library (Alt+S)";
 document.body.appendChild(btn);
+const markBtn = document.createElement("button");
+markBtn.id = "bg-snipmark"; markBtn.textContent = "✂ Snip & mark";
+markBtn.title = "Screenshot a region, then draw, highlight or type on it before it is saved (Alt+M)";
+document.body.appendChild(markBtn);
 
 // ---- star toggle
 const starBtn = document.createElement("button");
@@ -32,7 +36,7 @@ function paintStar() {
     entryKey = r.key;
     showKey(entryKey);
     starred = !!(await (await fetch("/api/entry?key=" + encodeURIComponent(entryKey))).json()).star;
-    paintStar(); starBtn.style.display = ""; editBtn.style.display = ""; copyBtn.style.display = ""; galBtn.style.display = "";
+    paintStar(); starBtn.style.display = ""; editBtn.style.display = ""; copyBtn.style.display = ""; galBtn.style.display = ""; noteBtn.style.display = "";
   } catch (e) { console.warn(e); }
 })();
 // floating citation key; click to copy
@@ -56,13 +60,14 @@ async function toggleStar() {
 }
 starBtn.addEventListener("click", toggleStar);
 
-let overlay = null;
-function startSnip() {
-  if (overlay) return stopSnip();
+let overlay = null, markMode = false;
+function startSnip(mark = false) {
+  if (overlay) { const same = markMode === mark; stopSnip(); if (same) return; }
+  markMode = mark;
   overlay = document.createElement("div"); overlay.id = "bg-overlay";
   const box = document.createElement("div"); box.id = "bg-box"; overlay.appendChild(box);
   document.body.appendChild(overlay);
-  btn.classList.add("on");
+  (mark ? markBtn : btn).classList.add("on");
   let x0, y0, dragging = false;
   overlay.addEventListener("mousedown", (e) => { dragging = true; x0 = e.clientX; y0 = e.clientY; Object.assign(box.style, { left: x0 + "px", top: y0 + "px", width: 0, height: 0, display: "block" }); });
   overlay.addEventListener("mousemove", (e) => {
@@ -74,10 +79,11 @@ function startSnip() {
     const sel = { left: Math.min(x0, e.clientX), top: Math.min(y0, e.clientY), right: Math.max(x0, e.clientX), bottom: Math.max(y0, e.clientY) };
     stopSnip();
     if (sel.right - sel.left < 8 || sel.bottom - sel.top < 8) return;
-    try { await capture(sel); } catch (err) { toast("Snip failed: " + err.message, 6000); console.error(err); }
+    const mark = markMode;
+    try { await capture(sel, mark); } catch (err) { toast("Snip failed: " + err.message, 6000); console.error(err); }
   });
 }
-function stopSnip() { overlay?.remove(); overlay = null; btn.classList.remove("on"); }
+function stopSnip() { overlay?.remove(); overlay = null; btn.classList.remove("on"); markBtn.classList.remove("on"); }
 
 function pageAt(sel) {
   const cx = (sel.left + sel.right) / 2, cy = (sel.top + sel.bottom) / 2;
@@ -92,7 +98,7 @@ function pageAt(sel) {
   return best;
 }
 
-async function capture(sel) {
+async function capture(sel, mark = false) {
   const pageEl = pageAt(sel);
   if (!pageEl) throw new Error("select inside a page");
   const n = +pageEl.dataset.pageNumber;
@@ -111,12 +117,27 @@ async function capture(sel) {
   const resp = await fetch(`/api/snapshot?pdf=${encodeURIComponent(REL)}&ext=.jpg`, { method: "POST", body: blob });
   const j = await resp.json();
   if (!resp.ok) throw new Error(j.error);
-  toast(`Saved <b>${j.file}</b> (page ${n}, ${w}×${h})`);
+  if (!mark) return toast(`Saved <b>${j.file}</b> (page ${n}, ${w}×${h})`);
+  // Snip & mark: open the saved snip in the editor; saving overwrites it
+  const key = j.entry?.key || entryKey, cat = REL.split("/")[0];
+  window.bgEditImage(`/files/${encodeURIComponent(cat)}/${encodeURIComponent(j.file)}`, {
+    title: `${j.file} (page ${n})`, type: "image/jpeg",
+    onSave: async (edited) => {
+      const r = await fetch(`/api/entry/replace-image?key=${encodeURIComponent(key)}&file=${encodeURIComponent(j.file)}`, { method: "POST", body: edited });
+      const k = await r.json(); if (!r.ok) throw new Error(k.error);
+      toast(`Saved <b>${j.file}</b> with your marks`);
+    },
+    onCancel: () => toast(`Saved <b>${j.file}</b> without marks`),
+  });
 }
 
-btn.addEventListener("click", startSnip);
+btn.addEventListener("click", () => startSnip(false));
+markBtn.addEventListener("click", () => startSnip(true));
 window.addEventListener("keydown", (e) => {
-  if (e.altKey && e.code === "KeyS") { e.preventDefault(); startSnip(); }
+  if (e.altKey && e.code === "KeyS") { e.preventDefault(); startSnip(false); }
+  if (e.altKey && e.code === "KeyM") { e.preventDefault(); startSnip(true); }
+  if (e.altKey && e.code === "KeyN") { e.preventDefault(); toggleNotes(); }
+  if (e.key === "Escape" && notePanel) { closeNotes(); }
   if (e.altKey && e.code === "KeyD") { e.preventDefault(); toggleStar(); }
   if (e.altKey && e.code === "KeyE") { e.preventDefault(); toggleEdit(); }
   if (e.altKey && e.code === "KeyC") { e.preventDefault(); copyBib(e.shiftKey); }
@@ -141,6 +162,7 @@ function splitKey(k) { const m = k.match(/^(.*?)-(\d{4})-(.*?)(-\d+)?$/); return
 const setKeyIn = (bib, k) => bib.replace(/(@\w+\s*\{\s*)([^,\s]+)(\s*,)/, `$1${k}$3`);
 function closeEdit() { editPanel?.remove(); editPanel = null; editBtn.classList.remove("on"); }
 async function toggleEdit() {
+  if (notePanel) closeNotes();
   if (editPanel) return closeEdit();
   if (!entryKey) return;
   const key = entryKey;
@@ -282,3 +304,47 @@ function goGallery() {
   document.addEventListener("scroll", hide, true);
   window.addEventListener("blur", hide);
 })();
+
+// ---- notes (bib field `biji`), same notes as the cards in the gallery
+const noteBtn = document.createElement("button");
+noteBtn.id = "bg-note"; noteBtn.textContent = "✍ Take note"; noteBtn.style.display = "none";
+noteBtn.title = "Write a note on this paper; it shows as a box on its gallery card (Alt+N)";
+document.body.appendChild(noteBtn);
+noteBtn.addEventListener("click", () => toggleNotes());
+let notePanel = null;
+function closeNotes() { notePanel?.remove(); notePanel = null; noteBtn.classList.remove("on"); }
+function toggleNotes() { if (notePanel) return closeNotes(); openNotes(); }
+async function openNotes() {
+  if (!entryKey) return;
+  if (editPanel) closeEdit();
+  notePanel = document.createElement("div"); notePanel.id = "bg-panel"; notePanel.className = "bg-notes";
+  document.body.appendChild(notePanel); noteBtn.classList.add("on");
+  const post = async (body) => {
+    const r = await fetch("/api/entry/note", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: entryKey, ...body }) });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error); return j;
+  };
+  const render = (notes) => {
+    notePanel.innerHTML = `
+      <div class="bg-head"><b>Notes</b><button class="bg-x" title="Close (Esc)">×</button></div>
+      <div class="bg-sub">${esc(entryKey)}</div>
+      <div class="bg-notelist">${notes.length ? notes.map((n, i) => `<div class="bg-noteitem"><div>${esc(n)}</div><button class="bg-notedel" data-i="${i}" title="Delete this note">×</button></div>`).join("") : '<div class="bg-empty">No notes yet.</div>'}</div>
+      <label>New note</label>
+      <textarea id="bg-newnote" placeholder="Write a note… (⌘/Ctrl+Enter to save)"></textarea>
+      <div class="bg-btns"><button id="bg-notesave" class="bg-primary">Save note</button></div>`;
+    notePanel.querySelector(".bg-x").onclick = closeNotes;
+    const ta = notePanel.querySelector("#bg-newnote"); setTimeout(() => ta.focus(), 30);
+    const save = async () => {
+      const t = ta.value.trim(); if (!t) return;
+      try { const v = await post({ text: t }); toast("Note saved"); render(v.notes || []); } catch (e) { toast("Note failed: " + esc(e.message), 5000); }
+    };
+    notePanel.querySelector("#bg-notesave").onclick = save;
+    ta.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) save(); if (e.key === "Escape") closeNotes(); });
+    notePanel.querySelectorAll(".bg-notedel").forEach((b) => b.onclick = async () => {
+      const preview = notes[+b.dataset.i].slice(0, 120);
+      if (!confirm(`Delete this note?\n\n“${preview}”\n\nThis cannot be undone.`)) return;
+      try { const v = await post({ index: +b.dataset.i, delete: true }); toast("Note deleted"); render(v.notes || []); } catch (e) { toast("Delete failed: " + esc(e.message), 5000); }
+    });
+  };
+  try { render((await jget("/api/entry?key=" + encodeURIComponent(entryKey))).notes || []); }
+  catch (e) { toast("Could not load notes: " + esc(e.message), 5000); closeNotes(); }
+}

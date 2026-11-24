@@ -152,6 +152,23 @@ document.addEventListener("click", async (ev) => {
   noteEditor(key, +box.dataset.i, box.querySelector(".note-text").textContent);
 }, true);
 
+// ---------------------------------------------------------------- image mark-up (imgedit.js)
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest(".img-edit");
+  if (!b) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const key = b.closest(".entry").dataset.key, file = b.dataset.file;
+  const src = b.closest(".image").querySelector("img").getAttribute("src").split("?")[0];
+  window.bgEditImage(src, {
+    title: file,
+    onSave: async (blob) => {
+      const r = await fetch(`/api/entry/replace-image?key=${encodeURIComponent(key)}&file=${encodeURIComponent(file)}`, { method: "POST", body: blob });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error);
+      toast("Image saved"); refresh();
+    },
+  });
+}, true);
+
 // ---------------------------------------------------------------- image delete
 document.addEventListener("click", async (ev) => {
   const b = ev.target.closest(".img-del");

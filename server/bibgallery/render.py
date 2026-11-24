@@ -99,12 +99,14 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
         else:
             out.append(f'<div class="note"><div class="note-text">{escape(note)}</div></div>')
     for img in v["images"]:
-        src = f"/files/{_q(cat)}/{_q(img)}" if dynamic else f"{static_prefix}{_q(cat)}/{_q(img)}"
+        ver = (v.get("image_ver") or {}).get(img)
+        src = (f"/files/{_q(cat)}/{_q(img)}" + (f"?v={ver}" if ver else "")) if dynamic else f"{static_prefix}{_q(cat)}/{_q(img)}"
         im = f'<img loading="lazy" src="{src}" data-file="{escape(img)}" draggable="false">'
         im = f'<a href="{pdf_href}">{im}</a>' if pdf_href else im
-        dele = (f'<button class="img-del" data-file="{escape(img)}" title="Delete this image">×</button>'
+        dele = (f'<button class="img-edit" data-file="{escape(img)}" title="Mark up this image: pen, highlighter, text">{ICONS["edit"]}</button>'
+                f'<button class="img-del" data-file="{escape(img)}" title="Delete this image">×</button>'
                 if dynamic else "")
-        drag = ' draggable="true" title="Drag to reorder"' if dynamic else ""
+        drag = ' draggable="true"' if dynamic else ""
         out.append(f'<div class="image"{drag}>{im}{dele}</div>')
     out.append("</div>")
     return "\n".join(out)
@@ -359,7 +361,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
 def page(title, sidebar, content, dynamic, category=""):
-    script = ('<script src="/static/gallery.js" defer></script>' if dynamic else "") + FILTER_JS
+    script = ('<link rel="stylesheet" href="/static/imgedit.css"><script src="/static/imgedit.js" defer></script>'
+              '<script src="/static/gallery.js" defer></script>' if dynamic else "") + FILTER_JS
     font_base = "/static/fonts/" if dynamic else "../server/static/fonts/"
     return f"""<!DOCTYPE html>
 <html>
