@@ -189,8 +189,8 @@ def category_body(store, name, dynamic=True, static_prefix=""):
 
 def _nav(store, current, dynamic):
     if not dynamic:
-        opts = "".join(f'<p><a href="{_q(c)}.html" target="_self">{escape(c.replace("-", " "))}</a></p>'
-                       for c in store.categories)
+        opts = '<p><a href="index.html" target="_self"><i>All categories</i></a></p>' + "".join(
+            f'<p><a href="{_q(c)}.html" target="_self">{escape(c.replace("-", " "))}</a></p>' for c in store.categories)
         return (f'<div class="nav"><a href="index.html" target="_self"><b>BibGallery</b></a><span class="zoom"><button type="button" data-zoom="-1" aria-label="Shorter rows" data-tip="Shorter rows">−</button><button type="button" data-zoom="1" aria-label="Taller rows" data-tip="Taller rows">+</button></span></div>'
                 f'<details><summary>{escape(current.replace("-", " ") or "Categories")}</summary>{opts}</details><hr>')
     opts = "".join(f'<option value="{escape(c)}"{" selected" if c == current else ""}>{escape(c.replace("-", " "))}</option>'
