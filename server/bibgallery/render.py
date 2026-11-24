@@ -227,10 +227,15 @@ def category_page(store, name, dynamic=False, static_prefix=""):
 def index_page(store, static=False):
     dynamic = not static
     rows = []
-    for c in store.categories_summary():
+    cats = store.categories_summary()
+    most = max([c["entries"] for c in cats] + [1])
+    for c in cats:
         href = f"{_q(c['name'])}.html" if static else f"/c/{_q(c['name'])}"
+        n = c["entries"]
+        pct = 100 * n / most
         rows.append(f'<a class="cat-tile" href="{href}" target="_self"><b>{escape(c["name"].replace("-", " "))}</b>'
-                    f'<span>{c["entries"]} entries</span></a>')
+                    f'<span>{n} {"entry" if n == 1 else "entries"}</span>'
+                    f'<i class="bar" title="{n} of {most} (largest category)"><i style="width:{pct:.1f}%"></i></i></a>')
     content = '<div class="theme-box"><h2>Categories</h2>' + "".join(rows) + "</div>"
     return page("BibGallery", _nav(store, "", dynamic), content, dynamic)
 

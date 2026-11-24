@@ -166,13 +166,16 @@ body.only-incomplete #themes p:not(.has-incomplete),
 body.only-mine #themes p:not(.has-mine) { display: none; }
 
 /* ---------- index page */
-.cat-tile { display: inline-flex; flex-direction: column; justify-content: flex-end; gap: 4px; width: 210px; height: 104px;
+.cat-tile { display: inline-flex; flex-direction: column; justify-content: flex-end; gap: 4px; width: 210px; height: 124px;
   margin: 8px; padding: 16px; vertical-align: top; text-decoration: none; color: var(--ink);
   background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow);
   transition: transform .12s ease, box-shadow .12s ease; }
 .cat-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-hi); }
 .cat-tile b { font-size: 18px; font-weight: 700; }
 .cat-tile span { font-size: 13.5px; color: var(--muted); }
+/* entry count relative to the largest category */
+.cat-tile .bar { display: block; height: 5px; margin-top: 4px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.cat-tile .bar i { display: block; height: 100%; min-width: 4px; border-radius: 3px; background: var(--accent); }
 
 /* ---------- modal */
 .modal-bg { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
