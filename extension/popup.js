@@ -63,7 +63,7 @@ async function init() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const url = realPdfUrl(tab?.url || "");
   if (url.startsWith(base + "/static/pdfjs/")) {
-    msg("You're in the BibGallery reader: use ✂ Snip (bottom right) or Alt+S to screenshot a region.");
+    msg("You're in the BibGallery reader: use ✂ Snip (bottom right) or ⌃⌘A (Mac) / Ctrl+Alt+A (Windows) to screenshot a region.");
   } else if (url.startsWith("file://")) {
     if (!/\.pdf(?:$|[?#])/i.test(url)) return msg("Open a PDF to save or screenshot it.");
     const r = await api("resolve-file?path=" + encodeURIComponent(url));
