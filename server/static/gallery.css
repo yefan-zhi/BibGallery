@@ -29,7 +29,10 @@ a { color: inherit; }
 /* sidebar scrollbar: invisible until the pointer is over the sidebar */
 .sidebar { scrollbar-width: thin; scrollbar-color: transparent transparent; transition: scrollbar-color .2s; }
 .sidebar:hover { scrollbar-color: rgba(60, 50, 40, .28) transparent; }
-.sidebar { width: 250px; flex-shrink: 0; margin: 16px 0 16px 16px; padding: 20px 16px; overflow-y: auto;
+/* the (auto-hidden) scrollbar counts as zero width: its 11px gutter is always reserved and taken out of the
+   right padding, so the sidebar content sits in the same place whether or not the sidebar scrolls */
+.sidebar { scrollbar-gutter: stable; }
+.sidebar { width: 250px; flex-shrink: 0; margin: 16px 0 16px 16px; padding: 20px 5px 20px 16px; overflow-y: auto;
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
 .content { flex: 1; overflow-y: auto; padding: 8px 28px 40px 24px; }
 
