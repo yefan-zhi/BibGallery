@@ -93,7 +93,7 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 .entry { display: contents; }
 .title-box, .image { display: inline-flex; vertical-align: top; margin: 8px; }
 .title-box { container-type: size; position: relative; width: var(--card-w); height: var(--img-h); padding: 12px 14px 12px;
-  flex-direction: column; justify-content: center; align-items: center; text-align: center; overflow: hidden;
+  flex-direction: column; justify-content: flex-start; align-items: center; text-align: center; overflow: hidden;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
   transition: transform .12s ease, box-shadow .12s ease; }
 .title-box:hover { transform: translateY(-1px); box-shadow: var(--shadow-hi); }
@@ -111,7 +111,11 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 .title-box.incomplete { background: var(--incomplete); border-color: var(--incomplete-line); }
 .title-box.incomplete h4 .s { color: #8f1a14; }
 .title-box.incomplete .divider { background: var(--incomplete-line); }
-.star-badge { position: absolute; top: 9px; left: 10px; font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 18px; line-height: 1; color: #e3a500; }
+.star-badge { position: absolute; z-index: 2; top: 9px; left: 10px; padding: 0; border: 0; background: none;
+  font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 18px; line-height: 1; color: #e3a500; }
+button.star-badge { cursor: pointer; color: #c9a74a; opacity: .55; transition: opacity .15s, transform .15s; }
+button.star-badge.on { color: #e3a500; opacity: 1; }
+button.star-badge:hover { opacity: 1; transform: scale(1.15); }
 /* tags sit in the flow under the title; the title is centred in the space above them */
 .card-foot { flex: none; align-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 6px; }
 .card-foot .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1;
@@ -125,7 +129,7 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 .title-box::before, .title-box::after { content: ""; flex: 1 1 0; min-height: 0; }
 .title-box::after { order: 1; }
 .title-box .card-foot { order: 2; }
-.title-box.starred::before { min-height: 16px; }
+.title-box:has(.star-badge)::before { min-height: 16px; }
 .title-box.has-foot h4 a, .title-box.has-foot h4 .t { -webkit-line-clamp: 3; }
 /* crowded cards (two rows of tags + venue): one-line title so the key clears the star badge */
 .title-box.has-foot:has(.tag:nth-child(3)):has(.venue) h4 a, .title-box.has-foot:has(.tag:nth-child(3)):has(.venue) h4 .t { -webkit-line-clamp: 1; }
@@ -218,12 +222,13 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 @keyframes bg-flash { 0%, 60% { box-shadow: 0 0 0 4px #e3a500, var(--shadow); } 100% { box-shadow: var(--shadow); } }
 .title-box.flash { animation: bg-flash 2.4s ease-out; }
 
-/* row-height zoom: fit the (fixed-size) text to the card height */
+/* row-height zoom: fit the (fixed-size) text to the card height. Heights are the card's inner (content-box) height:
+   50% rows = 200px cards = ~176px inner, so none of these apply at the default size */
 @container (min-height: 250px) { .title-box h4 a, .title-box h4 .t { -webkit-line-clamp: 6 !important; } }
-@container (min-height: 320px) { .title-box h4 a, .title-box h4 .t { -webkit-line-clamp: 9 !important; } }
-@container (max-height: 175px) { .title-box:not(:has(.tag:nth-child(3))) h4 a, .title-box:not(:has(.tag:nth-child(3))) h4 .t { -webkit-line-clamp: 2 !important; } }
-@container (max-height: 150px) { .title-box h4 a, .title-box h4 .t { -webkit-line-clamp: 1 !important; } .title-box h4 .venue { display: none; } }
-@container (max-height: 125px) { .title-box .divider, .title-box h4 a, .title-box h4 .t { display: none; } }
+@container (min-height: 290px) { .title-box h4 a, .title-box h4 .t { -webkit-line-clamp: 9 !important; } }
+@container (max-height: 160px) { .title-box:not(:has(.tag:nth-child(3))) h4 a, .title-box:not(:has(.tag:nth-child(3))) h4 .t { -webkit-line-clamp: 2 !important; } }
+@container (max-height: 140px) { .title-box h4 a, .title-box h4 .t { -webkit-line-clamp: 1 !important; } .title-box h4 .venue { display: none; } }
+@container (max-height: 110px) { .title-box .divider, .title-box h4 a, .title-box h4 .t { display: none; } }
 
 /* very low rows (10-20%): key only, on one line, star beside it */
 html[data-rowzoom="10"] .title-box, html[data-rowzoom="20"] .title-box { padding-top: 4px; padding-bottom: 4px; }
@@ -234,6 +239,6 @@ html[data-rowzoom="10"] .title-box .divider, html[data-rowzoom="20"] .title-box 
 html[data-rowzoom="10"] .title-box h4 a, html[data-rowzoom="20"] .title-box h4 a,
 html[data-rowzoom="10"] .title-box h4 .t, html[data-rowzoom="20"] .title-box h4 .t { display: none; }
 html[data-rowzoom="10"] .title-box h4 .s, html[data-rowzoom="20"] .title-box h4 .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html[data-rowzoom="10"] .title-box.starred h4, html[data-rowzoom="20"] .title-box.starred h4 { padding-left: 14px; }
+html[data-rowzoom="10"] .title-box:has(.star-badge) h4, html[data-rowzoom="20"] .title-box:has(.star-badge) h4 { padding-left: 14px; }
 html[data-rowzoom="10"] .star-badge, html[data-rowzoom="20"] .star-badge { top: 50%; left: 8px; transform: translateY(-50%); font-size: 14px; }
 html[data-rowzoom="10"] .title-box .tools, html[data-rowzoom="20"] .title-box .tools { top: 50%; transform: translateY(-50%); }

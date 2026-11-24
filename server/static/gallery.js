@@ -164,7 +164,7 @@ document.addEventListener("dragend", async () => {
 
 // ---------------------------------------------------------------- card actions
 document.addEventListener("click", async (ev) => {
-  const btn = ev.target.closest(".tools button");
+  const btn = ev.target.closest(".tools button, button.star-badge");
   if (!btn) return;
   ev.preventDefault(); ev.stopPropagation();
   const key = btn.closest(".entry").dataset.key;

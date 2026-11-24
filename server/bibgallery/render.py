@@ -41,7 +41,11 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
     key = escape(v["key"])
     link = f'<a href="{pdf_href}">{title}</a>' if pdf_href else f'<span class="t">{title}</span>'
     tools = ""
-    star = '<span class="star-badge" title="Starred">★</span>' if v.get("star") else ""
+    if dynamic:  # top-left toggle: hollow = not starred, click to star
+        star = (f'<button class="star-badge{" on" if v.get("star") else ""}" data-act="star" '
+                f'title="{"Unstar" if v.get("star") else "Star"}">{"★" if v.get("star") else "☆"}</button>')
+    else:
+        star = '<span class="star-badge on" title="Starred">★</span>' if v.get("star") else ""
     tags = (['<span class="tag pending">PENDING</span>'] if v.get("pending") else []) + \
            (['<span class="tag misc">MISC</span>'] if v.get("misc") else
             ['<span class="tag nopdf">NO PDF</span>'] if not v["pdf"] else []) + \
@@ -55,7 +59,6 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
             complete_btn = '<button data-act="complete" data-on="0" title="Undo manual complete">↺</button>'
         tools = ('<div class="tools">' + complete_btn +
                  f'<button data-act="pending" data-on="{0 if v.get("pending") else 1}" title="{"Remove from pending" if v.get("pending") else "Mark as pending (hidden unless Show pending is on)"}">{"▶" if v.get("pending") else "⏸"}</button>'
-                 f'<button data-act="star" title="{"Unstar" if v.get("star") else "Star"}">{"★" if v.get("star") else "☆"}</button>'
                  '<button data-act="copy" title="Copy BibTeX (Shift-click: LaTeX-encoded)">⧉</button>'
                  '<button data-act="edit" title="Edit"><span class="flip">✎</span></button>'
                  + ('' if v["pdf"] else '<button data-act="attach" title="Attach a PDF (or drop files here)">＋</button>') +
@@ -163,6 +166,7 @@ FILTER_JS = """<script>
       var cb = document.getElementById(id);
       if (cb) cb.checked = on;
     }
+    if (window.bgFitCards) window.bgFitCards();
   };
   document.addEventListener("change", function (e) {
     if (!(e.target.id in F)) return;
@@ -171,6 +175,26 @@ FILTER_JS = """<script>
   });
   document.addEventListener("DOMContentLoaded", window.bgSyncFilter);
 })();
+// Cards whose key + venue + title are taller than the card: drop title lines until it all fits.
+window.bgFitCards = function () {
+  var boxes = Array.prototype.slice.call(document.querySelectorAll(".title-box"));
+  var titles = boxes.map(function (b) { var t = b.querySelector("h4 a, h4 .t"); if (t) t.style.removeProperty("-webkit-line-clamp"); return t; });
+  function over(b) {  // last line of content runs past the card's edge (bottom padding may be used)
+    var f = b.querySelector(".card-foot"), h = b.querySelector("h4");
+    var last = f && f.offsetParent ? f : h;
+    return last.getBoundingClientRect().bottom > b.getBoundingClientRect().bottom - 3;
+  }
+  boxes.forEach(function (b, i) {
+    var t = titles[i];
+    if (!t || !b.clientHeight || !over(b)) return;
+    var n = parseInt(getComputedStyle(t).webkitLineClamp, 10) || 4;
+    while (n > 1 && over(b)) { n--; t.style.setProperty("-webkit-line-clamp", String(n), "important"); }
+  });
+};
+document.addEventListener("DOMContentLoaded", function () {
+  window.bgFitCards();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(window.bgFitCards);
+});
 // Row-height zoom: 50% = 200px rows (the original size), 10%..100% in 10% steps; font size unchanged.
 (function () {
   var Z = 50;
@@ -190,7 +214,7 @@ FILTER_JS = """<script>
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("button[data-zoom]");
     if (!b) return;
-    Z += 10 * parseInt(b.dataset.zoom, 10); apply();
+    Z += 10 * parseInt(b.dataset.zoom, 10); apply(); window.bgFitCards();
     try { localStorage.setItem("bg-rowzoom", String(Z)); } catch (err) {}
   });
   document.addEventListener("DOMContentLoaded", apply);
