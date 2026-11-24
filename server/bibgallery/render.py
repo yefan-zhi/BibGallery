@@ -97,7 +97,7 @@ def _filters(views):
         rows.append(f'<div class="filter f-{f}" data-f="{f}">'
                     f'<span class="seg"><button type="button" data-v="show" title="Show {low}">✓</button>'
                     f'<button type="button" data-v="hide" title="Hide {low}">✕</button>'
-                    f'<button type="button" data-v="only" title="Only {low}">◉</button></span>'
+                    f'<button type="button" data-v="only" title="Only {low}"><svg viewBox="0 0 14 14" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.2"/><path d="M7 .8v3M7 10.2v3M.8 7h3M10.2 7h3"/></svg></button></span>'
                     f'<span class="flabel">{label}</span><span class="count">{n}</span></div>')
     return '<div class="filters">' + "".join(rows) + "</div>"
 

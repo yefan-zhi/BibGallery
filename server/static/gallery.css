@@ -31,7 +31,7 @@ a { color: inherit; }
 .sidebar:hover { scrollbar-color: rgba(60, 50, 40, .28) transparent; }
 /* the (auto-hidden) scrollbar counts as zero width: its 11px gutter is always reserved and taken out of the
    right padding, so the sidebar content sits in the same place whether or not the sidebar scrolls */
-.sidebar { scrollbar-gutter: stable; }
+.sidebar { scrollbar-gutter: stable; overflow-x: hidden; }
 .sidebar { width: 250px; flex-shrink: 0; margin: 16px 0 16px 16px; padding: 20px 5px 20px 16px; overflow-y: auto;
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
 .content { flex: 1; overflow-y: auto; padding: 8px 28px 40px 24px; }
@@ -62,11 +62,13 @@ a { color: inherit; }
 
 .sidebar .filter { display: flex; align-items: center; gap: 8px; padding: 3px 0; margin: 0; font-size: 14.5px; user-select: none; }
 .sidebar .filter .flabel { flex: 1; min-width: 0; }
-/* ✓ show | ✕ hide | ◉ only: same segmented style as the zoom − | + */
+/* ✓ show | ✕ hide | ⌖ only: same segmented style as the zoom − | + */
 .sidebar .filter .seg { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--bg); }
 .sidebar .filter .seg button { width: 21px; height: 20px; padding: 0; font: 12px -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; line-height: 1;
   color: var(--muted); background: transparent; border: 0; border-radius: 0; cursor: pointer; }
 .sidebar .filter .seg button + button { border-left: 1px solid var(--line); }
+.sidebar .filter .seg button svg { display: block; margin: auto; }
+.sidebar .filter .seg button.on svg { stroke-width: 2; }
 .sidebar .filter .seg button:hover { color: var(--accent); background: var(--panel); }
 .sidebar .filter .seg button.on { color: var(--accent); background: var(--panel); font-weight: 700; }
 .sidebar .filter .count { min-width: 24px; text-align: center; font-size: 12.5px; padding: 1px 7px; border-radius: 10px; }
@@ -75,7 +77,7 @@ a { color: inherit; }
 .sidebar .filters { margin-bottom: 10px; }
 
 #themes p { margin: 0; }
-#themes a { display: flex; align-items: baseline; gap: 6px; padding: 4px 8px; margin: 0 -8px; border-radius: 6px;
+#themes a { display: flex; align-items: baseline; gap: 6px; padding: 4px 5px 4px 8px; margin: 0 -5px 0 -8px; border-radius: 6px;
   text-decoration: none; font-size: 15px; color: var(--ink); }
 #themes a:hover { background: var(--bg); color: var(--accent); }
 #themes a .n { margin-left: auto; font-size: 12.5px; color: var(--muted); }
