@@ -399,7 +399,6 @@ class Store:
             "misc": entry.entry_type.lower() == "misc",
             # @misc (websites, software, datasets...) is never "incomplete"
             "incomplete": (entry.entry_type.lower() != "misc" and not is_flag(entry, "complete")
-                           and not is_flag(entry, "pending")
                            and (not pdf or not images)),
             "pdf": pdf,
             "images": images,
