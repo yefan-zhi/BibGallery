@@ -144,7 +144,7 @@ button.star-badge:hover { opacity: 1; transform: scale(1.15); }
 .title-box::before, .title-box::after { content: ""; flex: 1 1 0; min-height: 0; }
 .title-box::after { order: 1; }
 .title-box .card-foot { order: 2; }
-.title-box:has(.star-badge)::before { min-height: 16px; }
+/* the star floats over the card: it may cover a bit of a long key, so no space is reserved for it */
 .title-box.has-foot h4 a, .title-box.has-foot h4 .t { -webkit-line-clamp: 3; }
 /* crowded cards (two rows of tags + venue): one-line title so the key clears the star badge */
 .title-box.has-foot:has(.tag:nth-child(3)):has(.venue) h4 a, .title-box.has-foot:has(.tag:nth-child(3)):has(.venue) h4 .t { -webkit-line-clamp: 1; }
