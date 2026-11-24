@@ -37,10 +37,12 @@ a { color: inherit; }
 .nav { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
 .nav a { text-decoration: none; font-size: 21px; }
 .nav a b { font-weight: 700; }
-.nav .zoom { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
-.nav .zoom button { width: 22px; height: 22px; padding: 0; font: inherit; font-size: 15px; line-height: 1; color: var(--ink);
-  background: var(--bg); border: 1px solid var(--line); border-radius: 5px; cursor: pointer; }
-.nav .zoom button:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+/* segmented − | + control */
+.nav .zoom { display: inline-flex; margin-left: auto; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--bg); }
+.nav .zoom button { width: 26px; height: 22px; padding: 0; font: inherit; font-size: 15px; line-height: 1; color: var(--ink);
+  background: transparent; border: 0; border-radius: 0; cursor: pointer; }
+.nav .zoom button + button { border-left: 1px solid var(--line); }
+.nav .zoom button:hover:not(:disabled) { color: var(--accent); background: var(--panel); }
 .nav .zoom button:disabled { opacity: .35; cursor: default; }
 #live { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #c9c3b8; transition: background .3s; }
 #live.on { background: #3a9a52; }
