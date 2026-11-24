@@ -13,6 +13,12 @@
   button:disabled { opacity: .5; cursor: default; }
   input { width: 100%; box-sizing: border-box; font: inherit; padding: 6px; border: 1px solid #ccc; border-radius: 5px; }
   #status { font-size: 12px; color: #555; }
+  .qwrap { position: relative; }
+  .qwrap input { padding-right: 28px; }
+  #qclear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; margin: 0; padding: 0;
+    border: 0; border-radius: 50%; background: #ccc; color: #fff; font-size: 13px; line-height: 18px; text-align: center; cursor: pointer; }
+  #qclear:hover { background: #D0121B; }
+  #qclear[hidden] { display: none; }
   .bad { color: #D0121B; }
   .cats { max-height: 260px; overflow-y: auto; }
   .cats a { display: flex; justify-content: space-between; padding: 4px 6px; border-radius: 4px; color: #111; text-decoration: none; cursor: pointer; }
@@ -33,7 +39,7 @@
 <section><div id="status">Connecting…</div></section>
 <section id="actions"></section>
 <section>
-  <input id="q" placeholder="Search all categories…" autocomplete="off">
+  <div class="qwrap"><input id="q" placeholder="Search all categories…" autocomplete="off"><button id="qclear" title="Clear search" hidden>×</button></div>
   <div id="results"></div>
   <button id="newentry">＋ New entry from DOI / arXiv / BibTeX</button>
 </section>

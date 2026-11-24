@@ -269,8 +269,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, {"key": st.suggest_key(qs.get("author", ""), qs.get("year", ""),
                                                              qs.get("theme", ""), qs.get("exclude"))})
             if name == "search-html":
-                results, html = render.search_content(st, qs.get("q", ""))
-                return self.send(200, {"html": html, "count": len(results)})
+                results, html, sidebar = render.search_content(st, qs.get("q", ""))
+                return self.send(200, {"html": html, "sidebar": sidebar, "count": len(results)})
             if name == "fragment":
                 sb, content = render.category_body(st, qs["category"], dynamic=True)
                 return self.send(200, {"sidebar": sb, "content": content, "version": st.version})

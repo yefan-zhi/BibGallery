@@ -49,7 +49,7 @@ function connect() {
 
 // ---------------------------------------------------------------- live search
 const IS_SEARCH = location.pathname === "/search";
-let searchQ = "", searchTimer = null, searchSeq = 0, savedContent = null;
+let searchQ = "", searchTimer = null, searchSeq = 0, savedContent = null, savedSidebar = null;
 async function runSearch(q) {
   const seq = ++searchSeq;
   const main = $("main.content");
@@ -57,24 +57,39 @@ async function runSearch(q) {
   if (seq !== searchSeq) return;  // a newer keystroke already answered
   main.innerHTML = r.html;
   main.scrollTop = 0;
+  // sidebar lists the categories of the results (with counts), live
+  const side = $("#themes"); if (side && r.sidebar != null) side.innerHTML = r.sidebar;
   window.bgSyncFilter?.();
 }
 const qbox = document.querySelector('.sidebar input[name=q]');
 if (qbox) {
   if (IS_SEARCH) { qbox.value = new URLSearchParams(location.search).get("q") || ""; searchQ = qbox.value.trim(); }
   qbox.closest("form").addEventListener("submit", (e) => e.preventDefault());
+  // × clear button (and Esc): empty the box and go back to the normal page
+  const qclear = qbox.parentNode.querySelector(".qclear");
+  const syncClear = () => { if (qclear) qclear.hidden = !qbox.value; };
+  const clearSearch = () => { qbox.value = ""; syncClear(); qbox.dispatchEvent(new Event("input")); qbox.focus(); };
+  qclear?.addEventListener("click", clearSearch);
+  qbox.addEventListener("keydown", (e) => { if (e.key === "Escape" && qbox.value) { e.preventDefault(); clearSearch(); } });
+  qbox.addEventListener("input", syncClear);
+  syncClear();
   qbox.addEventListener("input", () => {
     clearTimeout(searchTimer);
+    if (CATEGORY) return window.bgSetSearch?.(qbox.value.trim());  // category page: search only here, in the page
     searchTimer = setTimeout(async () => {
       const q = qbox.value.trim();
       if (IS_SEARCH) history.replaceState(null, "", "/search?q=" + encodeURIComponent(q));
       if (!q) {
         searchQ = ""; searchSeq++;
-        if (CATEGORY) { if (savedContent !== null) { $("main.content").innerHTML = savedContent; savedContent = null; } refresh(); }
+        if (!IS_SEARCH) {  // category or home page: put the page back as it was
+          if (savedContent !== null) { $("main.content").innerHTML = savedContent; savedContent = null; }
+          if (savedSidebar !== null) { $("#themes").innerHTML = savedSidebar; savedSidebar = null; }
+          window.bgSyncFilter?.(); if (CATEGORY) refresh();
+        }
         else runSearch("");
         return;
       }
-      if (!searchQ && CATEGORY && savedContent === null) savedContent = $("main.content").innerHTML;
+      if (!searchQ && !IS_SEARCH && savedContent === null) { savedContent = $("main.content").innerHTML; savedSidebar = $("#themes").innerHTML; }
       searchQ = q;
       runSearch(q).catch((e) => console.warn(e));
     }, 180);
@@ -102,7 +117,7 @@ window.addEventListener("hashchange", focusEntry);
 setTimeout(focusEntry, 50);
 connect();
 
-$("#catsel")?.addEventListener("change", (e) => (location.href = "/c/" + encodeURIComponent(e.target.value)));
+$("#catsel")?.addEventListener("change", (e) => (location.href = e.target.value ? "/c/" + encodeURIComponent(e.target.value) : "/"));
 $("#newentry")?.addEventListener("click", () => window.open("/new" + (CATEGORY ? "?category=" + encodeURIComponent(CATEGORY) : ""), "_blank"));
 
 // ---------------------------------------------------------------- theme stars

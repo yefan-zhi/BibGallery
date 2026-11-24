@@ -273,3 +273,12 @@ html[data-rowzoom="10"] .title-box .tools, html[data-rowzoom="20"] .title-box .t
 /* citation key on a card: click to copy */
 .title-box h4 .s { cursor: pointer; transition: color .12s; }
 .title-box h4 .s:hover { color: #1a1815; }
+
+/* search box clear button */
+.sidebar .qform { position: relative; }
+.sidebar .qform input[name=q] { padding-right: 30px; }
+.sidebar .qclear { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; padding: 0;
+  border: 0; border-radius: 50%; background: #d9d3c8; color: #fff; font-size: 14px; line-height: 20px; cursor: pointer; }
+.sidebar .qclear:hover { background: var(--accent); }
+.sidebar .qclear[hidden] { display: none; }
+#search-head[hidden] { display: none; }

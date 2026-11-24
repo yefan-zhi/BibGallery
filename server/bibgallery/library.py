@@ -516,7 +516,8 @@ class Store:
         res = []
         for cat, e in self.all_entries():
             hay = " ".join([e.key, field_str(e, "title"), field_str(e, "author"),
-                            field_str(e, "year"), field_str(e, "doi"), cat.name]).lower()
+                            field_str(e, "year"), field_str(e, "doi"), field_str(e, "theme"),
+                            field_str(e, "biji"), cat.name]).lower()
             if all(t in hay for t in terms):
                 res.append(self.entry_view(cat, e))
                 if len(res) >= limit:

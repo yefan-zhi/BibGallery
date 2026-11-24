@@ -98,7 +98,9 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
     box_cls = ("title-box" + (" starred" if v.get("star") else "") + (" incomplete" if v.get("incomplete") else "") + (" misc" if v.get("misc") else "") + (" pending" if v.get("pending") else "")
                + (" has-foot" if tags else ""))
     ent_cls = "entry" + (" is-incomplete" if v.get("incomplete") else "") + (" is-mine" if v.get("mine") else "") + (" is-pending" if v.get("pending") else "")
-    out = [f'<div class="{ent_cls}" data-key="{key}" data-category="{escape(cat)}">'
+    hay = " ".join(str(x) for x in (v["key"], v["title"], v.get("author", ""), v.get("year", ""), v.get("doi", ""),
+                                     v.get("venue", ""), v["theme"], cat, *(v.get("notes") or [])) if x)
+    out = [f'<div class="{ent_cls}" data-key="{key}" data-category="{escape(cat)}" data-q="{escape(hay.lower())}">'
            f'<div class="{box_cls}"{tip}>{star}{tools}<h4><div class="s" title="">{key}</div>{venue}<div class="divider"></div>{link}</h4>{mine}</div>']
     for i, note in enumerate(v.get("notes") or []):
         if dynamic:
@@ -158,6 +160,7 @@ def category_body(store, name, dynamic=True, static_prefix=""):
         groups.setdefault(v["theme"], []).append(v)
     allv = [v for vs in groups.values() for v in vs]
     content, sidebar = [], [_filters(allv)]
+    content.append('<div id="search-head" class="theme-box search-box" hidden><h2><span><span class="n">0</span> matching entries</span></h2></div>')
     starred = [v for theme in sorted(groups) for v in groups[theme] if v["star"]]
     if starred:
         content.append(f'<span id="__starred"></span><div class="theme-box starred-box"><h2><span class="theme-star static">★</span>Starred<span class="tcount">{len(starred)}</span></h2>')
@@ -192,12 +195,13 @@ def _nav(store, current, dynamic):
                 f'<details><summary>{escape(current.replace("-", " ") or "Categories")}</summary>{opts}</details><hr>')
     opts = "".join(f'<option value="{escape(c)}"{" selected" if c == current else ""}>{escape(c.replace("-", " "))}</option>'
                    for c in store.categories)
-    if not current:
-        opts = '<option value="" selected>Choose a category…</option>' + opts
+    # "All categories" goes to the home page
+    opts = f'<option value=""{" selected" if not current else ""}>All categories</option>' + opts
     return ('<div class="nav"><span id="live" title="Live updates"></span><a href="/" target="_self"><b>BibGallery</b></a>'
             '<span class="zoom"><button type="button" data-zoom="-1" aria-label="Shorter rows" data-tip="Shorter rows">−</button><button type="button" data-zoom="1" aria-label="Taller rows" data-tip="Taller rows">+</button></span></div>'
             f'<select id="catsel">{opts}</select>'
-            '<form action="/search" target="_self"><input name="q" placeholder="Search all…" autocomplete="off"></form>'
+            f'<form action="/search" target="_self" class="qform"><input name="q" placeholder="{"Search this category…" if current else "Search all…"}" autocomplete="off">'
+            '<button type="button" class="qclear" title="Clear search (Esc)" aria-label="Clear search" hidden>×</button></form>'
             '<button id="newentry" class="wide" title="Add an entry from a PDF, DOI, arXiv ID or BibTeX">＋ New entry</button><hr>')
 
 
@@ -210,6 +214,17 @@ FILTER_JS = """<script>
   var BIT = { incomplete: 1, mine: 2, pending: 4 };
   var CLS = { incomplete: "is-incomplete", mine: "is-mine", pending: "is-pending" };
   var override = null;  // temporary "show everything" (jump to an entry), not saved
+  var terms = [];       // live search on a category page: every word must appear in the card's data-q
+  window.bgSetSearch = function (q) {
+    terms = (q || "").toLowerCase().split(/\s+/).filter(Boolean);
+    window.bgSyncFilter();
+  };
+  function matches(e) {
+    if (!terms.length) return true;
+    var hay = e.dataset.q || "";
+    for (var i = 0; i < terms.length; i++) if (hay.indexOf(terms[i]) < 0) return false;
+    return true;
+  }
   function state() {
     if (override) return override;
     var s = {};
@@ -235,7 +250,7 @@ FILTER_JS = """<script>
     });
     // cards
     document.querySelectorAll(".entry").forEach(function (e) {
-      e.classList.toggle("f-out", !pass(s, function (f) { return e.classList.contains(CLS[f]); }));
+      e.classList.toggle("f-out", !matches(e) || !pass(s, function (f) { return e.classList.contains(CLS[f]); }));
     });
     // theme boxes (only those that hold entries) and their counts
     var total = 0;
@@ -248,6 +263,8 @@ FILTER_JS = """<script>
       setCount(box.querySelector("h2 .tcount"), n);
     });
     document.querySelectorAll(".vis-total").forEach(function (el) { el.textContent = total; });
+    var sh = document.getElementById("search-head");
+    if (sh) { sh.hidden = !terms.length; sh.querySelector(".n").textContent = total; }
     // sidebar theme links
     document.querySelectorAll("#themes p a[href^='#']").forEach(function (a) {
       var anchor = document.getElementById(decodeURIComponent(a.getAttribute("href").slice(1)));
@@ -434,24 +451,36 @@ def index_page(store, static=False):
 
 
 def search_content(store, q):
-    if not q.strip():  # empty box: every entry, grouped by category
-        parts, results = [], []
+    """Search results grouped by category (an empty box lists every entry).
+    Returns (results, content html, sidebar html: filters + one link per category with its count)."""
+    if not q.strip():
+        results = []
         for name, cat in sorted(store.categories.items()):
             vs = [store.entry_view(cat, e) for e in cat.lib.entries]
             vs.sort(key=lambda v: (not v["star"], v["theme"], v["key"]))
             results += vs
-            parts.append(f'<div class="theme-box"><h2>{escape(name.replace("-", " "))}<span class="tcount">{len(vs)}</span></h2>'
-                         + "\n".join(card(v, True) for v in vs) + "</div>")
-        return results, (f'<div class="theme-box search-box"><h2><span>All <span class="vis-total">{len(results)}</span> entries</span></h2></div>' + "".join(parts))
-    results = store.search(q, limit=1000)
-    head = f'<span class="vis-total">{len(results)}</span> result{"" if len(results) == 1 else "s"} for “{escape(q)}”'
-    return results, (f'<div class="theme-box search-box"><h2><span>{head}</span></h2>'
-                     + "\n".join(card(v, True) for v in results) + "</div>")
+        head = f'All <span class="vis-total">{len(results)}</span> entries'
+    else:
+        results = store.search(q, limit=1000)
+        head = f'<span class="vis-total">{len(results)}</span> result{"" if len(results) == 1 else "s"} for “{escape(q)}”'
+    groups = {}
+    for v in results:
+        groups.setdefault(v["category"], []).append(v)
+    parts, links = [f'<div class="theme-box search-box"><h2><span>{head}</span></h2></div>'], []
+    for name in sorted(groups):
+        vs, anchor = groups[name], "cat-" + name
+        label = escape(name.replace("-", " "))
+        parts.append(f'<span id="{escape(anchor)}"></span><div class="theme-box"><h2>{label}<span class="tcount">{len(vs)}</span></h2>'
+                     + "\n".join(card(v, True) for v in vs) + "</div>")
+        links.append(f'<p><a href="#{escape(anchor)}" target="_self">{label}<span class="n">{len(vs)}</span></a></p>')
+    if not groups:
+        parts.append('<p class="muted">No matches.</p>')
+    return results, "".join(parts), _filters(results) + "".join(links)
 
 
 def search_page(store, q):
-    results, content = search_content(store, q)
-    return page(f"Search: {q}", _nav(store, "", True) + '<div id="themes">' + _filters(results) + "</div>",
+    results, content, sidebar = search_content(store, q)
+    return page(f"Search: {q}", _nav(store, "", True) + '<div id="themes">' + sidebar + "</div>",
                 content, True)
 
 

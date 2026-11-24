@@ -25,6 +25,9 @@ async function init() {
   $("#newentry").onclick = () => openServer("/new");
   $("#q").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.value.trim()) openServer("/search?q=" + encodeURIComponent(e.target.value.trim())); });
   let timer, seq = 0;
+  const syncClear = () => ($("#qclear").hidden = !$("#q").value);
+  $("#q").addEventListener("input", syncClear);
+  $("#qclear").onclick = () => { $("#q").value = ""; syncClear(); $("#q").dispatchEvent(new Event("input")); $("#q").focus(); };
   $("#q").addEventListener("input", () => {
     clearTimeout(timer);
     timer = setTimeout(async () => {
