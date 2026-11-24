@@ -178,16 +178,16 @@ FILTER_JS = """<script>
   function apply() {
     Z = Math.max(10, Math.min(100, Z));
     document.documentElement.style.setProperty("--img-h", (Z * 4) + "px");
-    document.documentElement.dataset.zoom = Z;
+    document.documentElement.dataset.rowzoom = Z;
     var t = document.querySelector(".nav .zoom"); if (t) t.title = "Row height " + Z + "% (text size stays the same)";
-    document.querySelectorAll("[data-zoom]").forEach(function (b) {
+    document.querySelectorAll("button[data-zoom]").forEach(function (b) {
       b.disabled = (b.dataset.zoom === "1" && Z >= 100) || (b.dataset.zoom === "-1" && Z <= 10);
     });
   }
   window.bgSyncZoom = apply;
   apply();
   document.addEventListener("click", function (e) {
-    var b = e.target.closest && e.target.closest("[data-zoom]");
+    var b = e.target.closest && e.target.closest("button[data-zoom]");
     if (!b) return;
     Z += 10 * parseInt(b.dataset.zoom, 10); apply();
     try { localStorage.setItem("bg-zoom", String(Z)); } catch (err) {}

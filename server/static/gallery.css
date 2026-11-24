@@ -153,11 +153,11 @@ a:hover > .image, .image:hover { transform: translateY(-1px); box-shadow: var(--
 /* filters (combine: both on = my incomplete entries) */
 body.only-incomplete .entry:not(.is-incomplete),
 body.only-mine .entry:not(.is-mine) { display: none; }
-body.only-incomplete .theme-box:not(:has(.entry.is-incomplete)),
-body.only-mine .theme-box:not(:has(.entry.is-mine)),
-body.only-incomplete.only-mine .theme-box:not(:has(.entry.is-incomplete.is-mine)) { display: none; }
+body.only-incomplete .theme-box:has(.entry):not(:has(.entry.is-incomplete)),
+body.only-mine .theme-box:has(.entry):not(:has(.entry.is-mine)),
+body.only-incomplete.only-mine .theme-box:has(.entry):not(:has(.entry.is-incomplete.is-mine)) { display: none; }
 body:not(.show-pending) .entry.is-pending,
-body:not(.show-pending) .theme-box:not(:has(.entry:not(.is-pending))),
+body:not(.show-pending) .theme-box:has(.entry):not(:has(.entry:not(.is-pending))),
 body:not(.show-pending) #themes p.all-pending { display: none; }
 body.only-incomplete #themes p:not(.has-incomplete),
 body.only-mine #themes p:not(.has-mine) { display: none; }
@@ -217,14 +217,14 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 @container (max-height: 125px) { .title-box .divider, .title-box h4 a, .title-box h4 .t { display: none; } }
 
 /* very low rows (10-20%): key only, on one line, star beside it */
-html[data-zoom="10"] .title-box, html[data-zoom="20"] .title-box { padding-top: 4px; padding-bottom: 4px; }
-html[data-zoom="10"] .title-box::before, html[data-zoom="20"] .title-box::before { min-height: 0; }
-html[data-zoom="10"] .title-box .card-foot, html[data-zoom="20"] .title-box .card-foot,
-html[data-zoom="10"] .title-box h4 .venue, html[data-zoom="20"] .title-box h4 .venue,
-html[data-zoom="10"] .title-box .divider, html[data-zoom="20"] .title-box .divider,
-html[data-zoom="10"] .title-box h4 a, html[data-zoom="20"] .title-box h4 a,
-html[data-zoom="10"] .title-box h4 .t, html[data-zoom="20"] .title-box h4 .t { display: none; }
-html[data-zoom="10"] .title-box h4 .s, html[data-zoom="20"] .title-box h4 .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html[data-zoom="10"] .title-box.starred h4, html[data-zoom="20"] .title-box.starred h4 { padding-left: 14px; }
-html[data-zoom="10"] .star-badge, html[data-zoom="20"] .star-badge { top: 50%; left: 8px; transform: translateY(-50%); font-size: 14px; }
-html[data-zoom="10"] .title-box .tools, html[data-zoom="20"] .title-box .tools { top: 50%; transform: translateY(-50%); }
+html[data-rowzoom="10"] .title-box, html[data-rowzoom="20"] .title-box { padding-top: 4px; padding-bottom: 4px; }
+html[data-rowzoom="10"] .title-box::before, html[data-rowzoom="20"] .title-box::before { min-height: 0; }
+html[data-rowzoom="10"] .title-box .card-foot, html[data-rowzoom="20"] .title-box .card-foot,
+html[data-rowzoom="10"] .title-box h4 .venue, html[data-rowzoom="20"] .title-box h4 .venue,
+html[data-rowzoom="10"] .title-box .divider, html[data-rowzoom="20"] .title-box .divider,
+html[data-rowzoom="10"] .title-box h4 a, html[data-rowzoom="20"] .title-box h4 a,
+html[data-rowzoom="10"] .title-box h4 .t, html[data-rowzoom="20"] .title-box h4 .t { display: none; }
+html[data-rowzoom="10"] .title-box h4 .s, html[data-rowzoom="20"] .title-box h4 .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-rowzoom="10"] .title-box.starred h4, html[data-rowzoom="20"] .title-box.starred h4 { padding-left: 14px; }
+html[data-rowzoom="10"] .star-badge, html[data-rowzoom="20"] .star-badge { top: 50%; left: 8px; transform: translateY(-50%); font-size: 14px; }
+html[data-rowzoom="10"] .title-box .tools, html[data-rowzoom="20"] .title-box .tools { top: 50%; transform: translateY(-50%); }
