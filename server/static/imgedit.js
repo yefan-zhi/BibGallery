@@ -5,6 +5,8 @@
   const COLORS = [["#d0121b", "Red"], ["#1f1d1a", "Black"], ["#1f5fbf", "Blue"], ["#1f8a3a", "Green"], ["#f2c200", "Yellow"]];
   const HL_COLORS = { "#d0121b": "#ff6b6b", "#1f1d1a": "#9a9a9a", "#1f5fbf": "#7fb2ff", "#1f8a3a": "#7ddc8f", "#f2c200": "#ffe14d" };
 
+  const I = (name) => (window.BG_ICONS || {})[name] || name;  // shared icon set (/static/icons.js)
+
   window.bgEditImage = function (src, opts = {}) {
     const type = opts.type || (/\.png(\?|$)/i.test(src) ? "image/png" : "image/jpeg");
     const ui = document.createElement("div");
@@ -13,18 +15,18 @@
       <div class="bgie-bar">
         <span class="bgie-title"></span>
         <span class="bgie-group">
-          <button data-tool="pen" title="Pen (P)">${svg('<path d="M10.8 3.2l2 2L6 12l-2.7.7.7-2.7z"/>')}</button>
-          <button data-tool="hl" title="Highlighter (H)">${svg('<path d="M4 12.5l1.5-3.5 5.5-5.5 2 2-5.5 5.5z"/><path d="M3 14h4"/>')}</button>
-          <button data-tool="text" title="Text (T): click on the image, type, Enter">${svg('<path d="M3.5 4V3h9v1M8 3v10M6 13h4"/>')}</button>
+          <button data-tool="pen" title="Pen (P)">${I("edit")}</button>
+          <button data-tool="hl" title="Highlighter (H)">${I("mark")}</button>
+          <button data-tool="text" title="Text (T): click on the image, type, Enter">${I("text")}</button>
         </span>
         <span class="bgie-group bgie-colors">${COLORS.map(([c, n]) => `<button data-color="${c}" title="${n}"><i style="background:${c}"></i></button>`).join("")}</span>
         <span class="bgie-group">
-          <button data-size="-1" title="Thinner / smaller">${svg('<path d="M4 8h8"/>')}</button>
+          <button data-size="-1" title="Thinner / smaller">${I("minus")}</button>
           <span class="bgie-size"></span>
-          <button data-size="1" title="Thicker / bigger">${svg('<path d="M8 4v8M4 8h8"/>')}</button>
+          <button data-size="1" title="Thicker / bigger">${I("plus")}</button>
         </span>
         <span class="bgie-group">
-          <button data-act="undo" title="Undo (⌘Z / Ctrl+Z)">${svg('<path d="M4 6.5h6a3 3 0 0 1 0 6H6.5"/><path d="M6.5 4L4 6.5 6.5 9"/>')}</button>
+          <button data-act="undo" title="Undo (⌘Z / Ctrl+Z)">${I("undo")}</button>
         </span>
         <span class="bgie-spacer"></span>
         <button class="bgie-btn" data-act="cancel" title="Close without saving (Esc)">Cancel</button>
@@ -48,9 +50,6 @@
     img.onerror = () => { alert("Could not load the image."); close(); };
     img.src = src + (src.includes("?") ? "&" : "?") + "edit=" + Date.now();
 
-    function svg(d) {
-      return `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-    }
     function fit() {
       const r = stage.getBoundingClientRect();
       scale = Math.min(1, (r.width - 40) / base.width, (r.height - 40) / base.height);

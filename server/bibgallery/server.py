@@ -23,6 +23,7 @@ mimetypes.add_type("application/octet-stream", ".pfb")
 VIEWER_INJECT = ('<link rel="icon" type="image/svg+xml" href="/static/reader-icon.svg">'
                  '<link rel="stylesheet" href="/static/snip.css">'
                  '<link rel="stylesheet" href="/static/imgedit.css">'
+                 '<script src="/static/icons.js"></script>'
                  '<script src="/static/imgedit.js"></script>'
                  '<script type="module" src="/static/snip.js"></script></head>')
 
@@ -220,6 +221,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/static/pdfjs/web/viewer.html":
                 html = (STATIC / "pdfjs/web/viewer.html").read_text(encoding="utf-8")
                 return self.send(200, html.replace("</head>", VIEWER_INJECT, 1), "text/html")
+            if path == "/static/icons.js":  # generated from render.ICONS, the single icon set
+                return self.send(200, render.icons_js(), "text/javascript")
             if path.startswith("/static/"):
                 p = (STATIC / path[len("/static/"):]).resolve()
                 if STATIC.resolve() not in p.parents:

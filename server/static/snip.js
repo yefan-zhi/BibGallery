@@ -11,21 +11,23 @@ function toast(msg, ms = 3000) {
   stack.appendChild(t); setTimeout(() => t.remove(), ms);
 }
 
+const ICON = (name) => (window.BG_ICONS || {})[name] || "";
+const label = (el, icon, text) => { el.innerHTML = ICON(icon) + `<span>${text}</span>`; };
 const btn = document.createElement("button");
-btn.id = "bg-snip"; btn.textContent = "✂ Snip"; btn.title = "Screenshot a region into the library (Alt+S)";
+btn.id = "bg-snip"; label(btn, "scissors", "Snip"); btn.title = "Screenshot a region into the library (Alt+S)";
 document.body.appendChild(btn);
 const markBtn = document.createElement("button");
-markBtn.id = "bg-snipmark"; markBtn.textContent = "✂ Snip & mark";
+markBtn.id = "bg-snipmark"; label(markBtn, "mark", "Snip &amp; mark");
 markBtn.title = "Screenshot a region, then draw, highlight or type on it before it is saved (Alt+M)";
 document.body.appendChild(markBtn);
 
 // ---- star toggle
 const starBtn = document.createElement("button");
-starBtn.id = "bg-star"; starBtn.textContent = "☆ Star"; starBtn.style.display = "none";
+starBtn.id = "bg-star"; label(starBtn, "star", "Star"); starBtn.style.display = "none";
 document.body.appendChild(starBtn);
 let entryKey = null, starred = false;
 function paintStar() {
-  starBtn.textContent = starred ? "★ Starred" : "☆ Star";
+  label(starBtn, starred ? "starfill" : "star", starred ? "Starred" : "Star");
   starBtn.classList.toggle("on", starred);
   starBtn.title = (starred ? "Unstar " : "Star ") + entryKey + " (Alt+D)";
 }
@@ -148,7 +150,7 @@ window.addEventListener("keydown", (e) => {
 
 // ---- metadata editor (side panel)
 const editBtn = document.createElement("button");
-editBtn.id = "bg-edit"; editBtn.innerHTML = '<span class="flip">✎</span> Edit'; editBtn.title = "Edit metadata (Alt+E)"; editBtn.style.display = "none";
+editBtn.id = "bg-edit"; label(editBtn, "edit", "Edit"); editBtn.title = "Edit metadata (Alt+E)"; editBtn.style.display = "none";
 document.body.appendChild(editBtn);
 editBtn.addEventListener("click", () => toggleEdit());
 let editPanel = null;
@@ -249,7 +251,7 @@ async function toggleEdit() {
 
 // ---- copy BibTeX
 const copyBtn = document.createElement("button");
-copyBtn.id = "bg-copy"; copyBtn.textContent = "⧉ BibTeX"; copyBtn.style.display = "none";
+copyBtn.id = "bg-copy"; label(copyBtn, "copy", "BibTeX"); copyBtn.style.display = "none";
 copyBtn.title = "Copy BibTeX (Alt+C). Shift-click: LaTeX-encoded";
 document.body.appendChild(copyBtn);
 copyBtn.addEventListener("click", (e) => copyBib(e.shiftKey));
@@ -267,7 +269,7 @@ async function copyBib(latex) {
 
 // ---- jump to this entry in the gallery
 const galBtn = document.createElement("button");
-galBtn.id = "bg-gallery"; galBtn.textContent = "▦ Gallery"; galBtn.style.display = "none";
+galBtn.id = "bg-gallery"; label(galBtn, "gallery", "Gallery"); galBtn.style.display = "none";
 galBtn.title = "Show this entry in the gallery (Alt+G)";
 document.body.appendChild(galBtn);
 galBtn.addEventListener("click", () => goGallery());
@@ -307,7 +309,7 @@ function goGallery() {
 
 // ---- notes (bib field `biji`), same notes as the cards in the gallery
 const noteBtn = document.createElement("button");
-noteBtn.id = "bg-note"; noteBtn.textContent = "✍ Take note"; noteBtn.style.display = "none";
+noteBtn.id = "bg-note"; label(noteBtn, "note", "Take note"); noteBtn.style.display = "none";
 noteBtn.title = "Write a note on this paper; it shows as a box on its gallery card (Alt+N)";
 document.body.appendChild(noteBtn);
 noteBtn.addEventListener("click", () => toggleNotes());

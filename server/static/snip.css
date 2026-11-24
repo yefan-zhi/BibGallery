@@ -1,5 +1,9 @@
 #bg-snip, #bg-snipmark, #bg-star, #bg-edit, #bg-copy, #bg-gallery, #bg-note { position: fixed; right: 18px; z-index: 100001; font: 600 13px -apple-system, "Segoe UI", sans-serif;
   padding: 8px 14px; border-radius: 18px; border: 0; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.25); text-decoration: none; }
+/* same line icons as the gallery cards (window.BG_ICONS from /static/icons.js) */
+#bg-snip:not([style*="none"]), #bg-snipmark, #bg-star:not([style*="none"]), #bg-edit:not([style*="none"]), #bg-copy:not([style*="none"]),
+#bg-gallery:not([style*="none"]), #bg-note:not([style*="none"]) { display: inline-flex; align-items: center; gap: 6px; }
+#bg-snip svg, #bg-snipmark svg, #bg-star svg, #bg-edit svg, #bg-copy svg, #bg-gallery svg, #bg-note svg { width: 15px; height: 15px; flex: none; display: block; }
 #bg-snip { bottom: 18px; background: #D0121B; color: #fff; }
 #bg-snip.on { background: #222; }
 #bg-snipmark { bottom: 60px; background: #fff; color: #D0121B; }

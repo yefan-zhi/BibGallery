@@ -30,7 +30,8 @@ def _q(path: str) -> str:
     return quote(path, safe="/")
 
 
-# Card toolbar icons: one set on a 16-unit grid, same 1.3 stroke, round caps/joins.
+# The one icon set (card toolbar, PDF reader, image editor): 16-unit grid, same 1.3 stroke,
+# round caps/joins. The browser gets it as /static/icons.js (window.BG_ICONS).
 _SVG = ('<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.3" '
         'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{}</svg>')
 ICONS = {k: _SVG.format(d) for k, d in {
@@ -42,6 +43,13 @@ ICONS = {k: _SVG.format(d) for k, d in {
     "copy": '<rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.2"/><path d="M10.5 5.5V4.2A1.2 1.2 0 0 0 9.3 3H4.2A1.2 1.2 0 0 0 3 4.2v5.1a1.2 1.2 0 0 0 1.2 1.2h1.3"/>',
     "edit": '<path d="M10.8 3.2l2 2L6 12l-2.7.7.7-2.7z"/><path d="M9.5 4.5l2 2"/>',
     "plus": '<path d="M8 3.5v9M3.5 8h9"/>',
+    "minus": '<path d="M3.5 8h9"/>',
+    "scissors": '<circle cx="4.5" cy="11.5" r="2"/><circle cx="11.5" cy="11.5" r="2"/><path d="M6 10.2L12.5 2.5M10 10.2L3.5 2.5"/>',
+    "mark": '<path d="M4 12.5l1.5-3.5 5.5-5.5 2 2-5.5 5.5z"/><path d="M3 14.2h5"/>',
+    "text": '<path d="M3.5 4.5V3h9v1.5M8 3v10M6 13h4"/>',
+    "star": '<path d="M8 2.2l1.75 3.6 3.95.55-2.86 2.78.68 3.92L8 11.2l-3.52 1.85.68-3.92L2.3 6.35l3.95-.55z"/>',
+    "starfill": '<path fill="currentColor" d="M8 2.2l1.75 3.6 3.95.55-2.86 2.78.68 3.92L8 11.2l-3.52 1.85.68-3.92L2.3 6.35l3.95-.55z"/>',
+    "gallery": '<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/>',
     "trash": '<path d="M3 4.5h10M6.5 4.5V3.3a.8.8 0 0 1 .8-.8h1.4a.8.8 0 0 1 .8.8v1.2M4.3 4.5l.6 8.2a1 1 0 0 0 1 .8h4.2a1 1 0 0 0 1-.8l.6-8.2"/><path d="M6.8 7v4M9.2 7v4"/>',
 }.items()}
 
@@ -361,7 +369,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
 def page(title, sidebar, content, dynamic, category=""):
-    script = ('<link rel="stylesheet" href="/static/imgedit.css"><script src="/static/imgedit.js" defer></script>'
+    script = ('<link rel="stylesheet" href="/static/imgedit.css"><script src="/static/icons.js" defer></script><script src="/static/imgedit.js" defer></script>'
               '<script src="/static/gallery.js" defer></script>' if dynamic else "") + FILTER_JS
     font_base = "/static/fonts/" if dynamic else "../server/static/fonts/"
     return f"""<!DOCTYPE html>
@@ -427,3 +435,9 @@ def search_page(store, q):
     results, content = search_content(store, q)
     return page(f"Search: {q}", _nav(store, "", True) + '<div id="themes">' + _filters(results) + "</div>",
                 content, True)
+
+
+def icons_js() -> str:
+    """window.BG_ICONS for the reader (snip.js) and the image editor (imgedit.js)."""
+    import json
+    return "window.BG_ICONS = " + json.dumps(ICONS, ensure_ascii=False) + ";\n"
