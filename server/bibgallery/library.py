@@ -395,9 +395,11 @@ class Store:
             "star": is_starred(entry),
             "mine": author_matches(field_str(entry, "author"), self.settings.get("my_names", [])),
             "manual_complete": is_flag(entry, "complete"),
+            "pending": is_flag(entry, "pending"),
             "misc": entry.entry_type.lower() == "misc",
             # @misc (websites, software, datasets...) is never "incomplete"
             "incomplete": (entry.entry_type.lower() != "misc" and not is_flag(entry, "complete")
+                           and not is_flag(entry, "pending")
                            and (not pdf or not images)),
             "pdf": pdf,
             "images": images,
@@ -414,7 +416,7 @@ class Store:
         lib.add(entry)
         return bibtexparser.write_string(lib).strip() + "\n"
 
-    INTERNAL_FIELDS = {"file", "theme", "zuozhe", "star", "complete"}
+    INTERNAL_FIELDS = {"file", "theme", "zuozhe", "star", "complete", "pending"}
 
     def citation_bibtex(self, key: str, latex=False) -> str:
         """Clean BibTeX for citing: BibGallery bookkeeping fields removed."""

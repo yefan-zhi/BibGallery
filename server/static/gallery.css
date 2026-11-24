@@ -131,6 +131,9 @@ body.only-mine .entry:not(.is-mine) { display: none; }
 body.only-incomplete .theme-box:not(:has(.entry.is-incomplete)),
 body.only-mine .theme-box:not(:has(.entry.is-mine)),
 body.only-incomplete.only-mine .theme-box:not(:has(.entry.is-incomplete.is-mine)) { display: none; }
+body:not(.show-pending) .entry.is-pending,
+body:not(.show-pending) .theme-box:not(:has(.entry:not(.is-pending))),
+body:not(.show-pending) #themes p.all-pending { display: none; }
 body.only-incomplete #themes p:not(.has-incomplete),
 body.only-mine #themes p:not(.has-mine) { display: none; }
 
@@ -172,7 +175,11 @@ body.only-mine #themes p:not(.has-mine) { display: none; }
 .modal .pdfrow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .modal .pdfrow button { flex: none; padding: 4px 10px; font-size: 13px; color: var(--accent); background: #fff; border-color: var(--incomplete-line); }
 .modal .pdfrow button:hover { color: #fff; background: var(--accent); border-color: var(--accent); }
-.card-foot .misc { color: #6b5a1c; background: #f6e7a8; }
+.card-foot .misc { color: #5b3f86; background: #e9def7; }
+.card-foot .pending { color: #6b5a1c; background: #f3dc79; }
+.title-box.pending { background: #fbefb8; border-color: #e6cf6a; }
+.title-box.pending .divider { background: #e3c95a; }
+.sidebar .filter.f-pending .count { background: #f3dc79; color: #6b5a1c; }
 .flip { display: inline-block; transform: scaleX(-1); }
 @keyframes bg-flash { 0%, 60% { box-shadow: 0 0 0 4px #e3a500, var(--shadow); } 100% { box-shadow: var(--shadow); } }
 .title-box.flash { animation: bg-flash 2.4s ease-out; }

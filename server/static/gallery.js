@@ -89,8 +89,9 @@ function focusEntry() {
   if (!ent) return;
   let box = ent.querySelector(".title-box");
   if (!box.offsetParent) {  // hidden by a filter: show everything on this page (saved setting unchanged)
-    document.body.classList.remove("only-incomplete", "only-mine");
+    document.body.classList.remove("only-incomplete", "only-mine"); document.body.classList.add("show-pending");
     document.querySelectorAll("#only-incomplete, #only-mine").forEach((c) => (c.checked = false));
+    const sp = document.getElementById("show-pending"); if (sp) sp.checked = true;
   }
   const go = () => box.scrollIntoView({ block: "center" });
   go(); setTimeout(go, 400); setTimeout(go, 1200);  // lazy images shift the layout while loading
@@ -172,6 +173,10 @@ document.addEventListener("click", async (ev) => {
     if (act === "complete") {
       const on = btn.dataset.on === "1";
       await post("entry/complete", { key, complete: on }); toast((on ? "✓ Marked complete: " : "↺ Back to automatic: ") + key); refresh(); return;
+    }
+    if (act === "pending") {
+      const on = btn.dataset.on === "1";
+      await post("entry/pending", { key, pending: on }); toast((on ? "⏸ Pending: " : "▶ No longer pending: ") + key); refresh(); return;
     }
     if (act === "star") {
       const on = btn.textContent.trim() === "☆";

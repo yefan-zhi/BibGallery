@@ -42,7 +42,8 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
     link = f'<a href="{pdf_href}">{title}</a>' if pdf_href else f'<span class="t">{title}</span>'
     tools = ""
     star = '<span class="star-badge" title="Starred">★</span>' if v.get("star") else ""
-    tags = (['<span class="tag misc">MISC</span>'] if v.get("misc") else
+    tags = (['<span class="tag pending">PENDING</span>'] if v.get("pending") else []) + \
+           (['<span class="tag misc">MISC</span>'] if v.get("misc") else
             ['<span class="tag nopdf">NO PDF</span>'] if not v["pdf"] else []) + \
            (['<span class="tag mine">my work</span>'] if v.get("mine") else [])
     mine = f'<div class="card-foot">{"".join(tags)}</div>' if tags else ""
@@ -53,6 +54,7 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
         elif v.get("manual_complete"):
             complete_btn = '<button data-act="complete" data-on="0" title="Undo manual complete">↺</button>'
         tools = ('<div class="tools">' + complete_btn +
+                 f'<button data-act="pending" data-on="{0 if v.get("pending") else 1}" title="{"Remove from pending" if v.get("pending") else "Mark as pending (hidden unless Show pending is on)"}">{"▶" if v.get("pending") else "⏸"}</button>'
                  f'<button data-act="star" title="{"Unstar" if v.get("star") else "Star"}">{"★" if v.get("star") else "☆"}</button>'
                  '<button data-act="copy" title="Copy BibTeX (Shift-click: LaTeX-encoded)">⧉</button>'
                  '<button data-act="edit" title="Edit"><span class="flip">✎</span></button>'
@@ -61,9 +63,9 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
     missing = [w for w, ok in (("PDF", v["pdf"]), ("image", v["images"])) if not ok]
     tip = (f' title="Incomplete: missing {" and ".join(missing)}"' if v.get("incomplete")
            else ' title="Marked complete manually"' if v.get("manual_complete") and missing else "")
-    box_cls = ("title-box" + (" starred" if v.get("star") else "") + (" incomplete" if v.get("incomplete") else "") + (" misc" if v.get("misc") else "")
+    box_cls = ("title-box" + (" starred" if v.get("star") else "") + (" incomplete" if v.get("incomplete") else "") + (" misc" if v.get("misc") else "") + (" pending" if v.get("pending") else "")
                + (" has-foot" if tags else ""))
-    ent_cls = "entry" + (" is-incomplete" if v.get("incomplete") else "") + (" is-mine" if v.get("mine") else "")
+    ent_cls = "entry" + (" is-incomplete" if v.get("incomplete") else "") + (" is-mine" if v.get("mine") else "") + (" is-pending" if v.get("pending") else "")
     out = [f'<div class="{ent_cls}" data-key="{key}" data-category="{escape(cat)}">'
            f'<div class="{box_cls}"{tip}>{star}{tools}<h4><div class="s">{key}</div><div class="divider"></div>{link}</h4>{mine}</div>']
     for img in v["images"]:
@@ -81,15 +83,18 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
 def _filters(views):
     n_inc = sum(v["incomplete"] for v in views)
     n_mine = sum(v["mine"] for v in views)
+    n_pend = sum(v["pending"] for v in views)
     return ('<div class="filters">'
             f'<label class="filter f-incomplete"><input type="checkbox" id="only-incomplete"> Only incomplete <span class="count">{n_inc}</span></label>'
             f'<label class="filter f-mine"><input type="checkbox" id="only-mine"> Only my work <span class="count">{n_mine}</span></label>'
+            f'<label class="filter f-pending"><input type="checkbox" id="show-pending"> Show pending <span class="count">{n_pend}</span></label>'
             '</div>')
 
 
 def _has(views):
     cls = (["has-incomplete"] if any(v["incomplete"] for v in views) else []) + \
-          (["has-mine"] if any(v["mine"] for v in views) else [])
+          (["has-mine"] if any(v["mine"] for v in views) else []) + \
+          (["all-pending"] if views and all(v["pending"] for v in views) else [])
     return " ".join(cls)
 
 
@@ -147,7 +152,7 @@ def _nav(store, current, dynamic):
 FILTER_JS = """<script>
 // Sidebar switches (static and live pages); each is remembered per browser.
 (function () {
-  var F = { "only-incomplete": "bg-only-incomplete", "only-mine": "bg-only-mine" };
+  var F = { "only-incomplete": "bg-only-incomplete", "only-mine": "bg-only-mine", "show-pending": "bg-show-pending" };
   function get(k) { try { return localStorage.getItem(k) === "1"; } catch (e) { return false; } }
   window.bgSyncFilter = function () {
     for (var id in F) {
