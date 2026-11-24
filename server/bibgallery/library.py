@@ -419,17 +419,42 @@ class Store:
 
     @staticmethod
     def _venue(entry: Entry) -> str:
+        """One-line venue for a card: journal / conference short name, or what kind of work it is
+        (Book, In: <book>, Inria Tech Report, ETH Zurich PhD Thesis...)."""
         t = entry.entry_type.lower()
-        for name in ("journal", "booktitle", "journaltitle", "series",
-                     *(["school"] if "thesis" in t else []), *(["institution"] if t == "techreport" else []),
-                     *(["publisher"] if t in ("book", "inbook", "incollection") else []), "howpublished"):
-            raw = field_str(entry, name)
-            if raw and not re.search(r"\\url|https?://|www\.", raw):
-                conf = True if (name == "booktitle" and t in ("inproceedings", "conference", "proceedings")) else None
-                v = short_venue(raw, conf)
-                if v:
-                    return v
-        return ""
+
+        def get(*names, conference=None):
+            for n in names:
+                raw = field_str(entry, n)
+                if raw and not re.search(r"\\url|https?://|www\.", raw):
+                    v = short_venue(raw, conference)
+                    if v:
+                        return v
+            return ""
+
+        def kind(label, where):  # "Inria Tech Report"; a long name goes after, so the label survives the ellipsis
+            if not where:
+                return label
+            return f"{where} {label}" if len(where) <= 22 else f"{label} · {where}"
+
+        if t == "book":
+            return "Book"
+        if t in ("inbook", "incollection"):
+            book = get("booktitle", conference=False)
+            return f"In: {book}" if book else "Book Chapter"
+        if t == "techreport":
+            return kind("Tech Report", get("institution", "publisher", conference=False))
+        if t == "phdthesis" or (t == "thesis" and re.search(r"(?i)ph\.?\s?d|doctor", field_str(entry, "type"))):
+            return kind("PhD Thesis", get("school", "institution", conference=False))
+        if t in ("mastersthesis", "masterthesis"):
+            return kind("Master's Thesis", get("school", "institution", conference=False))
+        if t == "thesis":
+            return kind("Thesis", get("school", "institution", conference=False))
+        if t.startswith("inproc") or t in ("conference", "proceedings"):
+            v = get("booktitle", conference=True)
+            if v:
+                return v
+        return get("journal", "journaltitle", "booktitle", "series", "howpublished")
 
     INTERNAL_FIELDS = {"file", "theme", "zuozhe", "star", "complete", "pending"}
 
