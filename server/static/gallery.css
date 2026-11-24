@@ -157,7 +157,7 @@ a:hover > .image, .image:hover { transform: translateY(-1px); box-shadow: var(--
 
 /* notes (bib field `biji`): a box like an image, shown before the images */
 .note { display: inline-flex; vertical-align: top; position: relative; width: 220px; height: var(--img-h); margin: 8px; padding: 12px 14px;
-  background: #fffaf0; border: 1px solid #eadfc8; border-radius: 6px; box-shadow: var(--shadow);
+  background: #fff; border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow);
   transition: transform .12s ease, box-shadow .12s ease; }
 .note[data-i] { cursor: pointer; }
 .note:hover { transform: translateY(-1px); box-shadow: var(--shadow-hi); }
@@ -173,13 +173,14 @@ html[data-rowzoom="10"] .note, html[data-rowzoom="20"] .note { padding: 4px 10px
 .modal textarea.note-input { min-height: 220px; font-family: inherit; font-size: 15px; line-height: 1.5; }
 
 /* hover toolbar */
-.title-box .tools { position: absolute; top: 6px; right: 6px; display: flex; gap: 1px; padding: 2px;
+.title-box .tools { position: absolute; top: 6px; right: 6px; display: flex; gap: 0; padding: 2px;
   background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: 7px;
   opacity: 0; pointer-events: none; transition: opacity .12s; }
 .title-box:hover .tools { opacity: 1; pointer-events: auto; }
-.tools button { display: inline-flex; align-items: center; justify-content: center; height: 24px; min-width: 24px;
+.tools button { display: inline-flex; align-items: center; justify-content: center; height: 24px; min-width: 20px;
   border: 0; background: none; border-radius: 5px; cursor: pointer; font-size: 13px; line-height: 1;
-  padding: 0 5px; color: var(--ink); font-family: var(--font); }
+  padding: 0 2px; color: var(--ink); font-family: var(--font); }
+.tools button svg { display: block; }
 .tools button[data-act=star] { font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 16px;
   color: #e3a500; padding-bottom: 2px; }
 .tools button:hover { background: var(--bg); color: var(--accent); }

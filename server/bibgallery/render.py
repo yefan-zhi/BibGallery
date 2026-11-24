@@ -30,6 +30,22 @@ def _q(path: str) -> str:
     return quote(path, safe="/")
 
 
+# Card toolbar icons: one set on a 16-unit grid, same 1.3 stroke, round caps/joins.
+_SVG = ('<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.3" '
+        'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{}</svg>')
+ICONS = {k: _SVG.format(d) for k, d in {
+    "check": '<path d="M3.5 8.5l3 3 6-7"/>',
+    "undo": '<path d="M4 6.5h6a3 3 0 0 1 0 6H6.5"/><path d="M6.5 4L4 6.5 6.5 9"/>',
+    "pause": '<path d="M6 4v8M10 4v8"/>',
+    "play": '<path d="M5.5 3.8v8.4L12 8z"/>',
+    "note": '<path d="M4 2.5h5.5L12 5v8.5H4z"/><path d="M9.5 2.5V5H12M6 8h4M6 10.5h4"/>',
+    "copy": '<rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.2"/><path d="M10.5 5.5V4.2A1.2 1.2 0 0 0 9.3 3H4.2A1.2 1.2 0 0 0 3 4.2v5.1a1.2 1.2 0 0 0 1.2 1.2h1.3"/>',
+    "edit": '<path d="M10.8 3.2l2 2L6 12l-2.7.7.7-2.7z"/><path d="M9.5 4.5l2 2"/>',
+    "plus": '<path d="M8 3.5v9M3.5 8h9"/>',
+    "trash": '<path d="M3 4.5h10M6.5 4.5V3.3a.8.8 0 0 1 .8-.8h1.4a.8.8 0 0 1 .8.8v1.2M4.3 4.5l.6 8.2a1 1 0 0 0 1 .8h4.2a1 1 0 0 0 1-.8l.6-8.2"/><path d="M6.8 7v4M9.2 7v4"/>',
+}.items()}
+
+
 def card(v: dict, dynamic: bool, static_prefix="") -> str:
     cat = v["category"]
     if v["pdf"]:
@@ -54,16 +70,17 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
     if dynamic:
         complete_btn = ""
         if v.get("incomplete"):
-            complete_btn = '<button data-act="complete" data-on="1" title="Mark as complete (keeps it white even without PDF/image)">✓</button>'
+            complete_btn = f'<button data-act="complete" data-on="1" title="Mark as complete (keeps it white even without PDF/image)">{ICONS["check"]}</button>'
         elif v.get("manual_complete"):
-            complete_btn = '<button data-act="complete" data-on="0" title="Undo manual complete">↺</button>'
+            complete_btn = f'<button data-act="complete" data-on="0" title="Undo manual complete">{ICONS["undo"]}</button>'
+        pend = v.get("pending")
         tools = ('<div class="tools">' + complete_btn +
-                 f'<button data-act="pending" data-on="{0 if v.get("pending") else 1}" title="{"Remove from pending" if v.get("pending") else "Mark as pending (hidden unless Show pending is on)"}">{"▶" if v.get("pending") else "⏸"}</button>'
-                 '<button data-act="note" title="Add a note"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 2h6l3 3v9h-9z M9.5 2v3h3 M5.5 8h5M5.5 10.5h5M5.5 5.5h2"/></svg></button>'
-                 '<button data-act="copy" title="Copy BibTeX (Shift-click: LaTeX-encoded)">⧉</button>'
-                 '<button data-act="edit" title="Edit"><span class="flip">✎</span></button>'
-                 + ('' if v["pdf"] else '<button data-act="attach" title="Attach a PDF (or drop files here)">＋</button>') +
-                 '<button data-act="delete" title="Delete entry"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h11M6.5 4.5V3a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1.5M4 4.5l.7 8.6a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9l.7-8.6M6.8 7v4.5M9.2 7v4.5"/></svg></button></div>')
+                 f'<button data-act="pending" data-on="{0 if pend else 1}" title="{"Remove from pending" if pend else "Mark as pending"}">{ICONS["play" if pend else "pause"]}</button>'
+                 f'<button data-act="note" title="Add a note">{ICONS["note"]}</button>'
+                 f'<button data-act="copy" title="Copy BibTeX (Shift-click: LaTeX-encoded)">{ICONS["copy"]}</button>'
+                 f'<button data-act="edit" title="Edit">{ICONS["edit"]}</button>'
+                 + ('' if v["pdf"] else f'<button data-act="attach" title="Attach a PDF (or drop files here)">{ICONS["plus"]}</button>') +
+                 f'<button data-act="delete" title="Delete entry">{ICONS["trash"]}</button></div>')
     missing = [w for w, ok in (("PDF", v["pdf"]), ("image", v["images"])) if not ok]
     tip = (f' title="Incomplete: missing {" and ".join(missing)}"' if v.get("incomplete")
            else ' title="Marked complete manually"' if v.get("manual_complete") and missing else "")
