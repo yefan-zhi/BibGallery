@@ -271,6 +271,5 @@ html[data-rowzoom="10"] .title-box .tools, html[data-rowzoom="20"] .title-box .t
   box-shadow: 0 4px 14px rgba(0,0,0,.18); opacity: 0; transition: opacity .12s; white-space: pre-line; }
 
 /* citation key on a card: click to copy */
-.title-box h4 .s { cursor: copy; border-radius: 4px; transition: background .12s, color .12s; }
-.title-box h4 .s:hover { background: var(--accent); color: #fff; }
-.title-box h4 .s.copied { background: #2f8f4e; color: #fff; }
+.title-box h4 .s { cursor: pointer; transition: color .12s; }
+.title-box h4 .s:hover { color: #1a1815; }

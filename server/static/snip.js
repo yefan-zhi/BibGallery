@@ -283,7 +283,7 @@ function goGallery() {
 // Quick tooltips for every button / control with a title (the browser's own appear late).
 (function () {
   var tip = null, cur = null, timer = 0;
-  function target(el) { return el && el.closest ? el.closest("[data-tip],[title]") : null; }
+  function target(el) { return el && el.closest ? el.closest("button[title],button[data-tip],[data-tip]") : null; }  // buttons only
   function hide() { clearTimeout(timer); cur = null; if (tip) tip.style.opacity = "0"; }
   function show(el) {
     var text = el.dataset.tip;

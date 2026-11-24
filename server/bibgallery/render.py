@@ -98,7 +98,7 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
                + (" has-foot" if tags else ""))
     ent_cls = "entry" + (" is-incomplete" if v.get("incomplete") else "") + (" is-mine" if v.get("mine") else "") + (" is-pending" if v.get("pending") else "")
     out = [f'<div class="{ent_cls}" data-key="{key}" data-category="{escape(cat)}">'
-           f'<div class="{box_cls}"{tip}>{star}{tools}<h4><div class="s" title="Click to copy the citation key">{key}</div>{venue}<div class="divider"></div>{link}</h4>{mine}</div>']
+           f'<div class="{box_cls}"{tip}>{star}{tools}<h4><div class="s" title="">{key}</div>{venue}<div class="divider"></div>{link}</h4>{mine}</div>']
     for i, note in enumerate(v.get("notes") or []):
         if dynamic:
             out.append(f'<div class="note" data-i="{i}" title="Click to edit">'
@@ -287,7 +287,7 @@ FILTER_JS = """<script>
 // Quick tooltips for every button / control with a title (the browser's own appear late).
 (function () {
   var tip = null, cur = null, timer = 0;
-  function target(el) { return el && el.closest ? el.closest("[data-tip],[title]") : null; }
+  function target(el) { return el && el.closest ? el.closest("button[title],button[data-tip],[data-tip]") : null; }  // buttons only
   function hide() { clearTimeout(timer); cur = null; if (tip) tip.style.opacity = "0"; }
   function show(el) {
     var text = el.dataset.tip;
