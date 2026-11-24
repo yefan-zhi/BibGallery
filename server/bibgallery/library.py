@@ -886,6 +886,26 @@ class Store:
             self.note(f"note {what} on {key}")
             return self.entry_view(cat, entry)
 
+    def reveal_pdf(self, key: str) -> dict:
+        """Show the entry's PDF selected in Finder (mac) / Explorer (win). Works on any machine
+        (not only the writer): it only opens a window on this computer."""
+        import subprocess
+        with self.lock:
+            cat, entry = self.find(key)
+            v = self.entry_view(cat, entry)
+            if not v["pdf"]:
+                raise LibraryError(f"{key} has no PDF")
+            path = (cat.dir / v["pdf"]).resolve()
+        if not path.is_file():
+            raise LibraryError(f"{v['pdf']} is missing from the folder")
+        if config.PLATFORM == "mac":
+            subprocess.Popen(["open", "-R", str(path)])
+        elif config.PLATFORM == "win":
+            subprocess.Popen(["explorer", "/select,", str(path)])
+        else:
+            subprocess.Popen(["xdg-open", str(path.parent)])
+        return {"ok": True, "path": str(path)}
+
     def set_flag(self, key: str, name: str, on: bool) -> dict:
         """Boolean bib field (star / complete): present as {true} or absent."""
         self.require_writable()

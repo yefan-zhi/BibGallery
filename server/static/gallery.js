@@ -252,6 +252,7 @@ document.addEventListener("click", async (ev) => {
     }
     if (act === "copy") return copyBibtex(key, ev.shiftKey);
     if (act === "note") return noteEditor(key, null, "");
+    if (act === "reveal") { await post("entry/reveal", { key }); return; }
     if (act === "edit") return editEntry(key);
     if (act === "attach") return pickFiles(key);
     if (act === "delete") {

@@ -404,6 +404,8 @@ class Handler(BaseHTTPRequestHandler):
             return st.set_note(body["key"], body.get("index"), None if body.get("delete") else body.get("text", ""))
         if name == "entry/complete":
             return st.set_flag(body["key"], "complete", bool(body.get("complete", True)))
+        if name == "entry/reveal":  # show the PDF in Finder / Explorer
+            return st.reveal_pdf(body["key"])
         if name == "entry/star":
             return st.set_star(body["key"], bool(body.get("star", True)))
         if name == "entry/delete":

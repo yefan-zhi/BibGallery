@@ -49,7 +49,7 @@ function showKey(key) {
   box.append(starBtn, el);
   // copy / edit: round buttons of the same height, outside the key pill, to its right
   const bar = document.createElement("div"); bar.id = "bg-keybar";
-  bar.append(box, copyBtn, editBtn, galBtn);
+  bar.append(box, copyBtn, editBtn, folderBtn, galBtn);
   el.addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(key); } catch {
       const t = document.createElement("textarea"); t.value = key; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
@@ -349,3 +349,13 @@ async function openNotes() {
   try { render((await jget("/api/entry?key=" + encodeURIComponent(entryKey))).notes || []); }
   catch (e) { toast("Could not load notes: " + esc(e.message), 5000); closeNotes(); }
 }
+
+// ---- show the PDF in Finder / Explorer
+const folderBtn = document.createElement("button");
+folderBtn.className = "bg-keybtn"; folderBtn.innerHTML = ICON("folder");
+folderBtn.title = "Show PDF in folder";
+folderBtn.addEventListener("click", async () => {
+  if (!entryKey) return;
+  const r = await fetch("/api/entry/reveal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: entryKey }) });
+  if (!r.ok) toast("Could not show the PDF: " + esc((await r.json()).error), 5000);
+});

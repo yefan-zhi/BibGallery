@@ -54,6 +54,7 @@ ICONS = {k: _SVG.format(d) for k, d in {
     "star": '<path d="M8 2.2l1.75 3.6 3.95.55-2.86 2.78.68 3.92L8 11.2l-3.52 1.85.68-3.92L2.3 6.35l3.95-.55z"/>',
     "starfill": '<path fill="currentColor" d="M8 2.2l1.75 3.6 3.95.55-2.86 2.78.68 3.92L8 11.2l-3.52 1.85.68-3.92L2.3 6.35l3.95-.55z"/>',
     "home": '<path d="M2.5 7.5L8 3l5.5 4.5"/><path d="M4 6.5v6.5h3v-3.5h2v3.5h3V6.5"/>',
+    "folder": '<path d="M2.5 4.5a1 1 0 0 1 1-1h3l1.5 1.5h4.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z"/>',
     "gallery": '<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/>',
     "trash": '<path d="M3 4.5h10M6.5 4.5V3.3a.8.8 0 0 1 .8-.8h1.4a.8.8 0 0 1 .8.8v1.2M4.3 4.5l.6 8.2a1 1 0 0 0 1 .8h4.2a1 1 0 0 0 1-.8l.6-8.2"/><path d="M6.8 7v4M9.2 7v4"/>',
 }.items()}
@@ -91,6 +92,7 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
                  f'<button data-act="pending" data-on="{0 if pend else 1}" title="{"Remove from pending" if pend else "Mark as pending"}">{ICONS["play" if pend else "pause"]}</button>'
                  f'<button data-act="note" title="Add a note">{ICONS["note"]}</button>'
                  f'<button data-act="copy" title="Copy BibTeX (Shift-click: LaTeX-encoded)">{ICONS["copy"]}</button>'
+                 + (f'<button data-act="reveal" title="Show PDF in folder">{ICONS["folder"]}</button>' if v["pdf"] else '') +
                  f'<button data-act="edit" title="Edit">{ICONS["edit"]}</button>'
                  + ('' if v["pdf"] else f'<button data-act="attach" title="Attach a PDF (or drop files here)">{ICONS["plus"]}</button>') +
                  f'<button data-act="delete" title="Delete entry">{ICONS["trash"]}</button></div>')
