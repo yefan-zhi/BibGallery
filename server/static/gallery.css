@@ -60,16 +60,15 @@ a { color: inherit; }
 .sidebar details p { margin: 3px 0; font-size: 14.5px; }
 .sidebar details a { text-decoration: none; }
 
-.sidebar .filter { display: flex; align-items: center; gap: 8px; padding: 4px 0; margin: 0;
-  font-size: 14.5px; cursor: pointer; user-select: none; }
-.sidebar .filter .flabel { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; }
-/* Show | Hide | Only, one segmented button like the zoom control */
+.sidebar .filter { display: flex; align-items: center; gap: 8px; padding: 3px 0; margin: 0; font-size: 14.5px; user-select: none; }
+.sidebar .filter .flabel { flex: 1; min-width: 0; }
+/* ✓ show | ✕ hide | ◉ only: same segmented style as the zoom − | + */
 .sidebar .filter .seg { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--bg); }
-.sidebar .filter .seg button { padding: 2px 6px; font: inherit; font-size: 11.5px; line-height: 1.4; color: var(--muted); background: transparent;
-  border: 0; border-radius: 0; cursor: pointer; }
+.sidebar .filter .seg button { width: 21px; height: 20px; padding: 0; font: 12px -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; line-height: 1;
+  color: var(--muted); background: transparent; border: 0; border-radius: 0; cursor: pointer; }
 .sidebar .filter .seg button + button { border-left: 1px solid var(--line); }
-.sidebar .filter .seg button:hover { color: var(--ink); }
-.sidebar .filter .seg button.on { color: #fff; background: var(--accent); }
+.sidebar .filter .seg button:hover { color: var(--accent); background: var(--panel); }
+.sidebar .filter .seg button.on { color: var(--accent); background: var(--panel); font-weight: 700; }
 .sidebar .filter .count { min-width: 24px; text-align: center; font-size: 12.5px; padding: 1px 7px; border-radius: 10px; }
 .sidebar .filter.f-incomplete .count { background: var(--incomplete); color: #8c2a22; }
 .sidebar .filter.f-mine .count { background: #dcebf2; color: var(--mine); }

@@ -93,10 +93,12 @@ def _filters(views):
     rows = []
     for f, label in FILTERS:
         n = sum(bool(v.get(f)) for v in views)
-        rows.append(f'<div class="filter f-{f}" data-f="{f}"><span class="flabel">{label}<span class="count">{n}</span></span>'
-                    '<span class="seg"><button type="button" data-v="show">Show</button>'
-                    '<button type="button" data-v="hide">Hide</button>'
-                    '<button type="button" data-v="only">Only</button></span></div>')
+        low = label.lower()
+        rows.append(f'<div class="filter f-{f}" data-f="{f}">'
+                    f'<span class="seg"><button type="button" data-v="show" title="Show {low}">✓</button>'
+                    f'<button type="button" data-v="hide" title="Hide {low}">✕</button>'
+                    f'<button type="button" data-v="only" title="Only {low}">◉</button></span>'
+                    f'<span class="flabel">{label}</span><span class="count">{n}</span></div>')
     return '<div class="filters">' + "".join(rows) + "</div>"
 
 
