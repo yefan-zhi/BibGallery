@@ -94,13 +94,17 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 .title-box.incomplete h4 .s { color: #8f1a14; }
 .title-box.incomplete .divider { background: var(--incomplete-line); }
 .star-badge { position: absolute; top: 9px; left: 10px; font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 18px; line-height: 1; color: #e3a500; }
-.card-foot { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 6px; }
+/* tags sit in the flow under the title; the title is centred in the space above them */
+.card-foot { flex: none; align-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 6px; }
 .card-foot .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1;
-  padding: 3px 7px; border-radius: 4px; }
+  padding: 3px 7px; border-radius: 4px; white-space: nowrap; }
 .card-foot .nopdf { color: #fff; background: var(--accent); }
 .card-foot .mine { color: var(--mine); background: #dcebf2; }
-.title-box.has-foot { padding-top: 28px; padding-bottom: 28px; }
+.title-box.has-foot { padding-bottom: 8px; }
+.title-box.has-foot h4 { margin: auto 0; }
 .title-box.has-foot h4 a, .title-box.has-foot h4 .t { -webkit-line-clamp: 3; }
+/* two rows of tags: shorter title so the key clears the star badge */
+.title-box.has-foot:has(.tag:nth-child(3)) h4 a, .title-box.has-foot:has(.tag:nth-child(3)) h4 .t { -webkit-line-clamp: 2; }
 
 .image { position: relative; height: var(--img-h); padding: 0; overflow: hidden; background: #fff; border-radius: 6px;
   border: 1px solid var(--line); box-shadow: var(--shadow); transition: transform .12s ease, box-shadow .12s ease; }
