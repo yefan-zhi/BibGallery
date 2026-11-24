@@ -15,8 +15,11 @@ function toast(msg, ms = 3000) {
 const ICON = (name) => (window.BG_ICONS || {})[name] || "";
 const label = (el, icon, text) => { el.innerHTML = ICON(icon) + `<span>${text}</span>`; };
 const btn = document.createElement("button");
-btn.id = "bg-snip"; label(btn, "scissors", "Snip"); btn.title = "Screenshot a region into the library (Alt+S)";
-document.body.appendChild(btn);
+// bottom right: icon-only round buttons in one row (Take note, Snip)
+const actions = document.createElement("div"); actions.id = "bg-actions";
+document.body.appendChild(actions);
+btn.id = "bg-snip"; btn.className = "bg-round"; btn.innerHTML = ICON("scissors"); btn.title = "Snip: screenshot a region into the library (Alt+S)";
+actions.appendChild(btn);
 
 // ---- star: hollow / solid star in front of the floating key (like the gallery cards)
 let entryKey = null, starred = false, starBtn = null;
@@ -33,7 +36,7 @@ function paintStar() {
     entryKey = r.key;
     showKey(entryKey);
     starred = !!(await (await fetch("/api/entry?key=" + encodeURIComponent(entryKey))).json()).star;
-    paintStar(); galBtn.style.display = ""; noteBtn.style.display = "";
+    paintStar(); noteBtn.style.display = "";
   } catch (e) { console.warn(e); }
 })();
 // floating citation key; click to copy
@@ -46,7 +49,7 @@ function showKey(key) {
   box.append(starBtn, el);
   // copy / edit: round buttons of the same height, outside the key pill, to its right
   const bar = document.createElement("div"); bar.id = "bg-keybar";
-  bar.append(box, copyBtn, editBtn);
+  bar.append(box, copyBtn, editBtn, galBtn);
   el.addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(key); } catch {
       const t = document.createElement("textarea"); t.value = key; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
@@ -266,9 +269,8 @@ async function copyBib(latex) {
 
 // ---- jump to this entry in the gallery
 const galBtn = document.createElement("button");
-galBtn.id = "bg-gallery"; label(galBtn, "gallery", "Go to gallery"); galBtn.style.display = "none";
-galBtn.title = "Show this entry in the gallery (Alt+G)";
-document.body.appendChild(galBtn);
+galBtn.className = "bg-keybtn"; galBtn.innerHTML = ICON("home");
+galBtn.title = "Go to gallery: show this entry there (Alt+G)";
 galBtn.addEventListener("click", () => goGallery());
 function goGallery() {
   if (!entryKey) return;
@@ -306,9 +308,9 @@ function goGallery() {
 
 // ---- notes (bib field `biji`), same notes as the cards in the gallery
 const noteBtn = document.createElement("button");
-noteBtn.id = "bg-note"; label(noteBtn, "note", "Take note"); noteBtn.style.display = "none";
-noteBtn.title = "Write a note on this paper; it shows as a box on its gallery card (Alt+N)";
-document.body.appendChild(noteBtn);
+noteBtn.id = "bg-note"; noteBtn.className = "bg-round"; noteBtn.innerHTML = ICON("note"); noteBtn.style.display = "none";
+noteBtn.title = "Take note: write a note on this paper; it shows on its gallery card (Alt+N)";
+actions.insertBefore(noteBtn, btn);
 noteBtn.addEventListener("click", () => toggleNotes());
 let notePanel = null;
 function closeNotes() { notePanel?.remove(); notePanel = null; noteBtn.classList.remove("on"); }
