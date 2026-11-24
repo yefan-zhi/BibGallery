@@ -14,10 +14,7 @@ function toast(msg, ms = 3000) {
 const ICON = (name) => (window.BG_ICONS || {})[name] || "";
 const label = (el, icon, text) => { el.innerHTML = ICON(icon) + `<span>${text}</span>`; };
 const btn = document.createElement("button");
-// Snip shortcut: Control+Command+A on Mac, Control+Alt+A on Windows (either combo works everywhere)
-const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-const SNIP_KEYS = IS_MAC ? "⌃⌘A" : "Ctrl+Alt+A";
-btn.id = "bg-snip"; label(btn, "scissors", "Snip"); btn.title = `Screenshot a region into the library (${SNIP_KEYS})`;
+btn.id = "bg-snip"; label(btn, "scissors", "Snip"); btn.title = "Screenshot a region into the library (Alt+S)";
 document.body.appendChild(btn);
 const markBtn = document.createElement("button");
 markBtn.id = "bg-snipmark"; label(markBtn, "mark", "Snip &amp; mark");
@@ -140,7 +137,7 @@ async function capture(sel, mark = false) {
 btn.addEventListener("click", () => startSnip(false));
 markBtn.addEventListener("click", () => startSnip(true));
 window.addEventListener("keydown", (e) => {
-  if (e.code === "KeyA" && e.ctrlKey && (e.metaKey || e.altKey) && !e.shiftKey) { e.preventDefault(); e.stopPropagation(); startSnip(false); }
+  if (e.altKey && e.code === "KeyS") { e.preventDefault(); startSnip(false); }
   if (e.altKey && e.code === "KeyM") { e.preventDefault(); startSnip(true); }
   if (e.altKey && e.code === "KeyN") { e.preventDefault(); toggleNotes(); }
   if (e.key === "Escape" && notePanel) { closeNotes(); }
