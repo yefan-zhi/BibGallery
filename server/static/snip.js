@@ -36,7 +36,7 @@ function paintStar() {
     entryKey = r.key;
     showKey(entryKey);
     starred = !!(await (await fetch("/api/entry?key=" + encodeURIComponent(entryKey))).json()).star;
-    paintStar(); editBtn.style.display = ""; copyBtn.style.display = ""; galBtn.style.display = ""; noteBtn.style.display = "";
+    paintStar(); galBtn.style.display = ""; noteBtn.style.display = "";
   } catch (e) { console.warn(e); }
 })();
 // floating citation key; click to copy
@@ -46,7 +46,7 @@ function showKey(key) {
   starBtn.addEventListener("click", toggleStar);
   const el = document.createElement("span"); el.className = "bg-keytext";
   el.textContent = key; el.title = "Click to copy the citation key";
-  box.append(starBtn, el);
+  box.append(starBtn, el, copyBtn, editBtn);  // copy / edit as round icons right of the key
   el.addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(key); } catch {
       const t = document.createElement("textarea"); t.value = key; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
@@ -151,8 +151,7 @@ window.addEventListener("keydown", (e) => {
 
 // ---- metadata editor (side panel)
 const editBtn = document.createElement("button");
-editBtn.id = "bg-edit"; label(editBtn, "edit", "Edit"); editBtn.title = "Edit metadata (Alt+E)"; editBtn.style.display = "none";
-document.body.appendChild(editBtn);
+editBtn.className = "bg-keybtn"; editBtn.innerHTML = ICON("edit"); editBtn.title = "Edit metadata (Alt+E)";
 editBtn.addEventListener("click", () => toggleEdit());
 let editPanel = null;
 const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -252,9 +251,8 @@ async function toggleEdit() {
 
 // ---- copy BibTeX
 const copyBtn = document.createElement("button");
-copyBtn.id = "bg-copy"; label(copyBtn, "copy", "BibTeX"); copyBtn.style.display = "none";
+copyBtn.className = "bg-keybtn"; copyBtn.innerHTML = ICON("copy");
 copyBtn.title = "Copy BibTeX (Alt+C). Shift-click: LaTeX-encoded";
-document.body.appendChild(copyBtn);
 copyBtn.addEventListener("click", (e) => copyBib(e.shiftKey));
 async function copyBib(latex) {
   if (!entryKey) return;
