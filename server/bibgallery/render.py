@@ -174,7 +174,8 @@ FILTER_JS = """<script>
 // Row-height zoom: 50% = 200px rows (the original size), 10%..100% in 10% steps; font size unchanged.
 (function () {
   var Z = 50;
-  try { Z = parseInt(localStorage.getItem("bg-zoom"), 10) || 50; } catch (e) {}
+  try { Z = parseInt(localStorage.getItem("bg-rowzoom"), 10) || 50; } catch (e) {}
+  try { localStorage.removeItem("bg-zoom"); } catch (e) {}  // value saved while the click bug was active
   function apply() {
     Z = Math.max(10, Math.min(100, Z));
     document.documentElement.style.setProperty("--img-h", (Z * 4) + "px");
@@ -190,7 +191,7 @@ FILTER_JS = """<script>
     var b = e.target.closest && e.target.closest("button[data-zoom]");
     if (!b) return;
     Z += 10 * parseInt(b.dataset.zoom, 10); apply();
-    try { localStorage.setItem("bg-zoom", String(Z)); } catch (err) {}
+    try { localStorage.setItem("bg-rowzoom", String(Z)); } catch (err) {}
   });
   document.addEventListener("DOMContentLoaded", apply);
 })();
