@@ -9,6 +9,7 @@ function toast(msg, ms = 3000) {
   if (!stack) { stack = document.createElement("div"); stack.id = "bg-toasts"; document.body.appendChild(stack); }
   const t = document.createElement("div"); t.className = "bg-toast"; t.innerHTML = msg;
   stack.appendChild(t); setTimeout(() => t.remove(), ms);
+  return t;
 }
 
 const ICON = (name) => (window.BG_ICONS || {})[name] || "";
@@ -16,10 +17,6 @@ const label = (el, icon, text) => { el.innerHTML = ICON(icon) + `<span>${text}</
 const btn = document.createElement("button");
 btn.id = "bg-snip"; label(btn, "scissors", "Snip"); btn.title = "Screenshot a region into the library (Alt+S)";
 document.body.appendChild(btn);
-const markBtn = document.createElement("button");
-markBtn.id = "bg-snipmark"; label(markBtn, "mark", "Snip &amp; mark");
-markBtn.title = "Screenshot a region, then draw, highlight or type on it before it is saved (Alt+M)";
-document.body.appendChild(markBtn);
 
 // ---- star: hollow / solid star in front of the floating key (like the gallery cards)
 let entryKey = null, starred = false, starBtn = null;
@@ -66,14 +63,13 @@ async function toggleStar() {
   starred = j.star; paintStar(); toast(starred ? "★ Starred " + entryKey : "☆ Unstarred " + entryKey);
 }
 
-let overlay = null, markMode = false;
-function startSnip(mark = false) {
-  if (overlay) { const same = markMode === mark; stopSnip(); if (same) return; }
-  markMode = mark;
+let overlay = null;
+function startSnip() {
+  if (overlay) return stopSnip();
   overlay = document.createElement("div"); overlay.id = "bg-overlay";
   const box = document.createElement("div"); box.id = "bg-box"; overlay.appendChild(box);
   document.body.appendChild(overlay);
-  (mark ? markBtn : btn).classList.add("on");
+  btn.classList.add("on");
   let x0, y0, dragging = false;
   overlay.addEventListener("mousedown", (e) => { dragging = true; x0 = e.clientX; y0 = e.clientY; Object.assign(box.style, { left: x0 + "px", top: y0 + "px", width: 0, height: 0, display: "block" }); });
   overlay.addEventListener("mousemove", (e) => {
@@ -85,11 +81,10 @@ function startSnip(mark = false) {
     const sel = { left: Math.min(x0, e.clientX), top: Math.min(y0, e.clientY), right: Math.max(x0, e.clientX), bottom: Math.max(y0, e.clientY) };
     stopSnip();
     if (sel.right - sel.left < 8 || sel.bottom - sel.top < 8) return;
-    const mark = markMode;
-    try { await capture(sel, mark); } catch (err) { toast("Snip failed: " + err.message, 6000); console.error(err); }
+    try { await capture(sel); } catch (err) { toast("Snip failed: " + err.message, 6000); console.error(err); }
   });
 }
-function stopSnip() { overlay?.remove(); overlay = null; btn.classList.remove("on"); markBtn.classList.remove("on"); }
+function stopSnip() { overlay?.remove(); overlay = null; btn.classList.remove("on"); }
 
 function pageAt(sel) {
   const cx = (sel.left + sel.right) / 2, cy = (sel.top + sel.bottom) / 2;
@@ -104,7 +99,7 @@ function pageAt(sel) {
   return best;
 }
 
-async function capture(sel, mark = false) {
+async function capture(sel) {
   const pageEl = pageAt(sel);
   if (!pageEl) throw new Error("select inside a page");
   const n = +pageEl.dataset.pageNumber;
@@ -123,25 +118,25 @@ async function capture(sel, mark = false) {
   const resp = await fetch(`/api/snapshot?pdf=${encodeURIComponent(REL)}&ext=.jpg`, { method: "POST", body: blob });
   const j = await resp.json();
   if (!resp.ok) throw new Error(j.error);
-  if (!mark) return toast(`Saved <b>${j.file}</b> (page ${n}, ${w}×${h})`);
-  // Snip & mark: open the saved snip in the editor; saving overwrites it
-  const key = j.entry?.key || entryKey, cat = REL.split("/")[0];
-  window.bgEditImage(`/files/${encodeURIComponent(cat)}/${encodeURIComponent(j.file)}`, {
-    title: `${j.file} (page ${n})`, type: "image/jpeg",
-    onSave: async (edited) => {
-      const r = await fetch(`/api/entry/replace-image?key=${encodeURIComponent(key)}&file=${encodeURIComponent(j.file)}`, { method: "POST", body: edited });
-      const k = await r.json(); if (!r.ok) throw new Error(k.error);
-      toast(`Saved <b>${j.file}</b> with your marks`);
-    },
-    onCancel: () => toast(`Saved <b>${j.file}</b> without marks`),
-  });
+  // the "Saved" message offers Edit image: open the snip in the mark-up editor (saving overwrites it)
+  const t = toast(`<span title="${esc(j.file)} (${w}×${h})">Snip saved · page ${n}</span><button class="bg-toastbtn">${ICON("edit")}<span>Edit image</span></button>`, 8000);
+  t.querySelector(".bg-toastbtn").onclick = () => {
+    t.remove();
+    const key = j.entry?.key || entryKey, cat = REL.split("/")[0];
+    window.bgEditImage(`/files/${encodeURIComponent(cat)}/${encodeURIComponent(j.file)}`, {
+      title: `${j.file} (page ${n})`, type: "image/jpeg",
+      onSave: async (edited) => {
+        const r = await fetch(`/api/entry/replace-image?key=${encodeURIComponent(key)}&file=${encodeURIComponent(j.file)}`, { method: "POST", body: edited });
+        const k = await r.json(); if (!r.ok) throw new Error(k.error);
+        toast(`Saved <b>${esc(j.file)}</b> with your marks`);
+      },
+    });
+  };
 }
 
-btn.addEventListener("click", () => startSnip(false));
-markBtn.addEventListener("click", () => startSnip(true));
+btn.addEventListener("click", () => startSnip());
 window.addEventListener("keydown", (e) => {
-  if (e.altKey && e.code === "KeyS") { e.preventDefault(); startSnip(false); }
-  if (e.altKey && e.code === "KeyM") { e.preventDefault(); startSnip(true); }
+  if (e.altKey && e.code === "KeyS") { e.preventDefault(); startSnip(); }
   if (e.altKey && e.code === "KeyN") { e.preventDefault(); toggleNotes(); }
   if (e.key === "Escape" && notePanel) { closeNotes(); }
   if (e.altKey && e.code === "KeyD") { e.preventDefault(); toggleStar(); }

@@ -1,14 +1,12 @@
-#bg-snip, #bg-snipmark, #bg-gallery, #bg-note { position: fixed; right: 18px; z-index: 100001; font: 600 13px -apple-system, "Segoe UI", sans-serif;
+#bg-snip, #bg-gallery, #bg-note { position: fixed; right: 18px; z-index: 100001; font: 600 13px -apple-system, "Segoe UI", sans-serif;
   padding: 8px 14px; border-radius: 18px; border: 0; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.25); text-decoration: none; }
-/* stack, bottom up: capture & annotate (Snip, Snip & mark, Take note) | (star, copy BibTeX and edit sit around the key, bottom left) | leave (Go to gallery) */
+/* stack, bottom up: Snip, Take note | Go to gallery (star, copy and edit sit by the key, bottom left) */
 /* same line icons as the gallery cards (window.BG_ICONS from /static/icons.js) */
-#bg-snip:not([style*="none"]), #bg-snipmark,
+#bg-snip:not([style*="none"]),
 #bg-gallery:not([style*="none"]), #bg-note:not([style*="none"]) { display: inline-flex; align-items: center; gap: 6px; }
-#bg-snip svg, #bg-snipmark svg, #bg-gallery svg, #bg-note svg { width: 15px; height: 15px; flex: none; display: block; }
+#bg-snip svg, #bg-gallery svg, #bg-note svg { width: 15px; height: 15px; flex: none; display: block; }
 #bg-snip { bottom: 18px; background: #D0121B; color: #fff; }
 #bg-snip.on { background: #222; }
-#bg-snipmark { bottom: 60px; background: #fff; color: #D0121B; }
-#bg-snipmark.on { background: #222; color: #fff; }
 #bg-overlay { position: fixed; inset: 0; z-index: 100000; cursor: crosshair; background: rgba(0,0,0,.08); }
 #bg-box { position: fixed; display: none; border: 2px solid #D0121B; background: rgba(208,18,27,.08); }
 #bg-toasts { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 100002; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
@@ -50,7 +48,7 @@
   color: #b5121b; background: #fff; border: 1px solid #e5a39b; }
 #bg-panel .bg-danger button:hover { color: #fff; background: #b5121b; border-color: #b5121b; }
 .flip { display: inline-block; transform: scaleX(-1); }
-#bg-gallery { bottom: 154px; background: #fff; color: #222; }
+#bg-gallery { bottom: 112px; background: #fff; color: #222; }
 #bg-gallery:hover { filter: brightness(.96); }
 
 /* quick tooltip (see render.py) */
@@ -58,7 +56,7 @@
   font: 12.5px/1.35 -apple-system, "Segoe UI", system-ui, sans-serif; color: #fff; background: rgba(35, 30, 25, .94);
   box-shadow: 0 4px 14px rgba(0,0,0,.18); opacity: 0; transition: opacity .12s; white-space: pre-line; }
 
-#bg-note { bottom: 102px; background: #fff; color: #222; }
+#bg-note { bottom: 60px; background: #fff; color: #222; }
 #bg-note.on { background: #222; color: #fff; }
 .bg-notes .bg-sub { font: 600 12.5px ui-monospace, Menlo, Consolas, monospace; color: #b5121b; margin-bottom: 10px; }
 .bg-notelist { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
@@ -77,3 +75,10 @@
 .bg-keybtn svg { width: 15px; height: 15px; display: block; }
 .bg-keybtn:hover { background: #D0121B; color: #fff; }
 .bg-keybtn.on { background: #222; color: #fff; }
+
+/* "Edit image" button inside the snip's Saved message */
+#bg-toasts .bg-toast:has(.bg-toastbtn) { pointer-events: auto; display: flex; align-items: center; gap: 10px; }
+.bg-toastbtn { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 0; border-radius: 12px; cursor: pointer;
+  font: 600 12.5px -apple-system, "Segoe UI", sans-serif; background: #fff; color: #222; }
+.bg-toastbtn svg { width: 13px; height: 13px; display: block; }
+.bg-toastbtn:hover { background: #D0121B; color: #fff; }
