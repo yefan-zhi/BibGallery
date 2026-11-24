@@ -85,6 +85,9 @@ a { color: inherit; }
 .theme-star { border: 0; background: none; cursor: pointer; font-size: 18px; line-height: 1; color: var(--gold);
   padding: 0 4px 0 0; opacity: .28; transition: opacity .15s; }
 h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
+/* same star glyph/size everywhere (buttons use the system font, headings Libertinus) */
+.theme-star { font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; }
+.theme-star.static { opacity: 1; cursor: default; }
 
 /* ---------- cards */
 .entry { display: contents; }

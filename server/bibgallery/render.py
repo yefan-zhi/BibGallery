@@ -110,7 +110,7 @@ def category_body(store, name, dynamic=True, static_prefix=""):
     content, sidebar = [], [_filters(allv)]
     starred = [v for theme in sorted(groups) for v in groups[theme] if v["star"]]
     if starred:
-        content.append(f'<span id="__starred"></span><div class="theme-box starred-box"><h2>★ Starred<span class="tcount">{len(starred)}</span></h2>')
+        content.append(f'<span id="__starred"></span><div class="theme-box starred-box"><h2><span class="theme-star static">★</span>Starred<span class="tcount">{len(starred)}</span></h2>')
         content += [card(v, dynamic, static_prefix) for v in starred]
         content.append("</div>")
         sidebar.append(f'<p class="starred-link {_has(starred)}"><a href="#__starred" target="_self">'
@@ -121,7 +121,7 @@ def category_body(store, name, dynamic=True, static_prefix=""):
         st_on = theme in star_themes
         tbtn = (f'<button class="theme-star" data-theme="{escape(theme)}" data-on="{0 if st_on else 1}" '
                 f'title="{"Unstar" if st_on else "Star"} theme">{"★" if st_on else "☆"}</button>') if dynamic else (
-                "★ " if st_on else "")
+                '<span class="theme-star static">★</span>' if st_on else "")
         content.append(f'<span id="{escape(theme)}"></span><div class="theme-box{" theme-starred" if st_on else ""}">'
                        f'<h2>{tbtn}{escape(theme.replace("-", " "))}<span class="tcount">{len(vs)}</span></h2>')
         ordered = sorted(vs, key=lambda v: not v["star"])  # starred first, otherwise bib order
