@@ -9,12 +9,13 @@ function button(label, primary, onclick) {
     try { await onclick(); } catch (e) { msg(e.message, true); }
     b.disabled = false; b.textContent = old;
   };
-  $("#actions").appendChild(b);
+  $("#actions").appendChild(b); $("#actions").hidden = false;
   return b;
 }
 function msg(text, bad) {
   let m = $("#actions .msg");
   if (!m) { m = document.createElement("div"); m.className = "msg"; $("#actions").appendChild(m); }
+  $("#actions").hidden = false;
   m.textContent = text; m.classList.toggle("bad", !!bad);
 }
 const send = (m) => new Promise((res) => chrome.runtime.sendMessage(m, res));
@@ -22,6 +23,11 @@ const send = (m) => new Promise((res) => chrome.runtime.sendMessage(m, res));
 async function init() {
   const base = await serverUrl();
   $("#tools").onclick = () => chrome.runtime.openOptionsPage();
+  $("#restart").onclick = async () => {
+    $("#status").textContent = "Restarting…";
+    try { await restartAndReload((t) => ($("#status").textContent = t)); }
+    catch (e) { $("#status").innerHTML = `<span class="bad">${esc(e.message)}</span>`; }
+  };
   $("#newentry").onclick = () => openServer("/new");
   $("#q").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.value.trim()) openServer("/search?q=" + encodeURIComponent(e.target.value.trim())); });
   let timer, seq = 0;
@@ -48,27 +54,33 @@ async function init() {
   });
   setTimeout(() => $("#q").focus(), 50);
 
+  $("#landing").onclick = () => openServer("/");
+  $("#pages").onclick = (e) => { const a = e.target.closest("a[data-p]"); if (a) openServer(a.dataset.p); };
   let st;
+  const status = (html) => { $("#status").innerHTML = html; $("#status-sec").hidden = false; };
   try {
     st = await api("status");
   } catch {
-    $("#status").innerHTML = `<span class="bad">● Service not running at ${esc(base)}</span><br>Start it with <code>server/start_mac.command</code> (mac) or <code>server\\start_win.bat</code> (win), or install autostart (see README).`;
-    $("#actions").remove();
+    $("#dot").title = "Not running";
+    status(`<span class="bad">● Service not running at ${esc(base)}</span><br>Start it with <code>server/start_mac.command</code> (mac) or <code>server\\start_win.bat</code> (win), or install autostart (see README).`);
+    $("#actions").remove(); $("#nav-sec").hidden = true;
     return;
   }
-  $("#status").innerHTML = (st.writable ? '<span style="color:#2a9d3f">● Connected · writer</span>'
-    : `<span class="bad">● Read-only</span> — ${esc(st.lock?.host)} holds the writer lock (Tools → take over)`)
-    + (st.migrated ? "" : '<br><span class="bad">Library/ folder not created yet</span>');
-  $("#cats").innerHTML = st.categories.map((c) => `<a data-c="${esc(c.name)}">${esc(c.name.replace(/-/g, " "))}<span>${c.entries}</span></a>`).join("")
-    + `<a data-c=""><i>All categories</i><span></span></a>`;
-  $("#cats").onclick = (e) => { const a = e.target.closest("a"); if (a) openServer(a.dataset.c ? "/c/" + encodeURIComponent(a.dataset.c) : "/"); };
+  $("#dot").classList.toggle("on", !!st.writable);
+  $("#dot").title = st.writable ? "Connected · writer" : "Connected · read-only";
+  const warn = (st.writable ? "" : `<span class="bad">● Read-only</span> — ${esc(st.lock?.host)} holds the writer lock (Tools → take over)`)
+    + (st.migrated ? "" : `${st.writable ? "" : "<br>"}<span class="bad">Library/ folder not created yet</span>`);
+  if (warn) status(warn);
+  $("#total").textContent = st.categories.reduce((n, c) => n + (c.entries || 0), 0);
+  $("#cats").innerHTML = st.categories.map((c) => `<a data-c="${esc(c.name)}">${esc(c.name.replace(/-/g, " "))}<span>${c.entries}</span></a>`).join("");
+  $("#cats").onclick = (e) => { const a = e.target.closest("a[data-c]"); if (a) openServer("/c/" + encodeURIComponent(a.dataset.c)); };
 
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const url = realPdfUrl(tab?.url || "");
   if (url.startsWith(base + "/static/pdfjs/")) {
     msg("You're in the BibGallery reader: use ✂ Snip (bottom right) or Alt+S to screenshot a region.");
   } else if (url.startsWith("file://")) {
-    if (!/\.pdf(?:$|[?#])/i.test(url)) return msg("Open a PDF to save or screenshot it.");
+    if (!/\.pdf(?:$|[?#])/i.test(url)) return;  // not a PDF: no first section
     const r = await api("resolve-file?path=" + encodeURIComponent(url));
     if (r.in_library && r.key) {
       const rel = r.category + "/" + r.file;
@@ -80,17 +92,28 @@ async function init() {
       });
       msg(`${r.key} · ${r.category}`);
     } else if (r.in_library) {
-      msg("This PDF is in the library folder but not linked to any entry. Use Tools → Library check → Link files.", true);
+      msg("This PDF is in the library folder but not linked to any entry. Use Tools → Clean up folders.", true);
     } else {
       const allowed = await chrome.extension.isAllowedFileSchemeAccess();
       if (!allowed) return msg("To import local PDFs, enable “Allow access to file URLs” for BibGallery in chrome://extensions.", true);
       button("⬇ Import this local PDF into the library", true, () => savePdf(tab, url));
     }
   } else if (/^https?:/.test(url)) {
-    const looksPdf = /\.pdf(?:$|[?#])|\/pdf\/|\/pdf$|pdfft|download/i.test(url);
-    button("⬇ Save this PDF to the library", looksPdf, () => savePdf(tab, url));
-    if (!looksPdf) msg("Works when this tab shows a PDF. (Saving from publisher landing pages comes later.)");
+    // a PDF by its URL, or else by what the server says it is (a quick HEAD request)
+    // or a reader page around one (ACM / Wiley / T&F "epdf", IEEE stamp, an embedded PDF viewer)
+    const isPdf = /\.pdf(?:$|[?#])|\/pdf\/|\/pdf$|pdfft/i.test(url) || isReaderUrl(url) || await servesPdf(url);
+    if (isPdf) return button("⬇ Save this PDF to the library", true, () => savePdf(tab, url));
+    const info = await pdfInfoInTab(tab.id);
+    if (info.framed.length) button("⬇ Save the PDF shown on this page", true, () => savePdf(tab, url));
+    else if (info.meta) button("⬇ Save this article's PDF to the library", true, () => savePdf(tab, url));
   }
+}
+
+async function servesPdf(url) {
+  try {
+    const r = await fetch(url, { method: "HEAD", credentials: "include", signal: AbortSignal.timeout(1500) });
+    return /application\/(x-)?pdf/i.test(r.headers.get("content-type") || "");
+  } catch { return false; }
 }
 
 async function savePdf(tab, url) {

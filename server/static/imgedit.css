@@ -13,14 +13,20 @@
 .bgie-group button svg { display: block; }
 .bgie-colors button i { display: block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); }
 .bgie-colors button.on i { outline: 2px solid #b5121b; outline-offset: 2px; }
-.bgie-size { min-width: 28px; text-align: center; font-size: 12px; color: #6b665e; border-left: 1px solid #e6e1d8; line-height: 28px; }
 .bgie-spacer { flex: 1; }
 .bgie-btn { font: inherit; padding: 6px 14px; border-radius: 7px; border: 1px solid #e6e1d8; background: #f6f4ef; color: #23211e; cursor: pointer; }
+.bgie-btn.danger { color: #b5121b; }
+.bgie-btn.danger:hover { color: #fff; background: #b5121b; border-color: #b5121b; }
 .bgie-btn.primary { background: #b5121b; border-color: #b5121b; color: #fff; }
-.bgie-stage { flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.bgie-wrap { position: relative; box-shadow: 0 8px 30px rgba(0,0,0,.4); background: #fff; }
+/* scrollable when zoomed in; margin: auto centres the image without clipping its top / left */
+.bgie-stage { flex: 1; min-height: 0; display: flex; overflow: auto; }
+.bgie-wrap { position: relative; flex: none; margin: auto; box-shadow: 0 8px 30px rgba(0,0,0,.4); background: #fff; }
+.bgie-stage.can-pan, .bgie-stage.can-pan .bgie-live { cursor: grab !important; }  /* over the brush cursor */
+.bgie-stage.panning, .bgie-stage.panning .bgie-live { cursor: grabbing !important; }
+.bgie-group .bgie-zoom { width: auto; min-width: 46px; padding: 0 6px; font: inherit; font-size: 12px; color: #6b665e; }
 .bgie-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .bgie-live { touch-action: none; }
 .bgie-text { position: absolute; z-index: 2; margin: 0; padding: 0 2px; min-width: 40px; border: 1px dashed rgba(181, 18, 27, .7);
   background: rgba(255,255,255,.6); outline: none; resize: none; overflow: hidden; white-space: pre;
   font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-weight: 600; line-height: 1.25; }
+.bgie-loading { margin: auto; color: rgba(255,255,255,.75); font-size: 14px; }

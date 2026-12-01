@@ -150,6 +150,20 @@ def ascii_letters(s: str) -> str:
     return "".join(c for c in s if c.isascii() and c.isalpha())
 
 
+def key_author(name: str, keep_caps=False) -> str:
+    """Author part of a key: ASCII letters, one word per name word, each capitalised, joined by
+    hyphens ('van der Waals' -> 'Van-Der-Waals', 'Nguyen-Van', "People's" -> 'Peoples', 'McDonald'
+    stays). An ALL-CAPS word becomes 'Dritsas' unless keep_caps (organisations / acronyms: 'ICON')."""
+    s = unicodedata.normalize("NFKD", strip_latex(name or ""))
+    # accents go; other non-ASCII letters (ø, ß...) and apostrophes are dropped; anything else separates words
+    s = "".join(c for c in s if not unicodedata.combining(c) and not (c.isalpha() and not c.isascii()) and c not in "'’`")
+    out = []
+    for w in re.split(r"[^A-Za-z]+", s):
+        if w:
+            out.append(w.capitalize() if len(w) > 1 and w.isupper() and not keep_caps else w[0].upper() + w[1:])
+    return "-".join(out)
+
+
 def first_author_lastname(author: str) -> str:
     """'Balkcom, Devin J. and Mason, M.' -> 'Balkcom';  'Toen Castle and ...' -> 'Castle'."""
     if not author:
@@ -160,14 +174,40 @@ def first_author_lastname(author: str) -> str:
     else:
         # keep a braced group (e.g. {World Health Organization}) intact
         m = re.match(r"^\{(.+)\}$", first)
-        last = m.group(1) if m else first.split()[-1] if first.split() else first
-    return ascii_letters(last)
+        if m:
+            return key_author(m.group(1), keep_caps=True)  # an organisation: keep its acronyms
+        else:
+            # "First von Last": the last name starts at the first lower-case word (BibTeX's von part)
+            ws = first.split()
+            i = next((j for j in range(1, len(ws) - 1) if ws[j][:1].islower()), len(ws) - 1)
+            last = " ".join(ws[i:]) if ws else first
+    return key_author(last)
 
 
 def clean_theme(theme: str) -> str:
     theme = re.sub(r"\s+", "-", theme.strip())
     theme = re.sub(r"[^A-Za-z0-9\-]", "", unicodedata.normalize("NFKD", theme))
     return re.sub(r"-{2,}", "-", theme).strip("-")
+
+
+def to_jpeg(data: bytes, quality=92) -> bytes:
+    """Any image -> JPEG bytes (transparency on white; animated: first frame). JPEG data is kept as is."""
+    if data[:3] == b"\xff\xd8\xff":
+        return data
+    import io
+    from PIL import Image
+    im = Image.open(io.BytesIO(data))
+    im.load()
+    if im.mode in ("RGBA", "LA", "P"):
+        im = im.convert("RGBA")
+        bg = Image.new("RGB", im.size, (255, 255, 255))
+        bg.paste(im, mask=im.getchannel("A"))
+        im = bg
+    elif im.mode != "RGB":
+        im = im.convert("RGB")
+    out = io.BytesIO()
+    im.save(out, "JPEG", quality=quality, optimize=True)
+    return out.getvalue()
 
 
 def safe_filename_title(title: str, max_len: int = 150) -> str:
@@ -241,13 +281,105 @@ _CONF_ALIAS = [
     (r"symposium on biomedical imaging", "ISBI"),
     (r"origami (?:in )?science", "OSME"),
     (r"shell and spatial structures", "IASS"),
+    (r"^fabricate\b", "FABRICATE"),
 ]
+
+# Journals: every spelling of one journal (full name, ISO-4 abbreviation "ACM Trans. Graph.", with or
+# without "(TOG)") -> one short name, the one the field uses. Patterns run on the cleaned name, any case.
+_JOURNAL_ALIAS = [
+    (r"^acm trans(?:actions|\.)? (?:on )?graph(?:ics|\.)?(?:\s*\(tog\))?$", "ACM TOG"),
+    (r"^ieee trans(?:actions|\.)? (?:on )?vis(?:ualization|\.)? (?:and |& )?comput(?:er|\.)? graph(?:ics|\.)?(?:\s*\(tvcg\))?$", "IEEE TVCG"),
+    (r"^acm trans(?:actions|\.)? (?:on )?comput(?:er|\.)?[- ]hum(?:an|\.)? interact(?:ion|\.)?(?:\s*\(tochi\))?$", "ACM TOCHI"),
+    (r"^acm trans(?:actions|\.)? (?:on )?math(?:ematical|\.)? softw(?:are|\.)?(?:\s*\(toms\))?$", "ACM TOMS"),
+    (r"^proc(?:eedings|\.)? (?:of )?(?:the )?acm (?:on )?comput(?:er|\.)? graph(?:ics|\.)? (?:and )?interact(?:ive|\.)? tech(?:niques|\.)?$", "PACMCGIT"),
+    (r"^ieee trans(?:actions|\.)? (?:on )?robot(?:ics|\.)?$", "IEEE T-RO"),
+    (r"^ieee robot(?:ics|\.)? (?:and |& )?autom(?:ation|\.)? lett(?:ers|\.)?$", "IEEE RA-L"),
+    (r"^(?:the )?int(?:ernational|\.)? j(?:ournal|\.)? (?:of )?robot(?:ics|\.)? res(?:earch|\.)?$", "IJRR"),
+    (r"^proc(?:eedings|\.)? (?:of )?(?:the )?nat(?:ional|\.)? acad(?:emy|\.)? (?:of )?sci(?:ences|\.)?(?: of the united states of america| u\.?s\.?a\.?)?$|^pnas$", "PNAS"),
+    (r"^j(?:ournal|\.)? (?:of )?(?:the )?int(?:ernational|\.)? assoc(?:iation|\.)? (?:for )?shell (?:and |& )?spat(?:ial|\.)? struct(?:ures|\.)?(?:\s*\(j\.? ?iass\))?$", "J. IASS"),
+    (r"^comput(?:er|\.)? graph(?:ics|\.)? forum$|^comput\. graph\. forum$", "Computer Graphics Forum"),
+    (r"^prog(?:ress|\.)? (?:in )?addit(?:ive|\.)? manuf(?:acturing|\.)?$", "Progress in Additive Manufacturing"),
+    (r"^addit(?:ive|\.)? manuf(?:acturing|\.)?$", "Additive Manufacturing"),
+    (r"^3d print(?:ing|\.)? (?:and |& )?addit(?:ive|\.)? manuf(?:acturing|\.)?$", "3D Printing and Additive Manufacturing"),
+    (r"^autom(?:ation|\.)? (?:in )?constr(?:uction|\.)?$", "Automation in Construction"),
+    (r"^comput(?:er|\.)?[- ]aided des(?:ign|\.)?$", "Computer-Aided Design"),
+    (r"^comput(?:er|\.)?[- ]aided geom(?:etric|\.)? des(?:ign|\.)?$", "Computer Aided Geometric Design"),
+    (r"^comput(?:ers|\.)? (?:and |& )?graph(?:ics|\.)?$", "Computers & Graphics"),
+    (r"^comput(?:er|\.)? methods (?:in )?appl(?:ied|\.)? mech(?:anics|\.)? (?:and )?eng(?:ineering|\.)?$", "Computer Methods in Applied Mechanics and Engineering"),
+    (r"^struct(?:ural|\.)? (?:and )?multidiscip(?:linary|\.)? optim(?:ization|\.)?$", "Structural and Multidisciplinary Optimization"),
+    (r"^virtual (?:and )?phys(?:ical|\.)? prototyp(?:ing|\.)?$", "Virtual and Physical Prototyping"),
+    (r"^nexus netw(?:ork|\.)? j(?:ournal|\.)?$", "Nexus Network Journal"),
+    (r"^commun(?:ications|\.)? (?:of )?(?:the )?acm$", "Communications of the ACM"),
+    (r"^discrete (?:and |& )?comput(?:ational|\.)? geom(?:etry|\.)?$", "Discrete & Computational Geometry"),
+]
+_SMALL_WORDS = {"a", "an", "and", "as", "at", "by", "for", "from", "in", "into", "of", "on", "or", "the", "to", "with", "via"}
+_ROMAN = re.compile(r"^(?=[MDCLXVI])M*(C[MD]|D?C{0,3})(X[CL]|L?X{0,3})(I[XV]|V?I{0,3})$")
+
+
+def title_case(name: str) -> str:
+    """'Architected structures' / 'Journal Of The International ...' -> one capitalisation, so the
+    same venue written twice ends up the same. Only plain words change: a word that is all lower
+    case is capitalised (unless it is a small word like 'of'), a capitalised small word is lowered;
+    acronyms and mixed case (IEEE, ACM, eCAADe, McGill) stay as they are. The first word and the
+    word after ':' always start with a capital."""
+    out, first = [], True
+    for tok in re.split(r"(\s+)", name):
+        if not tok or tok.isspace():
+            out.append(tok)
+            continue
+        low = tok.lower()
+        if not first and low in _SMALL_WORDS and tok in (low, low.capitalize()):
+            tok = low
+        elif tok == low and tok[:1].isalpha():
+            tok = tok[:1].upper() + tok[1:]
+        out.append(tok)
+        first = tok.endswith(":")
+    return "".join(out)
+
+
+def journal_alias(name: str) -> str:
+    key = re.sub(r"\s+", " ", name.strip().lower())
+    for pat, short in _JOURNAL_ALIAS:
+        if re.search(pat, key):
+            return short
+    return ""
+
+
+def conference_alias(name: str) -> str:
+    """A book / booktitle that is really a known meeting (Fabricate 2020 -> FABRICATE)."""
+    t = _drop_year(name)
+    for pat, short in _CONF_ALIAS:
+        if re.search(pat, t, re.I):
+            return short
+    return ""
 _NOT_ACRO = {"IEEE", "ACM", "SPIE", "IFIP", "AAAI", "SIAM", "THE", "AND", "OF", "ON", "IN"}
 
 
 def _drop_year(s: str) -> str:
     s = re.sub(r"\s*['’]\d\d\b", "", s)                      # SCG '94
     return re.sub(r"\s*\b(?:19|20)\d\d\b", "", s).strip(" -–:,")
+
+
+_ORG_WORDS = {"ieee", "acm", "siam", "spie", "ifip", "aaai", "asme", "asce", "eurographics", "usenix"}
+_FILLER_WORDS = _SMALL_WORDS | {"proceedings", "proc", "annual"}
+
+
+def venue_acronyms(name: str) -> set:
+    """Initial-letter abbreviations of a venue name, so a search for the short name finds it:
+    'Computer-Aided Design' -> cad, 'IEEE International Conference on Robotics and Automation' -> icra
+    (and iicra), 'Computer Methods in Applied Mechanics and Engineering' -> cmame. Filler (of, the,
+    proceedings, years, ordinals) is skipped; the part before ':' / ' - ' is tried on its own too."""
+    name = re.sub(r"\\[a-zA-Z]+|[{}]", " ", name or "").replace("\\&", "&")
+    out = set()
+    name = re.sub(r"\([^)]*\)", " ", name)  # "(ICRA)" is already searchable as written
+    for part in {name, name.split(":")[0], name.split(" - ")[0]}:
+        words = [w for w in re.split(r"[^\w]+", part) if w
+                 and not re.fullmatch(rf"\d+|\d+(?:st|nd|rd|th)|{_ORD}", w, re.I)
+                 and w.lower() not in _FILLER_WORDS]
+        for ws in (words, [w for w in words if w.lower() not in _ORG_WORDS]):
+            if len(ws) >= 2:
+                out.add("".join(w[0] for w in ws).lower())
+    return out
 
 
 def short_venue(s: str, conference: bool | None = None) -> str:
@@ -264,7 +396,8 @@ def short_venue(s: str, conference: bool | None = None) -> str:
     if conference is None:
         conference = bool(re.search(_MEETING, s)) and not re.search(_JOURNALISH, s)
     if not conference:
-        return _drop_year(s)
+        t = _drop_year(s)
+        return journal_alias(t) or title_case(t)
 
     # 1) explicit acronym: "... (ACADIA)", "... - SIGGRAPH '98", "ROBARCH 2018 - ..."
     m = re.search(r"\(([A-Za-z][A-Za-z0-9&'’ -]{1,20})\)\s*$", s)
@@ -283,6 +416,8 @@ def short_venue(s: str, conference: bool | None = None) -> str:
     t = re.sub(rf"(?i)\b{_ORD}\s+|\bannual\s+", "", t).strip()
     # 3) an all-caps name inside it (IASS, RILEM, FABRICATE, ROBARCH...)
     for w in re.findall(r"\b[A-Z][A-Z0-9]{2,}\b", t):
-        if w not in _NOT_ACRO:
+        if w not in _NOT_ACRO and not _ROMAN.match(w):  # not a volume number like "XIII"
             return w
+    t = re.sub(r"\s+(?=[MDCLXVI]+\b)" r"(?:[MDCLXVI]+)$", "", t)  # "... Materials XIII" -> "... Materials"
+    t = journal_alias(t) or title_case(t)
     return (t[:1].upper() + t[1:]) if t else _drop_year(s)

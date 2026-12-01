@@ -5,6 +5,7 @@ import mimetypes
 import os
 import queue
 import re
+import sys
 import threading
 import time
 import traceback
@@ -15,6 +16,9 @@ from pathlib import Path
 from . import config, exports, metadata, render
 from .library import LibraryError, Store
 
+STARTED = time.time()  # /api/status reports it, so a client can tell when a restart has finished
+ARGV = [sys.executable, os.path.abspath(sys.argv[0]), *sys.argv[1:]]
+
 STATIC = config.SERVER_DIR / "static"
 mimetypes.add_type("text/javascript", ".mjs")
 mimetypes.add_type("text/plain", ".ftl")
@@ -23,6 +27,7 @@ mimetypes.add_type("application/octet-stream", ".pfb")
 VIEWER_INJECT = ('<link rel="icon" type="image/svg+xml" href="/static/reader-icon.svg">'
                  '<link rel="stylesheet" href="/static/snip.css">'
                  '<link rel="stylesheet" href="/static/imgedit.css">'
+                 '<script src="/static/hidescroll.js" defer></script>'
                  '<script src="/static/icons.js"></script>'
                  '<script src="/static/imgedit.js"></script>'
                  '<script type="module" src="/static/snip.js"></script></head>')
@@ -202,6 +207,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/":
                 return self.send(200, render.index_page(st), "text/html")
+            if path == "/all":
+                with st.lock:
+                    return self.send(200, render.all_page(st), "text/html")
             if path.startswith("/c/"):
                 name = path[3:]
                 if name not in st.categories:
@@ -253,7 +261,7 @@ class Handler(BaseHTTPRequestHandler):
             if name == "status":
                 return self.send(200, {
                     "ok": True, "host": config.HOSTNAME, "platform": config.PLATFORM,
-                    "writable": st.writable(), "lock": st.lock_info(), "version": st.version,
+                    "writable": st.writable(), "lock": st.lock_info(), "version": st.version, "started": STARTED,
                     "library": str(st.root), "migrated": st.root != config.ROOT,
                     "categories": st.categories_summary(), "log": st.log[-30:]})
             if name == "categories":
@@ -268,9 +276,14 @@ class Handler(BaseHTTPRequestHandler):
             if name == "suggest-key":
                 return self.send(200, {"key": st.suggest_key(qs.get("author", ""), qs.get("year", ""),
                                                              qs.get("theme", ""), qs.get("exclude"))})
+            if name == "key-from-name":
+                return self.send(200, st.key_from_name(qs.get("name", "")) or {})
             if name == "search-html":
                 results, html, sidebar = render.search_content(st, qs.get("q", ""))
                 return self.send(200, {"html": html, "sidebar": sidebar, "count": len(results)})
+            if name in ("home-html", "all-html"):
+                sb, content = (render.index_body if name == "home-html" else render.all_body)(st)
+                return self.send(200, {"sidebar": sb, "content": content, "version": st.version})
             if name == "fragment":
                 sb, content = render.category_body(st, qs["category"], dynamic=True)
                 return self.send(200, {"sidebar": sb, "content": content, "version": st.version})
@@ -278,15 +291,19 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, st.settings)
             if name == "entry/bibtex":
                 return self.send(200, st.citation_bibtex(qs["key"], latex=qs.get("latex") == "1"), "text/plain")
-            if name == "no-pdf":
+            if name == "no-pdf":  # ?all=1: every entry (with its PDF, if any), for matching a new PDF
                 out = []
                 for cat, e in st.all_entries():
                     v = st.entry_view(cat, e)
-                    if not v["pdf"]:
-                        out.append({k: v[k] for k in ("key", "category", "title", "year", "doi", "author")})
+                    if not v["pdf"] or qs.get("all") == "1":
+                        out.append({k: v[k] for k in ("key", "category", "title", "year", "doi", "author", "pdf")})
                 return self.send(200, out)
             if name == "health":
                 return self.send(200, st.health())
+            if name == "cleanup":
+                return self.send(200, st.unindexed())
+            if name == "cleanup/kept":
+                return self.send(200, st.kept())
             if name == "resolve-file":
                 return self.send(200, self.resolve_file(qs.get("path", "")))
         return self.send(404, {"error": "unknown api"})
@@ -366,7 +383,8 @@ class Handler(BaseHTTPRequestHandler):
         st = APP.store
         email = st.settings.get("crossref_email", "")
         if name == "lookup":
-            r = metadata.lookup(body.get("doi", ""), body.get("arxiv", ""), body.get("title", ""), email)
+            r = metadata.lookup(body.get("doi", ""), body.get("arxiv", ""), body.get("title", ""), email,
+                                body.get("pii", ""))
             for item in ([r["result"]] if r["result"] else []) + r["candidates"]:
                 item["author_part"], item["year"] = metadata.key_parts(item["fields"])
                 item["duplicates"] = st.duplicates(item["fields"].get("doi", ""), item["fields"].get("title", ""))
@@ -398,6 +416,12 @@ class Handler(BaseHTTPRequestHandler):
             return st.update_entry(body["key"], body["bibtex"], body.get("category"))
         if name == "theme/star":
             return {"starred": st.set_theme_star(body["category"], body["theme"], bool(body.get("star", True)))}
+        if name == "theme/rename":
+            return st.rename_theme(body["category"], body["theme"], body["name"])
+        if name == "keys/fix-authors":  # {apply?: bool} -> {changes: [...], renamed?: {old: new}}
+            return st.fix_key_authors(bool(body.get("apply")))
+        if name == "category/rename":
+            return {"name": st.rename_category(body["category"], body["name"])}
         if name == "entry/pending":
             return st.set_flag(body["key"], "pending", bool(body.get("pending", True)))
         if name == "entry/note":  # {key, index?: int, text?: str, delete?: bool}
@@ -419,6 +443,8 @@ class Handler(BaseHTTPRequestHandler):
             return st.attach_file(qs["key"], qs["filename"], raw)
         if name == "entry/remove-file":
             return st.remove_file(body["key"], body["file"])
+        if name == "entry/arrange":  # {key, items: [{note: i} | {image: file}, ...]}: notes and images, mixed
+            return st.arrange(body["key"], body["items"])
         if name == "entry/reorder":
             return st.reorder_files(body["key"], body["order"])
         if name == "entry/refresh":
@@ -437,6 +463,25 @@ class Handler(BaseHTTPRequestHandler):
             for k, v in added.items():
                 e.set_field(Field(k, v))
             return {"added": added, "bibtex": st.entry_bibtex(e)}
+        if name == "entry/replace-doi":
+            # the BibTeX of the DOI's work in place of the entry's: same key, BibGallery's own fields kept
+            import bibtexparser
+            from bibtexparser.model import Entry, Field
+            lib = bibtexparser.parse_string(body.get("bibtex", ""))
+            if len(lib.entries) != 1:
+                raise LibraryError("BibTeX must contain exactly one entry")
+            old = lib.entries[0]
+            doi = re.sub(r"(?i)^\s*(?:https?://)?(?:dx\.)?doi\.org/|^\s*doi:\s*", "", body.get("doi", "")).strip()
+            if not re.match(r"10\.\d{4,9}/\S+$", doi):
+                raise LibraryError("Not a DOI: " + (body.get("doi") or "(empty)"))
+            r = metadata.from_doi(doi, email)
+            fields = [Field(k, v) for k, v in r["fields"].items() if v and k.lower() not in st.INTERNAL_FIELDS]
+            if not any(f.key.lower() == "doi" for f in fields):
+                fields.append(Field("doi", doi))
+            fields += [f for f in old.fields if f.key.lower() in st.INTERNAL_FIELDS]
+            new = Entry(r["entry_type"] or old.entry_type, old.key, fields)
+            author, year = metadata.key_parts(r["fields"])
+            return {"bibtex": st.entry_bibtex(new), "author_part": author, "year": year, "source": r.get("source", "")}
         if name == "entry/replace-image":
             return st.replace_image(qs["key"], qs["file"], raw)
         if name == "snapshot":
@@ -459,10 +504,32 @@ class Handler(BaseHTTPRequestHandler):
             config.save(new)
             st.settings = config.load()
             return st.settings
+        if name == "restart":
+            return restart()
         if name == "lock/takeover":
             APP.writer = st.heartbeat(force=True)
             APP.broadcast({"type": "status"})
             return {"writable": st.writable()}
+        if name == "cleanup/link":  # {path, key, replace_pdf?}
+            return st.adopt_file(body["path"], body["key"], bool(body.get("replace_pdf")))
+        if name == "cleanup/keep-pdf":  # {key, file}: the entry's one PDF; the others go to .trash
+            return st.keep_one_pdf(body["key"], body["file"])
+        if name in ("entry/fix-names", "entry/fix-pdf-name"):  # {key}: '<key> <Title>.pdf', '… N.jpg'
+            return st.fix_file_names(body["key"])
+        if name == "cleanup/trash":
+            return st.trash_path(body["path"])
+        if name == "cleanup/keep":  # {path, keep: bool}
+            return {"kept": st.set_kept(body["path"], bool(body.get("keep", True)))}
+        if name == "cleanup/reveal":
+            return st.reveal_path(body["path"])
+        if name == "cleanup/to-tmp":
+            return {"id": st.path_to_tmp(body["path"])}
+        if name == "health/restore":  # {key, file, trash}: a missing linked file, back from .trash
+            return st.restore_from_trash(body["key"], body["file"], body["trash"])
+        if name == "health/odd-chars":  # {key, field}
+            return st.strip_odd_chars(body["key"], body["field"])
+        if name == "health/rekey":  # {category, key, new_key}: bad or duplicate key
+            return st.rekey_in_category(body["category"], body["key"], body["new_key"])
         if name == "health/link":
             return {"linked": st.link_unlinked()}
         raise LibraryError("unknown api " + name)
@@ -475,10 +542,41 @@ def serve(port=None):
     threading.Thread(target=APP.watch_loop, daemon=True).start()
     if APP.store.writable():
         exports.write_static(APP.store)
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    for attempt in range(40):  # after a restart the old process may still hold the port briefly
+        try:
+            httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+            break
+        except OSError:
+            if attempt == 39:
+                raise
+            time.sleep(0.5)
     httpd.daemon_threads = True
     APP.store.note(f"listening on http://127.0.0.1:{port}")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
         pass
+
+
+def restart():
+    """Replace this process with a fresh one running the current code on disk (picks up server edits).
+    The code is compiled first, so a syntax error leaves the running service alone."""
+    for f in [*Path(__file__).parent.glob("*.py"), Path(ARGV[1])]:
+        try:
+            compile(f.read_bytes(), str(f), "exec")
+        except SyntaxError as e:
+            raise LibraryError(f"Not restarting: {f.name} line {e.lineno}: {e.msg}")
+    APP.store.note("restarting…")
+
+    def go():
+        time.sleep(0.5)  # let the response go out
+        sys.stdout.flush()
+        sys.stderr.flush()
+        if sys.platform == "win32":  # execv on Windows starts a new process and exits this one
+            import subprocess
+            subprocess.Popen(ARGV, cwd=os.getcwd(), creationflags=0x08000000)  # CREATE_NO_WINDOW
+            os._exit(0)
+        os.execv(ARGV[0], ARGV)  # same PID: launchd's KeepAlive does not notice
+
+    threading.Thread(target=go, daemon=True).start()
+    return {"ok": True, "started": STARTED}

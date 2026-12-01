@@ -41,7 +41,9 @@
   #linkprompt .others { margin-top: 10px; font-size: 13px; color: #555; }
   #linkprompt .others a { cursor: pointer; color: #b5121b; }
   .lrow.sugg { border-color: #e9c46a; background: #fffaf0; }
+  .linkerr { margin: 4px 0 8px; }
 </style>
+<script src="/static/hidescroll.js" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -64,15 +66,16 @@
       <div id="lookmsg" class="msg"></div>
       <div id="cands"></div>
       <details id="pastebox"><summary class="muted" style="cursor:pointer;margin-top:8px">Paste BibTeX manually</summary>
-        <textarea id="paste" style="min-height:120px" placeholder="@article{…}"></textarea>
-        <button id="parse">Use this BibTeX</button>
+        <textarea id="paste" style="min-height:120px" placeholder="@article{…}  (read as you paste: author, year and type fill in below)"></textarea>
+        <div class="msg" id="pastemsg"></div>
       </details>
     </div>
     <div class="card" id="linkcard" style="margin-top:16px;display:none">
       <h1 style="font-size:17px">Link to an existing entry</h1>
-      <div class="muted">Already have this paper in the library without a PDF? Link this PDF to it instead of creating a new entry.</div>
+      <div class="muted">Already have this paper in the library? Link this PDF to it (or replace its PDF) instead of creating a new entry.</div>
+      <div id="linkrecent"></div>
       <div id="linksugg"></div>
-      <label>Search entries without a PDF</label>
+      <label>Search the library</label>
       <input id="linkq" placeholder="key, title, author or year…" autocomplete="off">
       <div id="linkres"></div>
       <div class="msg" id="linkmsg"></div>
@@ -85,13 +88,11 @@
       <div class="row">
         <div><label>Author (key part)</label><input id="author"></div>
         <div><label>Year</label><input id="year"></div>
-        <div><label>Type</label><select id="etype">
-          <option>article</option><option>inproceedings</option><option>book</option><option>incollection</option>
-          <option>inbook</option><option>phdthesis</option><option>mastersthesis</option><option>techreport</option><option>misc</option></select></div>
       </div>
       <label>Citation key</label><div class="key" id="key">—</div>
+      <div id="keynote"></div>
       <div id="dups"></div>
-      <label>BibTeX (editable)</label>
+      <label>BibTeX (editable; author, year and type follow it)</label>
       <textarea id="bib"></textarea>
       <div class="msg" id="savemsg"></div>
       <div class="row" style="justify-content:flex-end;flex:0">

@@ -35,6 +35,10 @@ function paintStar() {
     if (!r.key) return;
     entryKey = r.key;
     showKey(entryKey);
+    try {  // opening an entry's PDF counts as using it (see markRecent in gallery.js)
+      const list = JSON.parse(localStorage.getItem("bg-recent") || "[]").filter((k) => k !== entryKey);
+      localStorage.setItem("bg-recent", JSON.stringify([entryKey, ...list].slice(0, 20)));
+    } catch {}
     starred = !!(await (await fetch("/api/entry?key=" + encodeURIComponent(entryKey))).json()).star;
     paintStar(); noteBtn.style.display = "";
   } catch (e) { console.warn(e); }
@@ -47,9 +51,9 @@ function showKey(key) {
   const el = document.createElement("span"); el.className = "bg-keytext";
   el.textContent = key; el.title = "Click to copy the citation key";
   box.append(starBtn, el);
-  // copy / edit: round buttons of the same height, outside the key pill, to its right
+  // gallery button first (leftmost), then the key pill; copy / edit / folder: round buttons of the same height, to its right
   const bar = document.createElement("div"); bar.id = "bg-keybar";
-  bar.append(box, copyBtn, editBtn, folderBtn, galBtn);
+  bar.append(galBtn, box, copyBtn, editBtn, folderBtn);
   el.addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(key); } catch {
       const t = document.createElement("textarea"); t.value = key; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
@@ -121,6 +125,7 @@ async function capture(sel) {
   const resp = await fetch(`/api/snapshot?pdf=${encodeURIComponent(REL)}&ext=.jpg`, { method: "POST", body: blob });
   const j = await resp.json();
   if (!resp.ok) throw new Error(j.error);
+  loadStrip();
   // the "Saved" message offers Edit image: open the snip in the mark-up editor (saving overwrites it)
   const t = toast(`<span title="${esc(j.file)} (${w}×${h})">Snip saved · page ${n}</span><button class="bg-toastbtn">${ICON("edit")}<span>Edit image</span></button>`, 8000);
   t.querySelector(".bg-toastbtn").onclick = () => {
@@ -132,6 +137,7 @@ async function capture(sel) {
         const r = await fetch(`/api/entry/replace-image?key=${encodeURIComponent(key)}&file=${encodeURIComponent(j.file)}`, { method: "POST", body: edited });
         const k = await r.json(); if (!r.ok) throw new Error(k.error);
         toast(`Saved <b>${esc(j.file)}</b> with your marks`);
+        loadStrip();
       },
     });
   };
@@ -322,7 +328,7 @@ async function openNotes() {
   document.body.appendChild(notePanel); noteBtn.classList.add("on");
   const post = async (body) => {
     const r = await fetch("/api/entry/note", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: entryKey, ...body }) });
-    const j = await r.json(); if (!r.ok) throw new Error(j.error); return j;
+    const j = await r.json(); if (!r.ok) throw new Error(j.error); loadStrip(); return j;
   };
   const render = (notes) => {
     notePanel.innerHTML = `
@@ -359,3 +365,262 @@ folderBtn.addEventListener("click", async () => {
   const r = await fetch("/api/entry/reveal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: entryKey }) });
   if (!r.ok) toast("Could not show the PDF: " + esc((await r.json()).error), 5000);
 });
+
+// ---- select text in the PDF -> "Add as note" (the selection, with PDF line breaks undone)
+// PDF text comes as one line per printed line: join lines with spaces (no space between CJK
+// characters), undo end-of-line hyphenation ("deforma-\ntion" -> "deformation"), keep blank-line
+// paragraph breaks, expand ligatures (ﬁ -> fi) and drop soft hyphens.
+function cleanPdfText(s) {
+  const CJK = "\\u2e80-\\u9fff\\uac00-\\ud7af\\uf900-\\ufaff\\uff00-\\uffef\\u3000-\\u303f";
+  let t = String(s || "").normalize("NFKC").replace(/\r\n?/g, "\n").replace(/[­​﻿]/g, "")
+    .replace(/[  -   \t]/g, " ");
+  return t.split(/\n[ ]*\n+/).map((para) => para
+    .replace(/[ ]*\n[ ]*/g, "\n")
+    .replace(/(\p{L})[-‐‑]\n(\p{Ll})/gu, "$1$2")               // hyphenated line break
+    .replace(new RegExp(`([${CJK}])\\n(?=[${CJK}])`, "g"), "$1")         // CJK: no space
+    .replace(/\n/g, " ").replace(/ {2,}/g, " ").trim()
+  ).filter(Boolean).join("\n\n");
+}
+const selBtn = document.createElement("button");
+selBtn.id = "bg-selnote"; selBtn.innerHTML = ICON("note") + "<span>Add as note</span>";
+selBtn.title = "Add the selected text to this paper's notes (Alt+Shift+N)";
+selBtn.style.display = "none";
+document.body.appendChild(selBtn);
+function pdfSelection() {
+  const sel = window.getSelection();
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+  const r = sel.getRangeAt(0);
+  const node = r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentElement;
+  if (!node || !node.closest("#viewer") || node.closest("#bg-panel")) return null;
+  const text = cleanPdfText(sel.toString());
+  if (!text) return null;
+  const pageEl = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement)?.closest(".page");
+  return { text, range: r, page: pageEl ? +pageEl.dataset.pageNumber : null };
+}
+function placeSelBtn() {
+  const s = entryKey && pdfSelection();
+  if (!s) { selBtn.style.display = "none"; return; }
+  const rects = [...s.range.getClientRects()].filter((x) => x.width > 0);
+  const last = rects[rects.length - 1] || s.range.getBoundingClientRect();
+  selBtn.style.display = "";
+  const w = selBtn.offsetWidth, h = selBtn.offsetHeight;
+  let x = Math.min(Math.max(6, last.right - w / 2), innerWidth - w - 6), y = last.bottom + 8;
+  if (y + h > innerHeight - 6) y = Math.max(6, last.top - h - 8);
+  Object.assign(selBtn.style, { left: x + "px", top: y + "px" });
+}
+let selTimer = 0;
+document.addEventListener("selectionchange", () => { clearTimeout(selTimer); selTimer = setTimeout(placeSelBtn, 180); });
+document.getElementById("viewerContainer")?.addEventListener("scroll", () => { if (selBtn.style.display !== "none") placeSelBtn(); }, { passive: true });
+selBtn.addEventListener("mousedown", (e) => e.preventDefault());  // keep the selection
+selBtn.addEventListener("click", () => addSelectionNote());
+window.addEventListener("keydown", (e) => {
+  if (e.altKey && e.shiftKey && e.code === "KeyN") { e.preventDefault(); e.stopPropagation(); addSelectionNote(); }
+}, true);
+async function addSelectionNote() {
+  const s = pdfSelection();
+  if (!s || !entryKey) return;
+  const text = s.text + (s.page ? ` (p. ${s.page})` : "");
+  try {
+    const v = await jpost("/api/entry/note", { key: entryKey, text });
+    window.getSelection().removeAllRanges(); selBtn.style.display = "none";
+    toast(`Note added${s.page ? " · page " + s.page : ""}: “${esc(s.text.length > 80 ? s.text.slice(0, 80) + "…" : s.text)}”`, 4000);
+    if (notePanel) { closeNotes(); openNotes(); }
+    loadStrip();
+  } catch (e) { toast("Note failed: " + esc(e.message), 5000); }
+}
+
+// ---- carousel (bottom centre): this paper's notes and snips. Click one to enlarge it, click again
+// (or Edit) to edit it: images open in the mark-up editor, notes become editable in place.
+const strip = document.createElement("div");
+strip.id = "bg-strip"; strip.style.display = "none";
+strip.innerHTML = `<button class="bg-strip-nav" data-d="-1" title="Scroll left">‹</button><div class="bg-strip-track"></div>
+  <button class="bg-strip-nav" data-d="1" title="Scroll right">›</button><button class="bg-strip-hide" title="Hide notes and snips">×</button>`;
+const stripShow = document.createElement("button");
+stripShow.id = "bg-strip-show"; stripShow.style.display = "none"; stripShow.title = "Show this paper's notes and snips";
+document.body.append(strip, stripShow);
+const track = strip.querySelector(".bg-strip-track");
+let stripItems = [], stripHidden = false, stripEntry = null;
+try { stripHidden = localStorage.getItem("bg-strip-hidden") === "1"; } catch {}
+strip.querySelectorAll(".bg-strip-nav").forEach((b) => b.onclick = () => track.scrollBy({ left: +b.dataset.d * track.clientWidth * 0.8, behavior: "smooth" }));
+strip.querySelector(".bg-strip-hide").onclick = () => setStripHidden(true);
+stripShow.onclick = () => setStripHidden(false);
+function setStripHidden(h) {
+  stripHidden = h;
+  try { localStorage.setItem("bg-strip-hidden", h ? "1" : "0"); } catch {}
+  paintStrip();
+}
+const imgUrl = (v, f) => `/files/${encodeURIComponent(v.category)}/${encodeURIComponent(f)}?v=${(v.image_ver || {})[f] || Date.now()}`;
+async function loadStrip() {
+  if (!entryKey) return;
+  try { stripEntry = await jget("/api/entry?key=" + encodeURIComponent(entryKey)); } catch (e) { console.warn(e); return; }
+  const v = stripEntry;
+  // attachments: notes (in their stored order) always before snips (in `file` order)
+  stripItems = [...(v.notes || []).map((text, i) => ({ kind: "note", i, text })),
+                ...(v.images || []).map((file) => ({ kind: "img", file, src: imgUrl(v, file) }))];
+  track.innerHTML = stripItems.map((it, n) => it.kind === "note"
+    ? `<button class="bg-strip-item note" draggable="true" data-n="${n}" title="Note ${it.i + 1}: click to enlarge, drag to reorder"><span>${esc(it.text)}</span></button>`
+    : `<button class="bg-strip-item img" draggable="true" data-n="${n}" title="${esc(it.file)}: click to enlarge, drag to reorder"><img src="${esc(it.src)}" alt="" loading="lazy" draggable="false"></button>`).join("");
+  track.querySelectorAll(".bg-strip-item").forEach((b) => b.onclick = () => openLight(+b.dataset.n));
+  paintStrip();
+  if (light) openLight(Math.min(light.n, stripItems.length - 1));
+}
+function paintStrip() {
+  const has = stripItems.length > 0;
+  strip.style.display = has && !stripHidden ? "" : "none";
+  stripShow.style.display = has && stripHidden ? "" : "none";
+  stripShow.innerHTML = ICON("gallery") + `<span>${stripItems.length}</span>`;
+  layoutStrip();
+  const over = track.scrollWidth > track.clientWidth + 2;
+  strip.querySelectorAll(".bg-strip-nav").forEach((b) => b.style.visibility = over ? "visible" : "hidden");
+}
+// same row as the key bar (left) and the round buttons (right), bottom-aligned with them, centred
+// in the gap between the two with equal space on both sides
+const STRIP_GAP = 14;
+function layoutStrip() {
+  const kb = document.getElementById("bg-keybar")?.getBoundingClientRect();
+  const ab = actions.getBoundingClientRect();
+  const L = (kb && kb.width ? kb.right : 0) + STRIP_GAP, R = (ab.width ? ab.left : innerWidth) - STRIP_GAP;
+  for (const el of [strip, stripShow]) {
+    el.style.left = (L + R) / 2 + "px";
+    el.style.maxWidth = Math.max(120, R - L) + "px";
+  }
+}
+window.addEventListener("resize", paintStrip);
+if (window.ResizeObserver) {
+  const ro = new ResizeObserver(() => paintStrip());
+  ro.observe(actions);
+  const watchBar = setInterval(() => { const kb = document.getElementById("bg-keybar"); if (kb) { ro.observe(kb); clearInterval(watchBar); } }, 300);
+  setTimeout(() => clearInterval(watchBar), 20000);
+}
+const waitKey = setInterval(() => { if (entryKey) { clearInterval(waitKey); loadStrip(); } }, 300);
+setTimeout(() => clearInterval(waitKey), 20000);
+
+// drag to reorder: notes among notes, snips among snips (notes always come first); saved on drop
+let stripDrag = null;
+track.addEventListener("dragstart", (e) => {
+  const el = e.target.closest?.(".bg-strip-item");
+  if (!el) return;
+  stripDrag = { el, before: [...track.querySelectorAll(".bg-strip-item")].map((x) => x.dataset.n).join() };
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("text/x-bg-strip", el.dataset.n);
+  setTimeout(() => el.classList.add("dragging"), 0);
+});
+track.addEventListener("dragover", (e) => {
+  if (!stripDrag) return;
+  const over = e.target.closest?.(".bg-strip-item");
+  if (!over || over.classList.contains("note") !== stripDrag.el.classList.contains("note")) return;
+  e.preventDefault();
+  if (over === stripDrag.el) return;
+  const r = over.getBoundingClientRect();
+  track.insertBefore(stripDrag.el, e.clientX > r.left + r.width / 2 ? over.nextSibling : over);
+  // scroll while dragging near an edge
+  const tr = track.getBoundingClientRect();
+  if (e.clientX < tr.left + 30) track.scrollLeft -= 12; else if (e.clientX > tr.right - 30) track.scrollLeft += 12;
+});
+track.addEventListener("drop", (e) => { if (stripDrag) e.preventDefault(); });
+track.addEventListener("dragend", async () => {
+  if (!stripDrag) return;
+  const { el, before } = stripDrag;
+  stripDrag = null;
+  el.classList.remove("dragging");
+  const now = [...track.querySelectorAll(".bg-strip-item")];
+  if (now.map((x) => x.dataset.n).join() === before) return;
+  try {
+    const items = now.map((x) => stripItems[+x.dataset.n]).map((it) => it.kind === "note" ? { note: it.i } : { image: it.file });
+    await jpost("/api/entry/arrange", { key: entryKey, items });
+    toast("Reordered");
+    if (notePanel) { closeNotes(); openNotes(); }
+  } catch (err) { toast("Reorder failed: " + esc(err.message), 5000); }
+  loadStrip();
+});
+
+// lightbox
+let light = null;
+function closeLight() { light?.el.remove(); light = null; }
+function openLight(n) {
+  if (n < 0 || n >= stripItems.length) return closeLight();
+  closeLight();
+  const it = stripItems[n];
+  const el = document.createElement("div"); el.id = "bg-light";
+  el.innerHTML = `<div class="bg-light-box ${it.kind}">
+      <div class="bg-light-head"><b>${it.kind === "note" ? `Note ${it.i + 1} of ${stripEntry.notes.length}` : esc(it.file)}</b>
+        <span style="flex:1"></span>
+        <button class="bg-light-edit" title="${it.kind === "note" ? "Edit this note" : "Mark up this image: pen, highlighter, box, ellipse, text"}">${ICON("edit")}<span>Edit</span></button>
+        <button class="bg-light-del" title="Delete">${ICON("trash")}</button>
+        <button class="bg-x" title="Close (Esc)">×</button></div>
+      <div class="bg-light-body">${it.kind === "note" ? `<div class="bg-light-note" title="Click to edit">${esc(it.text)}</div>`
+        : `<img src="${esc(it.src)}" alt="" title="Click to edit">`}</div>
+      <div class="bg-light-foot"><button class="bg-light-prev" title="Previous (←)"${n ? "" : " disabled"}>‹</button>
+        <span>${n + 1} / ${stripItems.length}</span>
+        <button class="bg-light-next" title="Next (→)"${n < stripItems.length - 1 ? "" : " disabled"}>›</button></div></div>`;
+  document.body.appendChild(el);
+  light = { el, n };
+  const q = (s) => el.querySelector(s);
+  el.addEventListener("click", (e) => { if (e.target === el) closeLight(); });
+  q(".bg-x").onclick = closeLight;
+  q(".bg-light-prev").onclick = () => openLight(n - 1);
+  q(".bg-light-next").onclick = () => openLight(n + 1);
+  const edit = () => it.kind === "note" ? editNoteInLight(it) : editImageFromLight(it);
+  q(".bg-light-edit").onclick = edit;
+  (q(".bg-light-note") || q(".bg-light-body img")).onclick = edit;
+  q(".bg-light-del").onclick = () => deleteItem(it);
+}
+async function deleteItem(it, ask = true) {
+  {
+    const what = it.kind === "note" ? `this note?\n\n“${it.text.slice(0, 120)}”\n\nThis cannot be undone.` : `this image?\n${it.file}\n(moved to Library/.trash, recoverable)`;
+    if (ask && !confirm("Delete " + what)) return false;
+    try {
+      if (it.kind === "note") await jpost("/api/entry/note", { key: entryKey, index: it.i, delete: true });
+      else await jpost("/api/entry/remove-file", { key: entryKey, file: it.file });
+      toast(it.kind === "note" ? "Note deleted" : "Image deleted");
+      await loadStrip(); if (notePanel) { closeNotes(); openNotes(); }
+      return true;
+    } catch (e) { toast("Delete failed: " + esc(e.message), 5000); return false; }
+  }
+}
+function editNoteInLight(it) {
+  const body = light.el.querySelector(".bg-light-body");
+  body.innerHTML = `<textarea class="bg-light-ta" spellcheck="true"></textarea>
+    <div class="bg-btns"><button class="bg-danger bg-light-ndel">Delete</button><span style="flex:1"></span><button class="bg-light-cancel">Cancel</button><button class="bg-primary bg-light-save">Save (⌘/Ctrl+Enter)</button></div>`;
+  const ta = body.querySelector("textarea"); ta.value = it.text; setTimeout(() => ta.focus(), 20);
+  light.editing = true;
+  const save = async () => {
+    const t = ta.value.trim();
+    if (!t) return toast("The note is empty (use Delete to remove it)");
+    try {
+      await jpost("/api/entry/note", { key: entryKey, index: it.i, text: t });
+      toast("Note saved"); light.editing = false;
+      await loadStrip(); if (notePanel) { closeNotes(); openNotes(); }
+    } catch (e) { toast("Save failed: " + esc(e.message), 5000); }
+  };
+  body.querySelector(".bg-light-save").onclick = save;
+  body.querySelector(".bg-light-cancel").onclick = () => openLight(light.n);
+  body.querySelector(".bg-light-ndel").onclick = async () => {
+    const n = light.n;
+    if (await deleteItem(it)) { light.editing = false; stripItems.length ? openLight(Math.min(n, stripItems.length - 1)) : closeLight(); }
+  };
+  ta.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) save();
+    if (e.key === "Escape") openLight(light.n);
+  });
+}
+function editImageFromLight(it) {
+  const n = light.n; closeLight();
+  window.bgEditImage(it.src.split("?")[0], {
+    title: it.file, type: /\.png$/i.test(it.file) ? "image/png" : "image/jpeg",
+    onSave: async (edited) => {
+      const r = await fetch(`/api/entry/replace-image?key=${encodeURIComponent(entryKey)}&file=${encodeURIComponent(it.file)}`, { method: "POST", body: edited });
+      const k = await r.json(); if (!r.ok) throw new Error(k.error);
+      toast(`Saved <b>${esc(it.file)}</b> with your marks`);
+      await loadStrip(); openLight(n);
+    },
+    onDelete: async () => { if (!(await deleteItem(it, false))) throw new Error("not deleted"); },
+  });
+}
+window.addEventListener("keydown", (e) => {
+  if (!light || light.editing || document.querySelector(".bgie")) return;
+  if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeLight(); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); openLight(light.n - 1); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); openLight(light.n + 1); }
+}, true);

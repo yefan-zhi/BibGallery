@@ -61,24 +61,11 @@ $("#texfile").onchange = async () => {
     show("#texout", `${r.keys.length} keys found; wrote ${r.written.join(", ")}.\n` + (r.missing.length ? `Not in library (${r.missing.length}):\n  ${r.missing.join("\n  ")}` : "All keys found in the library."));
   } catch (e) { show("#texout", e.message); }
 };
-$("#health").onclick = async () => {
-  try {
-    const h = await api("health");
-    const fmt = (arr, f) => arr.length ? arr.map(f).join("\n  ") : "—";
-    show("#healthout", [
-      `Entries with more than one PDF (${h.multiple_pdfs.length}):\n  ${fmt(h.multiple_pdfs, (x) => `${x.category}: ${x.key}\n      ${x.files.join("\n      ")}`)}`,
-      `Entries without PDF (${h.no_pdf.length}):\n  ${fmt(h.no_pdf, (x) => `${x.category}: ${x.key}`)}`,
-      `Linked files missing on disk (${h.missing_files.length}):\n  ${fmt(h.missing_files, (x) => `${x.key}: ${x.file}`)}`,
-      `Files not linked in the bib (${h.unlinked_files.length}):\n  ${fmt(h.unlinked_files, (x) => `${x.category}/${x.file}${x.key ? "  → " + x.key : "  (no matching key)"}`)}`,
-      `Keys not matching Author-Year-Theme (${h.bad_keys.length}):\n  ${fmt(h.bad_keys, (x) => `${x.category}: ${x.key}`)}`,
-      `Duplicate keys (${h.duplicate_keys.length}):\n  ${fmt(h.duplicate_keys, (x) => `${x.key}: ${x.categories.join(", ")}`)}`,
-      `Odd invisible characters (${h.odd_chars.length}):\n  ${fmt(h.odd_chars, (x) => `${x.key}.${x.field}`)}`,
-    ].join("\n\n"));
-  } catch (e) { show("#healthout", e.message); }
-};
-$("#link").onclick = async () => {
-  try { const r = await apiPost("health/link", {}); show("#healthout", `Linked ${r.linked} file(s).`); } catch (e) { show("#healthout", e.message); }
-};
+$("#health").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("check.html") });
+api("health").then((h) => {
+  const n = Object.values(h).reduce((a, v) => a + v.length, 0);
+  $("#healthcount").textContent = n ? `${n} problem(s) found` : "No problems found";
+}).catch(() => {});
 $("#savenames").onclick = async () => {
   settings = await apiPost("settings", { my_names: $("#mynames").value.split(",").map((x) => x.trim()).filter(Boolean) });
   await apiPost("rebuild", {});
@@ -87,5 +74,28 @@ $("#saveemail").onclick = async () => { settings = await apiPost("settings", { c
 $("#rebuild").onclick = async () => {
   try { const r = await apiPost("rebuild", {}); alert(r.messages.join("\n")); loadStatus(); } catch (e) { alert(e.message); }
 };
+
+$("#restart").onclick = async () => {
+  $("#restart").disabled = true;
+  try { await restartAndReload((t) => ($("#restartmsg").textContent = t), location.href); }
+  catch (e) { $("#restartmsg").innerHTML = `<span class="bad">${esc(e.message)}</span>`; $("#restart").disabled = false; }
+};
+$("#cleanup").onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL("cleanup.html") });
+api("cleanup").then((r) => { $("#cleanupcount").textContent = r.items.length ? `${r.items.length} item(s) to clean up` : "Nothing to clean up"; }).catch(() => {});
+async function showLastCheck() {
+  const { cleanupLast } = await chrome.storage.local.get("cleanupLast");
+  const alarm = await chrome.alarms.get("cleanup-check");
+  $("#lastcheck").textContent = (cleanupLast ? `Last check ${new Date(cleanupLast.at).toLocaleString()}: ${cleanupLast.files + cleanupLast.multi + (cleanupLast.names || 0)} item(s).` : "")
+    + (alarm ? ` Next ${new Date(alarm.scheduledTime).toLocaleString()}.` : "");
+}
+chrome.storage.sync.get({ cleanupReminder: true }).then(({ cleanupReminder }) => ($("#reminder").checked = cleanupReminder));
+$("#reminder").onchange = async () => { await chrome.storage.sync.set({ cleanupReminder: $("#reminder").checked }); setTimeout(showLastCheck, 300); };
+$("#checknow").onclick = async () => {
+  const r = await chrome.runtime.sendMessage({ type: "cleanup-check", notify: true });
+  if (!r) $("#lastcheck").textContent = "Service not reachable.";
+  else if (!r.files && !r.multi) $("#lastcheck").textContent = "Checked: nothing to clean up.";
+  else showLastCheck();
+};
+showLastCheck();
 
 loadStatus();

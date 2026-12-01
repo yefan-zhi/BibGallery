@@ -20,8 +20,15 @@
   #qclear:hover { background: #D0121B; }
   #qclear[hidden] { display: none; }
   .bad { color: #D0121B; }
-  .cats { max-height: 260px; overflow-y: auto; }
-  .cats a { display: flex; justify-content: space-between; padding: 4px 6px; border-radius: 4px; color: #111; text-decoration: none; cursor: pointer; }
+  #dot { font-size: 10px; color: rgba(255,255,255,.55); }
+  #dot.on { color: #8ef0a4; }
+  #landing { text-align: left; font-weight: 600; margin: 0 0 10px; background: #fff; }
+  #landing:hover { background: #f6f6f6; }
+  #pages { border-bottom: 1px solid #eee; padding-bottom: 4px; margin-bottom: 4px; }
+  #pages b { font-weight: 600; }
+  /* every category at once (Chrome caps the popup at 600px; past that the whole popup scrolls) */
+  #cats { max-height: none; }
+  .cats a { display: flex; justify-content: space-between; padding: 3px 6px; border-radius: 4px; color: #111; text-decoration: none; cursor: pointer; }
   .cats a:hover { background: #f0f0f0; }
   .cats span { color: #888; }
   .muted { color: #777; font-size: 12px; }
@@ -35,15 +42,24 @@
 </style>
 </head>
 <body>
-<header><b>BibGallery</b><a id="tools">Tools ⚙</a></header>
-<section><div id="status">Connecting…</div></section>
-<section id="actions"></section>
+<header><span id="dot" title="Connecting…">●</span><b>BibGallery</b><a id="restart" title="Restart the service and reload the extension (loads new code)">↻</a><a id="tools">Tools ⚙</a></header>
+<!-- only shown when there is something to say: not running, read-only, no Library/ yet -->
+<section id="status-sec" hidden><div id="status"></div></section>
+<!-- 1. this tab's PDF (only when the tab shows a PDF) -->
+<section id="actions" hidden></section>
+<!-- 2. where to go -->
+<section id="nav-sec">
+  <button id="landing" title="Open the Landing Page: one tile per category">Landing Page</button>
+  <div class="cats" id="pages"><a data-p="/all"><b>All Entries</b><span id="total"></span></a></div>
+  <div class="cats" id="cats"></div>
+</section>
+<!-- 3. search and add -->
 <section>
   <div class="qwrap"><input id="q" placeholder="Search all categories…" autocomplete="off"><button id="qclear" title="Clear search" hidden>×</button></div>
   <div id="results"></div>
   <button id="newentry">＋ New entry from DOI / arXiv / BibTeX</button>
 </section>
-<section><div class="muted" style="margin-bottom:4px">Categories</div><div class="cats" id="cats"></div></section>
+<script src="hidescroll.js"></script>
 <script src="common.js"></script>
 <script src="popup.js"></script>
 </body>

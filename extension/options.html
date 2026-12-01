@@ -29,6 +29,8 @@
   <label>Server URL <input type="text" id="server" style="width:260px"></label> <button id="saveserver">Save</button>
   <div id="status" style="margin-top:8px"></div>
   <button id="takeover">Take over writer lock on this machine</button>
+  <button id="restart" title="Load new code: restarts the local service, then reloads this extension">↻ Restart service &amp; reload extension</button>
+  <span id="restartmsg" class="muted"></span>
   <div class="muted">Only one machine (mac or win) writes at a time. Take over only if the other machine is off or its service is stopped.</div>
 </div>
 
@@ -51,8 +53,16 @@
 
 <div class="card">
   <h2>Library check</h2>
-  <button id="health">Run check</button><button id="link">Link files named “&lt;key&gt; …” that are not in the bib</button>
-  <div class="out" id="healthout"></div>
+  <div class="muted">Missing files, entries without a PDF or with several, bad or duplicate keys, file names that are not strict, odd characters: each kind with its fix, item by item.</div>
+  <div style="margin-top:8px"><button class="primary" id="health">Open Library check…</button> <span id="healthcount" class="muted"></span></div>
+</div>
+
+<div class="card">
+  <h2>Clean up folders</h2>
+  <div class="muted">Finds every file and folder under <code>Library/</code> that no bib links (stray PDFs and images, sub-folders, folders without a bib) and goes through them one by one: link to an entry, make a new entry, move to <code>.trash</code>, or keep.</div>
+  <div style="margin-top:8px"><button class="primary" id="cleanup">Clean up folders…</button> <span id="cleanupcount" class="muted"></span></div>
+  <div style="margin-top:8px"><label><input type="checkbox" id="reminder"> Check every 24 hours and show a notification when something needs cleaning up</label>
+    <button id="checknow">Check now</button> <span id="lastcheck" class="muted"></span></div>
 </div>
 
 <div class="card">
@@ -64,6 +74,7 @@
   <details style="margin-top:8px"><summary>Recent log</summary><div class="out" id="log"></div></details>
 </div>
 
+<script src="hidescroll.js"></script>
 <script src="common.js"></script>
 <script src="options.js"></script>
 </body>

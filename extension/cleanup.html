@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>BibGallery · Clean up folders</title>
+<style>
+  :root { --red: #D0121B; --line: #ddd; --soft: #f4f4f4; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { font: 14px -apple-system, "Segoe UI", system-ui, sans-serif; color: #111; margin: 0; display: flex; flex-direction: column; background: #fff; }
+  header { padding: 14px 20px 10px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  h1 { color: var(--red); font-size: 20px; margin: 0; }
+  .muted { color: #666; font-size: 12px; }
+  .bad { color: var(--red); } .good { color: #2a9d3f; }
+  button { font: inherit; padding: 6px 12px; border-radius: 5px; border: 1px solid #bbb; background: #fff; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: #888; }
+  button.primary { background: var(--red); border-color: var(--red); color: #fff; }
+  button.danger { color: var(--red); border-color: #e0a0a3; }
+  button:disabled { opacity: .45; cursor: default; }
+  kbd { font: 11px ui-monospace, Menlo, Consolas, monospace; border: 1px solid #ccc; border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; color: #555; background: #fafafa; }
+  .layout { flex: 1; min-height: 0; display: grid; grid-template-columns: 340px 1fr; }
+  /* list */
+  #list { border-right: 1px solid var(--line); overflow: auto; padding: 6px 0 20px; }
+  .grp { font-size: 12px; font-weight: 600; color: #555; padding: 10px 14px 3px; position: sticky; top: -6px; background: #fff; }
+  .row { display: flex; align-items: center; gap: 6px; padding: 3px 14px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+  .row:hover { background: var(--soft); }
+  .row.cur { background: #fde8e9; }
+  .row .nm { overflow: hidden; text-overflow: ellipsis; flex: 1; }
+  .row.done .nm { color: #999; text-decoration: line-through; }
+  .kind { font: 10px ui-monospace, Menlo, Consolas, monospace; color: #fff; background: #888; border-radius: 3px; padding: 1px 4px; flex: none; width: 40px; text-align: center; }
+  .kind.multipdf { background: #7a0a10; }
+  .kind.badname { background: #5b6b2f; }
+  .mvrow { display: flex; gap: 10px; align-items: center; margin: 6px 0; } .mvrow img { width: 72px; height: 54px; object-fit: contain; background: #f2f2f2; border-radius: 3px; flex: none; }
+  .conv { font-size: 11px; color: #8a6400; }
+  .mv { font-size: 13px; overflow-wrap: anywhere; margin: 2px 0; } .mv span { color: var(--muted, #777); }
+  .badge.fixed { background: #e3f5e6; color: #1f7a33; }
+  .nplist { max-height: 340px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
+  #npcat { font: inherit; font-size: 12px; text-transform: none; padding: 1px 4px; border: 1px solid #bbb; border-radius: 4px; }
+  .pdfgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .pdfcol .preview { margin: 6px 0; }
+  .pdfcol .preview iframe { height: 46vh; }
+  .pdfhead { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kind.pdf { background: var(--red); } .kind.image { background: #2f7dd1; } .kind.folder { background: #b07a12; } .kind.bib { background: #6b4fb3; }
+  .badge { font-size: 11px; border-radius: 3px; padding: 0 5px; flex: none; }
+  .badge.linked, .badge.new { background: #e3f5e6; color: #1f7a33; }
+  .badge.trashed { background: #fde8e9; color: var(--red); }
+  .badge.kept { background: #eee; color: #444; }
+  .badge.skipped { background: #fff4d6; color: #8a6400; }
+  .badge.waiting { background: #e6f0fb; color: #2f6fb4; }
+  /* current item */
+  #cur { overflow: auto; padding: 16px 24px 40px; }
+  .nav { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .nav .pos { flex: 1; color: #555; }
+  .path { font-size: 12px; color: #666; word-break: break-all; }
+  .fname { font-size: 17px; font-weight: 600; margin: 2px 0 4px; word-break: break-word; }
+  .preview { background: var(--soft); border-radius: 8px; margin: 12px 0; display: flex; justify-content: center; align-items: center; min-height: 120px; overflow: hidden; }
+  .preview img { max-width: 100%; max-height: 52vh; display: block; }
+  .preview iframe { width: 100%; height: 52vh; border: 0; background: #fff; }
+  .preview .none { color: #777; padding: 30px; text-align: center; }
+  .sec { margin: 16px 0 6px; font-size: 12px; font-weight: 600; color: #555; text-transform: uppercase; letter-spacing: .03em; }
+  .sugg { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; margin: 5px 0; background: #fff; }
+  .sugg.top { border-color: #e7a3a6; background: #fff8f8; }
+  .sugg .t { flex: 1; min-width: 0; }
+  .sugg .k { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 600; font-size: 13px; }
+  .sugg .ti { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sugg .why { font-size: 11px; color: #777; }
+  .sugg .warn { font-size: 11px; color: #8a6400; }
+  #q { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid #bbb; border-radius: 5px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .acts .sp { flex: 1; }
+  .msg { margin-top: 10px; font-size: 13px; white-space: pre-wrap; }
+  .msg:empty { display: none; }
+  .banner { margin: 0 20px; padding: 8px 12px; border-radius: 6px; background: #fff4d6; border: 1px solid #e9c46a; font-size: 13px; }
+  .banner:empty { display: none; }
+  .empty { padding: 60px 20px; text-align: center; color: #555; }
+  .empty b { display: block; font-size: 18px; color: #111; margin-bottom: 6px; }
+  details.kept { margin: 10px 14px; font-size: 13px; }
+  details.kept summary { cursor: pointer; color: #555; }
+  details.kept .krow { display: flex; gap: 6px; align-items: center; padding: 2px 0; }
+  details.kept .krow span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  details.kept button { padding: 1px 8px; font-size: 12px; }
+  @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } #list { max-height: 30vh; border-right: 0; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>BibGallery · Clean up folders</h1>
+  <span id="summary" class="muted">Scanning…</span>
+  <span style="flex:1"></span>
+  <button id="rescan" title="Scan the Library folder again">↻ Rescan</button>
+</header>
+<div class="banner" id="banner"></div>
+<div class="layout">
+  <aside id="list"></aside>
+  <main id="cur"></main>
+</div>
+<script src="hidescroll.js"></script>
+<script src="common.js"></script>
+<script src="cleanup.js"></script>
+</body>
+</html>

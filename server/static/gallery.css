@@ -26,14 +26,9 @@ a { color: inherit; }
 
 /* ---------- layout */
 .layout { display: flex; height: 100vh; }
-/* sidebar scrollbar: invisible until the pointer is over the sidebar */
-.sidebar { scrollbar-width: thin; scrollbar-color: transparent transparent; transition: scrollbar-color .2s; }
-.sidebar:hover { scrollbar-color: rgba(60, 50, 40, .28) transparent; }
-/* the (auto-hidden) scrollbar counts as zero width: its gutter is always reserved and taken out of the right
-   padding (--sb-pr, measured in the page: 16px minus the scrollbar width, which is 0 for macOS overlay
-   scrollbars), so the content has 16px on both sides whether or not the sidebar scrolls */
-.sidebar { scrollbar-gutter: stable; overflow-x: hidden; }
-.sidebar { width: 250px; flex-shrink: 0; margin: 16px 0 16px 16px; padding: 20px var(--sb-pr, 16px) 20px 16px; overflow-y: auto;
+/* scrollbars (here and on every other page): hidden until hovered and zero width -- see static/hidescroll.js */
+.sidebar { overflow-x: hidden; }
+.sidebar { width: 250px; flex-shrink: 0; margin: 16px 0 16px 16px; padding: 20px 16px 20px 16px; overflow-y: auto;
   background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
 .content { flex: 1; overflow-y: auto; padding: 8px 28px 40px 24px; }
 
@@ -42,7 +37,7 @@ a { color: inherit; }
 .nav a { text-decoration: none; font-size: 21px; }
 .nav a b { font-weight: 700; }
 /* segmented − | + control */
-.nav .zoom { display: inline-flex; margin-left: auto; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--bg); }
+.nav .zoom { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--bg); }
 .nav .zoom button { width: 21px; height: 20px; padding: 0; font: inherit; font-size: 15px; line-height: 1; color: var(--ink);
   background: transparent; border: 0; border-radius: 0; cursor: pointer; }
 .nav .zoom button + button { border-left: 1px solid var(--line); }
@@ -161,11 +156,14 @@ a:hover > .image, .image:hover { transform: translateY(-1px); box-shadow: var(--
 .img-del { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; padding: 0; border: 1px solid var(--line);
   border-radius: 50%; background: rgba(255,255,255,.94); color: var(--ink); font-size: 14px; line-height: 1; cursor: pointer;
   opacity: 0; transition: opacity .12s; }
-.image:hover .img-del, .image:hover .img-edit { opacity: 1; }
-.img-edit { position: absolute; top: 6px; right: 36px; width: 24px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center;
-  border: 1px solid var(--line); border-radius: 50%; background: rgba(255,255,255,.94); color: var(--ink); cursor: pointer; opacity: 0; transition: opacity .12s; }
-.img-edit svg { width: 13px; height: 13px; display: block; }
-.img-edit:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* small buttons on a note / image: open the PDF (left), delete (right); clicking the item itself edits it */
+.image img[data-file] { cursor: pointer; }
+.image:hover .img-del, .image:hover .att-pdf, .note:hover .att-pdf { opacity: 1; }
+.att-pdf { position: absolute; top: 6px; right: 36px; width: 24px; height: 24px; padding: 0; display: flex; align-items: center; justify-content: center;
+  box-sizing: border-box; border: 1px solid var(--line); border-radius: 50%; background: rgba(255,255,255,.94); color: var(--ink); cursor: pointer;
+  opacity: 0; transition: opacity .12s; text-decoration: none; }
+.att-pdf svg { width: 13px; height: 13px; display: block; }
+.att-pdf:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
 .img-del:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
 
 /* notes (bib field `biji`): a box like an image, shown before the images */
@@ -176,7 +174,10 @@ a:hover > .image, .image:hover { transform: translateY(-1px); box-shadow: var(--
 .note:hover { transform: translateY(-1px); box-shadow: var(--shadow-hi); }
 .note-text { width: 100%; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; line-height: 1.45; color: var(--ink);
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); }
-.note:hover .note-text { overflow-y: auto; -webkit-mask-image: none; mask-image: none; }
+/* always a scroller (so the hidden, zero-width scrollbar of hidescroll.js never changes the layout); the fade
+   at the bottom goes away on hover */
+.note-text { overflow-y: auto; width: auto; flex: 1 1 0; min-width: 0; }  /* flexible, so the scrollbar's width comes back from the margin */
+.note:hover .note-text { -webkit-mask-image: none; mask-image: none; }
 .note-del { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; padding: 0; border: 1px solid var(--line);
   border-radius: 50%; background: rgba(255,255,255,.94); color: var(--ink); font-size: 14px; line-height: 1; cursor: pointer;
   opacity: 0; transition: opacity .12s; }
@@ -207,6 +208,10 @@ html[data-rowzoom="10"] .note, html[data-rowzoom="20"] .note { padding: 4px 10px
   margin: 8px; padding: 16px; vertical-align: top; text-decoration: none; color: var(--ink);
   background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow);
   transition: transform .12s ease, box-shadow .12s ease; }
+body:not(:has(.list-view)) .viewsw { display: none; }  /* landing page: no entries, nothing to switch */
+.cat-box h2 { display: flex; align-items: baseline; }
+.cat-box .all-link { margin-left: auto; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; }
+.cat-box .all-link:hover { text-decoration: underline; }
 .cat-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-hi); }
 .cat-tile b { font-size: 18px; font-weight: 700; }
 .cat-tile span { font-size: 13.5px; color: var(--muted); }
@@ -226,6 +231,8 @@ html[data-rowzoom="10"] .note, html[data-rowzoom="20"] .note { padding: 4px 10px
 .modal textarea { min-height: 300px; font-family: var(--mono); font-size: 12.5px; line-height: 1.45; }
 .modal .row { display: flex; gap: 10px; }
 .modal .row > * { flex: 1; }
+.modal .btns .danger { color: #b5121b; }
+.modal .btns .danger:hover { color: #fff; background: #b5121b; border-color: #b5121b; }
 .modal .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
 .modal button { font: inherit; padding: 7px 15px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; }
 .modal button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -234,12 +241,22 @@ html[data-rowzoom="10"] .note, html[data-rowzoom="20"] .note { padding: 4px 10px
 .modal .thumbs div { position: relative; }
 .modal .thumbs img { height: 70px; border-radius: 4px; border: 1px solid var(--line); cursor: grab; }
 .modal .thumbs button { position: absolute; top: 2px; right: 2px; padding: 0 5px; font-size: 11px; }
+.modal .thumbs .m-note { width: 110px; height: 70px; box-sizing: border-box; padding: 5px 7px; border: 1px solid var(--line); border-radius: 4px;
+  background: #fff; cursor: grab; overflow: hidden; }
+.modal .thumbs .m-note span { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 11px; line-height: 1.3; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
 
 #toasts { position: fixed; bottom: 18px; right: 18px; z-index: 20; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
 .toast { padding: 9px 16px; font-size: 14px;
   color: #fff; background: rgba(35, 30, 25, .92); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
 .image[draggable=true] { cursor: grab; }
-.image.dragging { opacity: .35; outline: 2px dashed var(--accent); outline-offset: 2px; }
+.image.dragging, .note.dragging { opacity: .35; outline: 2px dashed var(--accent); outline-offset: 2px; }
+.modal .btns .unsaved { animation: unsaved 1.2s ease-in-out 3; }
+@keyframes unsaved { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent); } }
+.modal .doirow { display: flex; gap: 8px; margin-top: 6px; }
+.modal .doirow input { flex: 1; min-width: 0; }
+.modal .doirow button { flex: none; padding: 4px 10px; font-size: 13px; color: var(--accent); background: #fff; border-color: var(--incomplete-line); }
+.modal .doirow button:hover:not(:disabled) { color: #fff; background: var(--accent); border-color: var(--accent); }
 .modal .pdfrow { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); }
 .modal .pdfrow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .modal .pdfrow button { flex: none; padding: 4px 10px; font-size: 13px; color: var(--accent); background: #fff; border-color: var(--incomplete-line); }
@@ -262,17 +279,17 @@ html[data-rowzoom="10"] .note, html[data-rowzoom="20"] .note { padding: 4px 10px
 @container (max-height: 110px) { .title-box .divider, .title-box h4 a, .title-box h4 .t { display: none; } }
 
 /* very low rows (10-20%): key only, on one line, star beside it */
-html[data-rowzoom="10"] .title-box, html[data-rowzoom="20"] .title-box { padding-top: 4px; padding-bottom: 4px; }
-html[data-rowzoom="10"] .title-box::before, html[data-rowzoom="20"] .title-box::before { min-height: 0; }
-html[data-rowzoom="10"] .title-box .card-foot, html[data-rowzoom="20"] .title-box .card-foot,
-html[data-rowzoom="10"] .title-box h4 .venue, html[data-rowzoom="20"] .title-box h4 .venue,
-html[data-rowzoom="10"] .title-box .divider, html[data-rowzoom="20"] .title-box .divider,
-html[data-rowzoom="10"] .title-box h4 a, html[data-rowzoom="20"] .title-box h4 a,
-html[data-rowzoom="10"] .title-box h4 .t, html[data-rowzoom="20"] .title-box h4 .t { display: none; }
-html[data-rowzoom="10"] .title-box h4 .s, html[data-rowzoom="20"] .title-box h4 .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-html[data-rowzoom="10"] .title-box:has(.star-badge) h4, html[data-rowzoom="20"] .title-box:has(.star-badge) h4 { padding-left: 14px; }
-html[data-rowzoom="10"] .star-badge, html[data-rowzoom="20"] .star-badge { top: 50%; left: 8px; transform: translateY(-50%); font-size: 14px; }
-html[data-rowzoom="10"] .title-box .tools, html[data-rowzoom="20"] .title-box .tools { top: 50%; transform: translateY(-50%); }
+html[data-rowzoom="10"] .title-box:not(.peek), html[data-rowzoom="20"] .title-box:not(.peek) { padding-top: 4px; padding-bottom: 4px; }
+html[data-rowzoom="10"] .title-box:not(.peek)::before, html[data-rowzoom="20"] .title-box:not(.peek)::before { min-height: 0; }
+html[data-rowzoom="10"] .title-box:not(.peek) .card-foot, html[data-rowzoom="20"] .title-box:not(.peek) .card-foot,
+html[data-rowzoom="10"] .title-box:not(.peek) h4 .venue, html[data-rowzoom="20"] .title-box:not(.peek) h4 .venue,
+html[data-rowzoom="10"] .title-box:not(.peek) .divider, html[data-rowzoom="20"] .title-box:not(.peek) .divider,
+html[data-rowzoom="10"] .title-box:not(.peek) h4 a, html[data-rowzoom="20"] .title-box:not(.peek) h4 a,
+html[data-rowzoom="10"] .title-box:not(.peek) h4 .t, html[data-rowzoom="20"] .title-box:not(.peek) h4 .t { display: none; }
+html[data-rowzoom="10"] .title-box:not(.peek) h4 .s, html[data-rowzoom="20"] .title-box:not(.peek) h4 .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-rowzoom="10"] .title-box:not(.peek):has(.star-badge) h4, html[data-rowzoom="20"] .title-box:not(.peek):has(.star-badge) h4 { padding-left: 14px; }
+html[data-rowzoom="10"] .title-box:not(.peek) .star-badge, html[data-rowzoom="20"] .title-box:not(.peek) .star-badge { top: 50%; left: 8px; transform: translateY(-50%); font-size: 14px; }
+html[data-rowzoom="10"] .title-box:not(.peek) .tools, html[data-rowzoom="20"] .title-box:not(.peek) .tools { top: 50%; transform: translateY(-50%); }
 
 /* quick tooltip (see render.py) */
 .bg-tip { position: fixed; z-index: 1000; display: none; max-width: 280px; padding: 5px 9px; border-radius: 6px; pointer-events: none;
@@ -291,3 +308,149 @@ html[data-rowzoom="10"] .title-box .tools, html[data-rowzoom="20"] .title-box .t
 .sidebar .qclear:hover { background: var(--accent); }
 .sidebar .qclear[hidden] { display: none; }
 #search-head[hidden] { display: none; }
+main.content:has(#search-head:not([hidden])) .page-head { display: none; }  /* searching: the search count takes its place */
+/* rename a theme (pencil after its count, shown on hover) / the current category (pencil after the menu) */
+.theme-rename { align-self: center; border: 0; background: none; cursor: pointer; padding: 2px 4px; margin-left: 2px;
+  color: var(--muted); opacity: 0; transition: opacity .15s; line-height: 0; }
+h2:hover .theme-rename, .theme-rename:focus-visible { opacity: .8; }
+.theme-rename:hover { color: var(--accent); opacity: 1; }
+.sidebar .catrow { display: flex; align-items: center; gap: 4px; }
+.sidebar .catrow select { flex: 1; min-width: 0; }
+#catrename { flex: none; border: 1px solid var(--line); background: var(--bg); border-radius: 7px; cursor: pointer;
+  width: 32px; height: 34px; padding: 0; color: var(--muted); line-height: 0; }
+#catrename:hover { color: var(--accent); }
+
+/* ---- gallery / list view switch */
+/* the title takes the free space: the buttons after it sit at the right, with or without the view switch */
+.nav > a { margin-right: auto; }
+.nav .viewsw button { width: 24px; }
+.nav .viewsw button svg { display: block; margin: auto; width: 13px; height: 13px; }
+.nav .viewsw button.on { color: var(--accent); background: var(--panel); }
+.list-view { display: none; }
+html[data-view="list"] .list-view { display: block; }
+/* only on pages that have a list (category pages); the home page and search results stay as they are */
+html[data-view="list"] main.content:has(.list-view) > .theme-box:not(.search-box):not(.cat-box) { display: none; }
+
+/* ---- list view: a JabRef-like table */
+/* rows share the .entry class with the cards (filters, search, actions), but not the cards' display: contents */
+.ltable tr.entry { display: table-row; }
+.ltable { --row-h: 52px; width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 14px; font-size: 14px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); table-layout: fixed; }
+.ltable th { text-align: left; font-weight: 700; font-size: 13px; color: var(--muted);
+  background: var(--panel); padding: 9px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; user-select: none; }
+.ltable thead tr th:first-child { border-top-left-radius: 10px; }
+.ltable thead tr th:last-child { border-top-right-radius: 10px; }
+.ltable th[data-sort] { cursor: pointer; }
+.ltable th[data-sort]:hover { color: var(--ink); }
+.ltable th.asc::after { content: " ▲"; font-size: 9px; color: var(--accent); }
+.ltable th.desc::after { content: " ▼"; font-size: 9px; color: var(--accent); }
+/* every row the same height: one line of key / venue, at most two of title, one strip of attachments */
+.ltable td { height: var(--row-h); box-sizing: border-box; padding: 0 8px; border-bottom: 1px solid var(--line);
+  vertical-align: middle; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ltable tbody tr:last-child td { border-bottom: 0; }
+.ltable tbody tr:hover td { background: #faf8f4; }
+.ltable tr.is-incomplete td { background: #fcefed; }
+.ltable tr.is-incomplete:hover td { background: #f9e4e1; }
+.ltable tr.hl td { background: #fff3c9 !important; transition: background .3s; }
+.ltable tr.flash td { animation: bg-rowflash 2.4s ease-out; }
+@keyframes bg-rowflash { 0%, 60% { background: #ffe9a3; } }
+
+.ltable .c-star { width: 34px; text-align: center; padding: 0; }
+.ltable .c-author { width: 7.5%; }
+/* exactly four digits wide (tabular figures at the key's size), so author-year-theme has no gaps */
+.ltable .c-year { width: 4ch; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; overflow: visible; }
+.ltable .c-theme { width: 10%; }
+.ltable .c-venue { width: 10%; }
+.cat-link { color: inherit; text-decoration: none; }
+.cat-link:hover { color: var(--accent); text-decoration: underline; }
+.ltable .c-cat { width: 9%; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* title: 70% of the width it had as the flexible column (~53% minus the fixed columns); the attachments take the rest */
+.ltable .c-title { width: 37%; }
+.ltable .c-attach { position: relative; }
+/* the star: same glyph and size in the header and the rows */
+.ltable .star-badge { position: static; font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif;
+  font-size: 18px; line-height: 1; }
+/* Author-Year-Theme read as one key: author right-aligned, theme left-aligned, no gaps; click copies it */
+.ltable .kpart { font-size: 14px; font-weight: 700; letter-spacing: .01em; color: var(--accent); cursor: copy; }  /* as the key on a card */
+.ltable td.c-author, .ltable th.c-author { text-align: right; padding-right: 0; }
+.ltable td.c-year, .ltable th.c-year { text-align: center; padding-left: 0; padding-right: 0; }
+.ltable td.c-theme, .ltable th.c-theme { text-align: left; padding-left: 0; }
+.ltable tr:hover .kpart { color: #8f0e15; }
+.ltable tr:has(.kpart.copied) .kpart { color: #1f8a3a; }
+.ltable td.c-venue { color: var(--muted); }
+/* title: up to two lines, the tags right after it (a tag that does not fit is cut with the third line) */
+.ltable td.c-title { white-space: normal; }
+.ltable .ltitle { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; }
+.ltable .ltitle a, .ltable .ltitle .t { color: var(--ink); text-decoration: none; }
+.ltable .ltitle a:hover { color: var(--accent); }
+.ltable .ltags { display: inline; }
+.ltable .ltags .tag { display: inline-block; font-size: 9.5px; padding: 2px 5px; margin-left: 3px; vertical-align: 1px; line-height: 1; }
+/* attachments: notes (a card with a note icon) and images, one strip of equal-height tiles */
+.ltable .lthumbs { display: flex; gap: 4px; overflow: hidden; align-items: center; }
+.ltable .lthumbs img { display: block; height: 40px; width: auto; max-width: 90px; object-fit: cover; border-radius: 3px;
+  border: 1px solid var(--line); background: #fff; }
+.ltable .lthumbs a:hover img { border-color: var(--accent); }
+.ltable .lthumbs .lnote { flex: none; display: inline-flex; align-items: center; justify-content: center; position: static;
+  width: 40px; height: 40px; margin: 0; padding: 0; box-sizing: border-box; border-radius: 3px;
+  background: #fff; border: 1px solid var(--line); color: var(--muted); box-shadow: none; transform: none; }
+.ltable .lnote[data-i] { cursor: pointer; }
+.ltable .lnote:hover { border-color: var(--accent); color: var(--accent); transform: none; box-shadow: none; }
+.ltable .lnote svg { width: 16px; height: 16px; display: block; }
+.ltable .tools { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: flex; padding: 2px;
+  background: rgba(255,255,255,.96); border: 1px solid var(--line); border-radius: 7px; opacity: 0; pointer-events: none; transition: opacity .12s; }
+.ltable tr:hover .tools { opacity: 1; pointer-events: auto; }
+
+/* round floating buttons: back to top (bottom-right), row height (top-right), open the hidden sidebar (top-left) */
+.roundbtn { width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--panel);
+  color: var(--ink); cursor: pointer; box-shadow: var(--shadow-hi); display: flex; align-items: center; justify-content: center;
+  font: inherit; font-size: 20px; line-height: 1; transition: opacity .18s, transform .18s, color .12s, border-color .12s; }
+.roundbtn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.roundbtn:disabled { opacity: .4; cursor: default; }
+.roundbtn svg { display: block; width: 16px; height: 16px; }
+#totop { position: fixed; right: 26px; bottom: 26px; z-index: 50; opacity: 0; pointer-events: none; transform: translateY(8px); }
+#totop.on { opacity: 1; pointer-events: auto; transform: none; }
+#zoombtns { position: fixed; top: 10px; right: 26px; z-index: 50; display: flex; gap: 8px; }
+html[data-view="list"] body:has(.list-view) #zoombtns, body:not(:has(.title-box)) #zoombtns { display: none; }  /* only where there are cards */
+
+/* sidebar: pinned (default) or hidden; hidden, it opens floating over the page */
+#sbtoggle { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 22px; padding: 0;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); cursor: pointer; }
+#sbtoggle:hover { color: var(--accent); background: var(--panel); }
+#sbtoggle svg { display: block; width: 13px; height: 13px; }
+#sbtoggle .sb-ic-pin, html[data-sidebar="hidden"] #sbtoggle .sb-ic-hide { display: none; }
+html[data-sidebar="hidden"] #sbtoggle .sb-ic-pin { display: block; }
+/* with the sidebar hidden: a narrow tab on the left edge, floating over the content; click to open */
+#sbopen { position: fixed; top: 16px; left: 0; z-index: 55; display: none; align-items: center; justify-content: center;
+  width: 14px; height: 48px; padding: 0; border: 1px solid var(--line); border-left: 0; border-radius: 0 6px 6px 0;
+  background: var(--panel); color: var(--muted); cursor: pointer; box-shadow: var(--shadow);
+  transition: width .12s, color .12s, border-color .12s, opacity .18s; }
+#sbopen:hover { width: 18px; color: var(--accent); border-color: var(--accent); }
+#sbopen svg { display: block; }
+/* hidden sidebar: the content keeps its normal left margin and starts below the row of round buttons */
+html[data-sidebar="hidden"] #sbopen { display: flex; }
+html[data-sidebar="hidden"].sb-open #sbopen { opacity: 0; pointer-events: none; }
+html[data-sidebar="hidden"] .sidebar { position: fixed; top: 16px; bottom: 16px; left: 16px; margin: 0; z-index: 60;
+  box-shadow: 0 12px 40px rgba(40, 30, 20, .22); transform: translateX(calc(-100% - 32px)); visibility: hidden;
+  transition: transform .2s ease, visibility 0s linear .2s; }
+html[data-sidebar="hidden"].sb-open .sidebar { transform: none; visibility: visible; transition: transform .2s ease; }
+body:has(#totop.on) #toasts { bottom: 78px; }  /* messages stack above the button */
+/* the gallery / list itself keeps a visible scrollbar (thin, still zero width: hidescroll.js takes it out
+   of the right padding); the other scrollers stay hidden until hovered */
+main.content { scrollbar-color: rgba(60, 50, 40, .32) transparent; }
+main.content:hover { scrollbar-color: rgba(60, 50, 40, .45) transparent; }
+
+/* below 50% row height: a hovered card shows at the 50% height (200px), floating over the row below;
+   the negative bottom margin keeps the layout exactly as it is */
+.title-box.peek { height: 200px; margin-bottom: calc(8px + var(--img-h) - 200px); z-index: 20; box-shadow: var(--shadow-hi); }
+/* reset (back to 50%): appears left of − / + while hovering them, only when the zoom is not 50% */
+/* it stays a moment (1.2 s) after the pointer leaves, so it can be reached without hurrying */
+#zoombtns .zreset { visibility: hidden; opacity: 0; transform: translateX(6px);
+  transition: opacity .2s ease 1.2s, transform .2s ease 1.2s, visibility 0s linear 1.4s, color .12s, border-color .12s; }
+html:not([data-rowzoom="50"]) #zoombtns:hover .zreset { visibility: visible; opacity: 1; transform: none;
+  transition: opacity .15s ease, transform .15s ease, visibility 0s, color .12s, border-color .12s; }
+html[data-rowzoom="50"] #zoombtns .zreset { display: none; }
+/* list view tiles: no hover buttons (click a tile to edit it; open the PDF / delete from the row or the editor) */
+.ltable .lthumbs .lnote, .ltable .limg { position: relative; }
+.ltable .limg { flex: none; display: block; }
+.ltable .limg img { cursor: pointer; }
+.ltable .lthumbs .att-pdf, .ltable .lthumbs .img-del, .ltable .lthumbs .note-del { display: none !important; }

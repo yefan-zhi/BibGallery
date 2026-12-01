@@ -155,9 +155,26 @@ def search_title(title: str, email="", rows=5):
     return out
 
 
-def lookup(doi="", arxiv="", title="", email=""):
-    """Returns {result, candidates, errors}. result is None when only candidates exist."""
+def doi_from_pii(pii: str, email=""):
+    """An Elsevier PII (ScienceDirect: S2214860424000654) -> its DOI, through Crossref's alternative-id."""
+    pii = re.sub(r"[^0-9A-Za-z]", "", pii or "")
+    if not pii:
+        return ""
+    data = json.loads(_get("https://api.crossref.org/works?rows=1&select=DOI&filter=alternative-id:"
+                           + urllib.parse.quote(pii), email))
+    items = data.get("message", {}).get("items") or []
+    return items[0]["DOI"] if items else ""
+
+
+def lookup(doi="", arxiv="", title="", email="", pii=""):
+    """Returns {result, candidates, errors}. result is None when only candidates exist.
+    pii: an Elsevier article id from a ScienceDirect URL, used for the DOI when none was found."""
     errors = []
+    if not doi and not arxiv and pii:
+        try:
+            doi = doi_from_pii(pii, email)
+        except Exception as e:
+            errors.append(f"PII {pii}: {e}")
     if doi:
         try:
             return {"result": from_doi(doi, email), "candidates": [], "errors": errors}
@@ -178,4 +195,6 @@ def lookup(doi="", arxiv="", title="", email=""):
 
 
 def key_parts(fields: dict):
-    return first_author_lastname(fields.get("author", "")), (fields.get("year") or "")[:4]
+    # biblatex writes "date = {2021-05-03}" instead of year; editors stand in when there is no author
+    year = re.search(r"\d{4}", fields.get("year") or fields.get("date") or "")
+    return first_author_lastname(fields.get("author") or fields.get("editor") or ""), year.group(0) if year else ""

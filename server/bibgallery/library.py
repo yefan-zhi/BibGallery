@@ -30,16 +30,21 @@ from .util import (
     QuickUtils,
     ascii_letters,
     clean_theme,
+    conference_alias,
     first_author_lastname,
+    key_author,
     norm_doi,
     short_venue,
+    venue_acronyms,
     norm_title,
     safe_filename_title,
+    to_jpeg,
 )
 
 TMP_DIR = Path(tempfile.gettempdir()) / "bibgallery_uploads"
 TRASH_NAME = ".trash"
 LOCK_NAME = ".bibgallery.lock"
+KEEP_NAME = ".cleanup-keep.json"  # folder clean-up: paths the user chose to keep as they are
 NEW_BIB_COMMENT = "@comment{jabref-meta: databaseType:bibtex;}\n"
 FILE_TYPE = {".pdf": "PDF", ".jpg": "JPG image", ".jpeg": "JPG image", ".png": "PNG image",
              ".gif": "GIF image", ".bmp": "BMP image", ".webp": "WEBP image"}
@@ -107,6 +112,14 @@ def clean_note(text: str) -> str:
 
 def is_starred(entry: Entry) -> bool:
     return is_flag(entry, "star")
+
+
+LAYOUT_FIELD = "shunxu"  # retired: notes and images used to interleave; the field is dropped on load
+
+
+def _images_of(entry: Entry) -> list:
+    return [b.replace("\\:", ":") for _, b, _ in split_files(field_str(entry, "file"))
+            if b.lower().endswith(IMG_EXT)]
 
 
 def display_text(s: str) -> str:
@@ -315,6 +328,9 @@ class Store:
         if files and new_files != files:
             set_field(entry, "file", join_files(new_files))
             changed = True
+        if LAYOUT_FIELD in entry.fields_dict:  # retired interleaving order
+            entry.pop(LAYOUT_FIELD)
+            changed = True
         author, _, theme, _ = BibUtils.analyse_citation_key(entry.key)
         theme = theme or "Temp"
         author = author or "N/A"
@@ -410,16 +426,20 @@ class Store:
             "year": field_str(entry, "year") or (year or ""),
             "doi": field_str(entry, "doi"),
             "venue": self._venue(entry),
+            "venue_q": self._venue_q(entry),
             "star": is_starred(entry),
             "mine": author_matches(field_str(entry, "author"), self.settings.get("my_names", [])),
             "manual_complete": is_flag(entry, "complete"),
             "pending": is_flag(entry, "pending"),
             "notes": get_notes(entry),
+            # attachments: notes (in `biji` order) always before images (in `file` order)
+            "layout": "N" * len(get_notes(entry)) + "I" * len(_images_of(entry)),
             "misc": entry.entry_type.lower() == "misc",
             # @misc (websites, software, datasets...) is never "incomplete"
             "incomplete": (entry.entry_type.lower() != "misc" and not is_flag(entry, "complete")
                            and (not pdf or not images)),
             "pdf": pdf,
+            "renames": self.expected_renames(entry),  # files not named '<key> <Title>.pdf' / '… N.jpg'
             "images": images,
             "image_ver": {p: self._mtime(cat.dir / p) for p in images},
             "files": paths,
@@ -458,6 +478,10 @@ class Store:
         if t == "book":
             return "Book"
         if t in ("inbook", "incollection"):
+            raw = field_str(entry, "booktitle")
+            conf = conference_alias(display_text(raw)) if raw else ""
+            if conf:  # a chapter in a conference book (Fabricate 2020) reads as that conference
+                return conf
             book = get("booktitle", conference=False)
             return f"In: {book}" if book else "Book Chapter"
         if t == "techreport":
@@ -474,7 +498,21 @@ class Store:
                 return v
         return get("journal", "journaltitle", "booktitle", "series", "howpublished")
 
-    INTERNAL_FIELDS = {"file", "theme", "zuozhe", "star", "complete", "pending", "biji"}
+    VENUE_FIELDS = ("journal", "journaltitle", "shortjournal", "booktitle", "series", "eventtitle", "howpublished")
+
+    @classmethod
+    def _venue_q(cls, entry: Entry) -> str:
+        """Venue words for search: every venue field as written, its short name (ACM TOG, ICRA...) and
+        initial-letter acronyms (CAD, CMAME, ICRA), so a venue is found by its abbreviation."""
+        terms = []
+        for n in cls.VENUE_FIELDS:
+            raw = field_str(entry, n)
+            if raw and not re.search(r"\\url|https?://|www\.", raw):
+                raw = display_text(raw)
+                terms += [raw, short_venue(raw), conference_alias(raw), *sorted(venue_acronyms(raw))]
+        return " ".join(dict.fromkeys(t for t in terms if t)).lower()
+
+    INTERNAL_FIELDS = {"file", "theme", "zuozhe", "star", "complete", "pending", "biji", LAYOUT_FIELD}
 
     def citation_bibtex(self, key: str, latex=False) -> str:
         """Clean BibTeX for citing: BibGallery bookkeeping fields removed."""
@@ -517,7 +555,7 @@ class Store:
         for cat, e in self.all_entries():
             hay = " ".join([e.key, field_str(e, "title"), field_str(e, "author"),
                             field_str(e, "year"), field_str(e, "doi"), field_str(e, "theme"),
-                            field_str(e, "biji"), cat.name]).lower()
+                            field_str(e, "biji"), cat.name, self._venue(e), self._venue_q(e)]).lower()
             if all(t in hay for t in terms):
                 res.append(self.entry_view(cat, e))
                 if len(res) >= limit:
@@ -539,7 +577,7 @@ class Store:
         return {e.key for _, e in self.all_entries()}
 
     def suggest_key(self, author: str, year: str, theme: str, exclude_key=None) -> str:
-        author = ascii_letters(author)
+        author = key_author(author, keep_caps=True)  # typed by hand: keep what the user capitalised
         base = f"{author or 'Anon'}-{(year or '0000')[:4]}-{clean_theme(theme) or 'Temp'}"
         keys = self.all_keys() - {exclude_key}
         if base not in keys:
@@ -548,6 +586,34 @@ class Store:
         while f"{base}-{n}" in keys:
             n += 1
         return f"{base}-{n}"
+
+    def key_from_name(self, name: str):
+        """'Author-2020-Theme[-n] Title.pdf' (a file named the BibGallery way) -> its key parts, the key
+        to use (that exact key if it is free and well-formed, else the next free one), whether the key
+        is taken, and the category where that key / theme lives."""
+        token = re.split(r"\s", os.path.basename(name.replace("\\", "/")).strip(), maxsplit=1)[0]
+        token = unicodedata.normalize("NFC", re.sub(r"\.pdf$", "", token, flags=re.I))
+        author, year, theme, suffix = BibUtils.analyse_citation_key(token)
+        if not author or not theme or not author[0].isupper() or not re.fullmatch(r"[^\W\d_][\w'’-]*", author):
+            return None
+        with self.lock:
+            low = token.casefold()  # the disk ignores case, so "…-Manipulation" is "…-manipulation"
+            taken = next(((cat, e) for cat, e in self.all_entries()
+                          if unicodedata.normalize("NFC", e.key).casefold() == low), None)
+            nxt = self.suggest_key(author, year, theme)
+            plain = f"{key_author(author, keep_caps=True)}-{year}-{clean_theme(theme)}"
+            use = token if not taken and plain + suffix == token else nxt
+            counts = {}
+            for cat, e in self.all_entries():
+                if (BibUtils.analyse_citation_key(e.key)[2] or "").lower() == theme.lower():
+                    counts[cat.name] = counts.get(cat.name, 0) + 1
+            category = taken[0].name if taken else (max(counts, key=counts.get) if counts else None)
+            out = {"token": token, "author": author, "year": year, "theme": theme, "suffix": suffix,
+                   "key": use, "category": category, "taken": None}
+            if taken:
+                v = self.entry_view(*taken)
+                out["taken"] = {k: v[k] for k in ("key", "category", "title", "pdf", "theme")}
+            return out
 
     # ---------------------------------------------------------------- writes
     def _cat(self, name) -> Category:
@@ -576,6 +642,280 @@ class Store:
             self.note(f"+ category {name}")
             return name
 
+    def _save_theme_stars(self):
+        tmp = self.theme_stars_path.with_suffix(".tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(self.theme_stars, f, indent=1, ensure_ascii=False, sort_keys=True)
+        tmp.replace(self.theme_stars_path)
+        self.theme_stars_mtime = self.theme_stars_path.stat().st_mtime_ns
+
+    @staticmethod
+    def _move(src: Path, dst: Path):
+        """Rename, also when only the letter case changes (case-insensitive disks)."""
+        if src == dst:
+            return
+        if dst.exists() and not _same_file(src, dst):
+            raise LibraryError(f"Target exists: {dst.name}")
+        if dst.exists():  # same file, other case: step aside first
+            tmp = src.with_name(f".rename-{uuid.uuid4().hex[:8]}")
+            os.replace(src, tmp)
+            src = tmp
+        os.replace(src, dst)
+
+    def rename_category(self, old: str, new: str) -> str:
+        """Folder Library/<old>/ -> <new>/ and its bib <old>.bib -> <new>.bib. Keys and file
+        names stay; starred themes and clean-up 'keep' paths follow."""
+        self.require_writable()
+        new = clean_theme(new)
+        if not new:
+            raise LibraryError("Empty category name")
+        with self.lock:
+            cat = self._cat(old)
+            if new == old:
+                return new
+            if any(n.lower() == new.lower() for n in self.categories if n != old):
+                raise LibraryError(f"Category {new} already exists")
+            d = self.root / new
+            if d.exists() and not _same_file(d, cat.dir):
+                raise LibraryError(f"A folder named {new} already exists in the library")
+            self._move(cat.dir, d)
+            bib = d / f"{new}.bib"
+            old_bib = d / cat.bib_path.name
+            if old_bib.exists():
+                self._move(old_bib, bib)
+            else:
+                bib = next(p for p in sorted(d.iterdir()) if p.suffix == ".bib")
+            del self.categories[old]
+            cat.name, cat.dir, cat.bib_path = new, d, bib
+            self.categories = dict(sorted({**self.categories, new: cat}.items()))
+            cat.sig = self.signature(d)
+            if old in self.theme_stars:
+                self.theme_stars[new] = self.theme_stars.pop(old)
+                self._save_theme_stars()
+            kept = self.kept()
+            moved = [new + k[len(old):] if k == old or k.startswith(old + "/") else k for k in kept]
+            if moved != kept:
+                tmp = self.keep_path.with_suffix(".tmp")
+                tmp.write_text(json.dumps(sorted(set(moved)), ensure_ascii=False, indent=1), encoding="utf-8")
+                os.replace(tmp, self.keep_path)
+            self.dirty |= {old, new}
+            self.version += 1
+            self.note(f"~ category {old} -> {new}")
+            return new
+
+    def _rekey(self, cat: Category, e: Entry, key: str, moves: list):
+        """Give entry `e` the key `key`: files named after the old key are renamed with it
+        (each (new, old) path is appended to `moves`, so a failed batch can put them back)."""
+        files = []
+        for a, b, c in split_files(field_str(e, "file")):
+            n = b.replace("\\:", ":")
+            d, base = os.path.dirname(n), os.path.basename(n)
+            if base.startswith(e.key) and base[len(e.key):len(e.key) + 1] in (" ", ".", ""):
+                nn = os.path.join(d, key + base[len(e.key):]).replace("\\", "/")
+                src, dst = cat.dir / n, cat.dir / nn
+                if src.exists():
+                    self._move(src, dst)
+                    moves.append((dst, src))
+                files.append((a, nn, c))
+            else:
+                files.append((a, b, c))
+        if files:
+            set_field(e, "file", join_files(files))
+        e.key = key
+        self._normalize(cat, e)
+
+    def proper_key(self, key: str, fields: dict) -> str:
+        """The key with its author part written the BibGallery way: one hyphen-joined word per
+        name word, each starting with a capital ('Van-Der-Waals-2020-Theme', 'Fernandez-Vicente-...').
+        Spelling is taken from the bib's first author (or editor) when it has the same letters;
+        a key that names someone else (a shortened name, a typo) only gets its first letters capitalised."""
+        author, year, theme, suffix = BibUtils.analyse_citation_key(key)
+        if not author:
+            return key
+        flat = lambda x: x.replace("-", "").casefold()
+        want = first_author_lastname(fields.get("author") or fields.get("editor") or "") if fields else ""
+        same = bool(want) and flat(want) == flat(author)
+        words = author.split("-")
+        if not (any(w[:1].islower() for w in words) or (same and want.count("-") != author.count("-"))):
+            return key  # already fine (also ALL-CAPS keys such as ICON-2025-...)
+        fixed = want if same else "-".join(w[:1].upper() + w[1:] for w in words)
+        return f"{fixed}-{year}-{theme}{suffix}"
+
+    def fix_key_authors(self, apply=False) -> dict:
+        """Find (and with apply=True rename) keys whose author part is not capitalised word by word."""
+        if apply:
+            self.require_writable()
+        with self.lock:
+            plan = []
+            keys = {k.casefold(): k for k in self.all_keys()}
+            for cat, e in self.all_entries():
+                fields = {k.lower(): f.value for k, f in e.fields_dict.items()}
+                new = self.proper_key(e.key, fields)
+                if new == e.key:
+                    continue
+                clash = keys.get(new.casefold())
+                plan.append({"category": cat.name, "key": e.key, "new": new,
+                             "author": display_text(fields.get("author") or fields.get("editor") or ""),
+                             "clash": clash if clash and clash != e.key else None})
+            if not apply:
+                return {"changes": plan}
+            done, touched = {}, set()
+            for item in plan:
+                if item["clash"]:
+                    continue
+                cat = self.categories[item["category"]]
+                e = next(x for x in cat.lib.entries if x.key == item["key"])
+                moves = []
+                try:
+                    self._rekey(cat, e, item["new"], moves)
+                except Exception as ex:
+                    for dst, src in reversed(moves):
+                        try:
+                            self._move(dst, src)
+                        except Exception:
+                            pass
+                    e.key = item["key"]
+                    item["error"] = str(ex)
+                    continue
+                done[item["key"]] = item["new"]
+                touched.add(cat.name)
+            for name in touched:
+                cat = self.categories[name]
+                cat.lib = bibtexparser.parse_string(bibtexparser.write_string(cat.lib))  # re-index keys
+                self._write(cat)
+            self.note(f"~ fixed the author part of {len(done)} keys")
+            return {"changes": plan, "renamed": done}
+
+    def rename_theme(self, category: str, old: str, new: str) -> dict:
+        """Every entry of `category` in theme `old` gets the key Author-Year-<new>[-n]; files named
+        after the old key are renamed with it. Keys change, so citations in papers must follow."""
+        self.require_writable()
+        new = clean_theme(new)
+        if not new:
+            raise LibraryError("Empty theme name")
+        with self.lock:
+            cat = self._cat(category)
+            entries = [e for e in cat.lib.entries
+                       if (BibUtils.analyse_citation_key(e.key)[2] or "Temp") == old]
+            if not entries:
+                raise LibraryError(f"No entries in theme {old}")
+            if new == old:
+                return {"theme": new, "renamed": {}}
+            if old == "Temp" and any(BibUtils.analyse_citation_key(e.key)[0] is None for e in entries):
+                raise LibraryError("Temp holds keys that are not Author-Year-Theme; rename those entries one by one")
+            renamed, moves = {}, []
+            try:
+                for e in entries:
+                    author, year, _, suffix = BibUtils.analyse_citation_key(e.key)
+                    want = f"{author}-{year}-{new}{suffix}"
+                    keys = self.all_keys() - {e.key}
+                    low = {k.casefold() for k in keys}
+                    key = want if want.casefold() not in low else self.suggest_key(author, year, new, exclude_key=e.key)
+                    renamed[e.key] = key
+                    self._rekey(cat, e, key, moves)
+            except Exception:
+                for dst, src in reversed(moves):  # put the files back; the bib is reloaded below
+                    try:
+                        self._move(dst, src)
+                    except Exception:
+                        pass
+                self._load(cat)
+                raise
+            cat.lib = bibtexparser.parse_string(bibtexparser.write_string(cat.lib))  # re-index keys
+            self._write(cat)
+            stars = self.starred_themes(category)
+            if old in stars:
+                self.theme_stars[category] = sorted((stars - {old}) | {new})
+                self._save_theme_stars()
+            self.note(f"~ theme {category}/{old} -> {new} ({len(renamed)} keys)")
+            return {"theme": new, "renamed": renamed}
+
+    @staticmethod
+    def entry_stem(entry: Entry) -> str:
+        """'<key> <Title>' (title cleaned for the file system): the stem of every file of the entry."""
+        return f"{entry.key} {safe_filename_title(field_str(entry, 'title'))}".strip()
+
+    @classmethod
+    def expected_pdf_name(cls, entry: Entry) -> str:
+        """The one name an entry's PDF may have: '<key> <Title>.pdf'."""
+        return cls.entry_stem(entry) + ".pdf"
+
+    @classmethod
+    def expected_renames(cls, entry: Entry) -> list:
+        """Files of the entry not named the strict way: the PDF '<key> <Title>.pdf', the images
+        '<key> <Title> 1.jpg', '… 2.jpg', … numbered in the order the entry lists them (all JPEG).
+        -> [{"from", "to", "convert"}] (convert: not a JPEG yet). Entries linking several PDFs are left
+        to the "keep one PDF" step."""
+        stem = cls.entry_stem(entry)
+        names = [b.replace("\\:", ":") for _, b, _ in split_files(field_str(entry, "file"))]
+        pdfs = [n for n in names if n.lower().endswith(".pdf")]
+        out = []
+        if len(pdfs) == 1 and "/" not in pdfs[0] and _nfc(pdfs[0]) != _nfc(stem + ".pdf"):
+            out.append({"from": pdfs[0], "to": stem + ".pdf", "convert": False})
+        imgs = [n for n in names if n.lower().endswith(IMG_EXT) and "/" not in n]
+        for i, n in enumerate(imgs, 1):
+            want = f"{stem} {i}.jpg"
+            if _nfc(n) != _nfc(want):
+                out.append({"from": n, "to": want, "convert": not n.lower().endswith((".jpg", ".jpeg"))})
+        return out
+
+    def _apply_renames(self, cat: Category, entry: Entry, only_simple=False) -> int:
+        """Rename (and convert to JPEG) the entry's files to their strict names; updates the `file`
+        field, does not write the bib. only_simple: plain renames of files already JPEG (no PDF, no
+        conversion), for automatic tidying after an image is added, removed or moved."""
+        moves = self.expected_renames(entry)
+        if only_simple:
+            moves = [m for m in moves if not m["convert"] and not m["from"].lower().endswith(".pdf")]
+        moves = [m for m in moves if (cat.dir / m["from"]).exists()]
+        if not moves:
+            return 0
+        sources = {_nfc(m["from"]).lower() for m in moves}
+        for m in moves:  # a target may only be one of the files being moved (renumbering)
+            if (cat.dir / m["to"]).exists() and _nfc(m["to"]).lower() not in sources:
+                raise LibraryError(f"A file named {m['to']} already exists")
+        trash, staged = None, []
+        for m in moves:  # two steps through hidden names: renumbering may swap names, and case-only renames
+            src = cat.dir / m["from"]
+            tmp = cat.dir / f".rename-{uuid.uuid4().hex}{'.jpg' if m['convert'] else src.suffix}"
+            if m["convert"]:
+                tmp.write_bytes(to_jpeg(src.read_bytes()))
+                trash = trash or self._trash_dir(f"{entry.key}-converted")
+                shutil.move(str(src), trash / src.name)
+            else:
+                os.replace(src, tmp)
+            staged.append((tmp, m))
+        done = {}
+        for tmp, m in staged:
+            os.replace(tmp, cat.dir / m["to"])
+            done[_nfc(m["from"])] = m["to"]
+        files = split_files(field_str(entry, "file"))
+        out = []
+        for a, b, c in files:
+            n2 = done.get(_nfc(b.replace("\\:", ":")))
+            out.append((a, n2, "PDF" if n2.lower().endswith(".pdf") else "JPG image") if n2 else (a, b, c))
+        set_field(entry, "file", join_files(out))
+        self.note(f"~ names {entry.key}: " + ", ".join(f"{m['from']} -> {m['to']}" for m in moves))
+        return len(moves)
+
+    def fix_file_names(self, key: str) -> dict:
+        """Rename the entry's PDF and images to their strict names (images become JPEG)."""
+        self.require_writable()
+        with self.lock:
+            cat, entry = self.find(key)
+            names = [b.replace("\\:", ":") for _, b, _ in split_files(field_str(entry, "file"))]
+            if sum(n.lower().endswith(".pdf") for n in names) > 1:
+                raise LibraryError(f"{key} links several PDFs: keep one first (Clean up)")
+            if self._apply_renames(cat, entry):
+                self._write(cat)
+            return self.entry_view(cat, entry)
+
+    def _tidy_images(self, cat: Category, entry: Entry):
+        """After an image was added / removed / moved: renumber JPEGs quietly (never fails the edit)."""
+        try:
+            self._apply_renames(cat, entry, only_simple=True)
+        except Exception as e:
+            self.note(f"! renumber images of {entry.key}: {e}")
+
     def _pdf_name(self, key, title, directory: Path):
         stem = f"{key} {safe_filename_title(title)}".strip()
         name = f"{stem}.pdf"
@@ -585,16 +925,17 @@ class Store:
             n += 1
         return name
 
-    def _next_image_name(self, cat: Category, entry: Entry, base_stem: str, ext: str):
-        taken = {p.lower() for _, p, _ in split_files(field_str(entry, "file"))}
-        existing = {p.name.lower() for p in cat.dir.iterdir()}
-        n = 1
-        while True:
-            stem = base_stem if n == 1 else f"{base_stem}{n}"
-            clash = any((stem + e).lower() in existing or (stem + e).lower() in taken for e in IMG_EXT)
-            if not clash:
-                return stem + ext
+    def _next_image_name(self, cat: Category, entry: Entry, base_stem: str = None, ext: str = ".jpg"):
+        """'<key> <Title> N.jpg' for a new image: N = one more than the images it has (the next free one).
+        Images are always JPEG: the caller converts the data with to_jpeg()."""
+        stem = self.entry_stem(entry)
+        names = [b.replace("\\:", ":") for _, b, _ in split_files(field_str(entry, "file"))]
+        taken = {_nfc(p).lower() for p in names}
+        existing = {_nfc(p.name).lower() for p in cat.dir.iterdir()}
+        n = sum(p.lower().endswith(IMG_EXT) for p in names) + 1
+        while _nfc(f"{stem} {n}.jpg").lower() in existing | taken:
             n += 1
+        return f"{stem} {n}.jpg"
 
     def _append_file(self, entry: Entry, filename: str):
         files = split_files(field_str(entry, "file"))
@@ -609,6 +950,9 @@ class Store:
             cat = self._cat(category)
             if not key or BibUtils.analyse_citation_key(key)[0] is None:
                 raise LibraryError("Key must look like Author-Year-Theme")
+            key = self.proper_key(key, {k.lower(): str(v) for k, v in fields.items() if v})
+            if key.casefold() in {k.casefold() for k in self.all_keys()}:
+                raise LibraryError(f"Key {key} already exists")
             if key in self.all_keys():
                 raise LibraryError(f"Key {key} already exists")
             if not force_duplicate:
@@ -699,7 +1043,7 @@ class Store:
 
     def attach_file(self, key: str, filename: str, data: bytes) -> dict:
         """PDF: becomes THE pdf of the entry (one per key) as '<key> <Title>.pdf'; a previous PDF goes
-        to .trash and images named after it are renamed to the new stem. Images: next '<stem>N.ext'."""
+        to .trash. Images: next '<key> <Title> N.jpg' (converted to JPEG)."""
         self.require_writable()
         with self.lock:
             cat, entry = self.find(key)
@@ -708,7 +1052,7 @@ class Store:
             if ext == ".pdf":
                 return self._replace_pdf(cat, entry, data)
             if ext in IMG_EXT:
-                name = self._next_image_name(cat, entry, self._image_stem(entry, title), ext)
+                name, data = self._next_image_name(cat, entry), to_jpeg(data)
             else:
                 name = f"{key} {os.path.basename(filename)}"
             (cat.dir / name).write_bytes(data)
@@ -717,7 +1061,8 @@ class Store:
             self.note(f"+ file {name}")
             return self.entry_view(cat, entry, full=True)
 
-    def _replace_pdf(self, cat: Category, entry: Entry, data: bytes) -> dict:
+    def _replace_pdf(self, cat: Category, entry: Entry, data: bytes = None, src: Path = None) -> dict:
+        """New PDF from `data`, or moved in from the file `src` (folder clean-up)."""
         key, title = entry.key, field_str(entry, "title")
         files = split_files(field_str(entry, "file"))
         old_pdfs = [b.replace("\\:", ":") for _, b, _ in files if b.lower().endswith(".pdf")]
@@ -730,7 +1075,10 @@ class Store:
                 trash = trash or self._trash_dir(f"{key}-old-pdf")
                 shutil.move(str(src), trash / src.name)
         name = self._pdf_name(key, title, cat.dir)
-        (cat.dir / name).write_bytes(data)
+        if src is not None:
+            shutil.move(str(src), cat.dir / name)
+        else:
+            (cat.dir / name).write_bytes(data)
         new_stem = os.path.splitext(name)[0]
         out, placed = [], False
         for a, b, c in files:
@@ -750,6 +1098,7 @@ class Store:
         if not placed:
             out.insert(0, ("", name, "PDF"))
         set_field(entry, "file", join_files(out))
+        self._tidy_images(cat, entry)
         self._write(cat)
         self.note(f"+ pdf {name}" + (f" (replaced {len(old_pdfs)} old)" if old_pdfs else ""))
         return self.entry_view(cat, entry, full=True)
@@ -766,7 +1115,7 @@ class Store:
         return f"{entry.key} {safe_filename_title(title)}".strip()
 
     def add_snapshot(self, pdf_rel: str, data: bytes, ext=".jpg") -> dict:
-        """pdf_rel = '<Category>/<file>.pdf'. Saves '<pdf stem>N<ext>' next to the PDF."""
+        """pdf_rel = '<Category>/<file>.pdf'. Saves the entry's next '<key> <Title> N.jpg' next to the PDF."""
         self.require_writable()
         ext = ext if ext.startswith(".") else "." + ext
         with self.lock:
@@ -779,9 +1128,8 @@ class Store:
                     break
             if entry is None:
                 raise LibraryError(f"No entry in {category} links {fname}")
-            stem = os.path.splitext(fname)[0]
-            name = self._next_image_name(cat, entry, stem, ext)
-            (cat.dir / name).write_bytes(data)
+            name = self._next_image_name(cat, entry)
+            (cat.dir / name).write_bytes(data if ext.lower() in (".jpg", ".jpeg") else to_jpeg(data))
             self._append_file(entry, name)
             self._write(cat)
             self.note(f"+ snapshot {name}")
@@ -798,6 +1146,7 @@ class Store:
                 trash = self.root / TRASH_NAME / f"{datetime.now():%Y%m%d-%H%M%S}-{key}-file"
                 trash.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(src), trash / src.name)
+            self._tidy_images(cat, entry)  # 1, 3 -> 1, 2
             self._write(cat)
 
     @staticmethod
@@ -825,6 +1174,8 @@ class Store:
                 trash = self.root / TRASH_NAME / f"{datetime.now():%Y%m%d-%H%M%S}-{key}-edited"
                 trash.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(path, trash / path.name)
+            if path.suffix.lower() in (".jpg", ".jpeg") and not data.startswith(b"\xff\xd8"):
+                data = to_jpeg(data)
             tmp = path.with_name(f".edit-{uuid.uuid4().hex[:8]}{path.suffix}")
             tmp.write_bytes(data)
             os.replace(tmp, path)
@@ -833,7 +1184,7 @@ class Store:
 
     def reorder_files(self, key: str, order: list) -> dict:
         """Reorder an entry's images by rewriting the order they are listed in its `file` field
-        (the gallery shows them in that order). Files are not renamed; non-image files keep their slots."""
+        (the gallery shows them in that order); JPEGs are renumbered to match. Non-image files keep their slots."""
         self.require_writable()
         with self.lock:
             cat, entry = self.find(key)
@@ -849,6 +1200,7 @@ class Store:
             for slot, src in zip(img_slots, new_order):
                 out[slot] = files[src]
             set_field(entry, "file", join_files(out))
+            self._tidy_images(cat, entry)  # numbers follow the new order
             self._write(cat)
             self.note(f"reordered {len(img_slots)} images of {key}")
             return self.entry_view(cat, entry)
@@ -863,7 +1215,7 @@ class Store:
                 t = clean_note(text)
                 if not t:
                     raise LibraryError("The note is empty")
-                notes.append(t)
+                notes.append(t)  # a new note goes after the other notes
                 what = "added"
             else:
                 i = int(index)
@@ -884,6 +1236,38 @@ class Store:
                 entry.pop("biji")
             self._write(cat)
             self.note(f"note {what} on {key}")
+            return self.entry_view(cat, entry)
+
+    def arrange(self, key: str, items: list) -> dict:
+        """Reorder an entry's attachments. items: [{"note": old index} | {"image": file name}, ...], every
+        note and image exactly once. Notes are always shown before images, so only the order among the
+        notes (-> `biji`) and among the images (-> their slots in `file`) counts."""
+        self.require_writable()
+        with self.lock:
+            cat, entry = self.find(key)
+            notes, imgs = get_notes(entry), _images_of(entry)
+            norm = lambda s: unicodedata.normalize("NFC", s)
+            by_name = {norm(f): f for f in imgs}
+            order_n, order_i = [], []
+            for it in items or []:
+                if "note" in it:
+                    order_n.append(int(it["note"]))
+                else:
+                    order_i.append(by_name.get(norm(str(it.get("image", "")))))
+            if sorted(order_n) != list(range(len(notes))) or None in order_i or sorted(order_i) != sorted(imgs):
+                raise LibraryError("The notes or images changed meanwhile (the page may be out of date)")
+            if notes:
+                set_field(entry, "biji", NOTE_SEP.join(notes[i] for i in order_n))
+            if order_i != imgs:
+                files = split_files(field_str(entry, "file"))
+                slots = [k for k, f in enumerate(files) if f[1].lower().endswith(IMG_EXT)]
+                by_file = {f[1].replace("\\:", ":"): f for f in files}
+                for slot, name in zip(slots, order_i):
+                    files[slot] = by_file[name]
+                set_field(entry, "file", join_files(files))
+                self._tidy_images(cat, entry)
+            self._write(cat)
+            self.note(f"arranged {len(notes)} notes / {len(imgs)} images of {key}")
             return self.entry_view(cat, entry)
 
     def reveal_pdf(self, key: str) -> dict:
@@ -941,33 +1325,43 @@ class Store:
         return p
 
     # ---------------------------------------------------------------- health
+    ODD_CHARS = re.compile("[\u2705\u202f\u200b\ufeff\xa0]")  # ✅, narrow / zero-width / no-break spaces, BOM
+
     def health(self) -> dict:
+        """Library check: every kind of problem, each item with what its fix needs."""
         report = {"multiple_pdfs": [], "no_pdf": [], "missing_files": [], "unlinked_files": [], "bad_keys": [],
-                  "odd_chars": [], "duplicate_keys": []}
+                  "odd_chars": [], "duplicate_keys": [], "bad_names": []}
         seen = {}
-        odd = re.compile("[✅ ​﻿ ]")
         with self.lock:
+            trash = self._trash_index()
             for cat in self.categories.values():
                 linked = set()
                 for e in cat.lib.entries:
                     v = self.entry_view(cat, e)
+                    base = {"key": e.key, "category": cat.name, "title": v["title"]}
                     if e.key in seen:
-                        report["duplicate_keys"].append({"key": e.key, "categories": [seen[e.key], cat.name]})
-                    seen[e.key] = cat.name
+                        report["duplicate_keys"].append({**base, "categories": [seen[e.key], cat.name]})
+                    seen.setdefault(e.key, cat.name)
                     if BibUtils.analyse_citation_key(e.key)[0] is None:
-                        report["bad_keys"].append({"key": e.key, "category": cat.name})
-                    if not v["pdf"]:
-                        report["no_pdf"].append({"key": e.key, "category": cat.name})
+                        from .metadata import key_parts
+                        author, year = key_parts({k: f.value for k, f in e.fields_dict.items()})
+                        report["bad_keys"].append({**base, "author": key_author(author or "", keep_caps=True),
+                                                   "year": year, "theme": field_str(e, "theme") or "Temp"})
+                    if not v["pdf"] and not v["misc"] and not v["manual_complete"]:
+                        report["no_pdf"].append({**base, "doi": v["doi"], "url": field_str(e, "url"), "year": v["year"]})
                     pdfs = [f for f in v["files"] if f.lower().endswith(".pdf")]
                     if len(pdfs) > 1:
-                        report["multiple_pdfs"].append({"key": e.key, "category": cat.name, "files": pdfs})
+                        report["multiple_pdfs"].append({**base, "files": pdfs})
                     for p in v["files"]:
                         linked.add(unicodedata.normalize("NFC", p))
                         if not (cat.dir / p).exists():
-                            report["missing_files"].append({"key": e.key, "category": cat.name, "file": p})
+                            report["missing_files"].append({**base, "file": p,
+                                                            "trash": trash.get(_nfc(os.path.basename(p)).lower())})
                     for k, f in e.fields_dict.items():
-                        if isinstance(f.value, str) and odd.search(f.value):
-                            report["odd_chars"].append({"key": e.key, "category": cat.name, "field": k})
+                        if isinstance(f.value, str) and self.ODD_CHARS.search(f.value):
+                            report["odd_chars"].append({**base, "field": k, "value": f.value[:400]})
+                    if v["renames"] and len(pdfs) <= 1:
+                        report["bad_names"].append({**base, "renames": v["renames"]})
                 keys = sorted((e.key for e in cat.lib.entries), key=len, reverse=True)
                 for p in sorted(cat.dir.iterdir()):
                     if p.is_file() and p.suffix != ".bib" and not p.name.startswith(".") and unicodedata.normalize("NFC", p.name) not in linked:
@@ -976,6 +1370,70 @@ class Store:
                                       or nm.startswith(unicodedata.normalize("NFC", k) + ".")), None)
                         report["unlinked_files"].append({"category": cat.name, "file": nm, "key": owner})
         return report
+
+    def _trash_index(self) -> dict:
+        """File name (NFC, lower case) -> newest path under Library/.trash, relative to the library."""
+        out, root = {}, self.root / TRASH_NAME
+        if root.is_dir():
+            for p in sorted(root.rglob("*"), key=lambda x: x.as_posix()):  # folders are time-stamped: newest last
+                if p.is_file():
+                    out[_nfc(p.name).lower()] = p.relative_to(self.root).as_posix()
+        return out
+
+    def restore_from_trash(self, key: str, file: str, trash_rel: str) -> dict:
+        """A linked file missing on disk, found in .trash: move it back under the name the entry links."""
+        self.require_writable()
+        with self.lock:
+            cat, entry = self.find(key)
+            src = (self.root / trash_rel).resolve()
+            if (self.root / TRASH_NAME).resolve() not in src.parents or not src.is_file():
+                raise LibraryError("That file is no longer in .trash")
+            dst = cat.dir / file
+            if dst.exists():
+                raise LibraryError(f"{file} exists again already")
+            shutil.move(str(src), dst)
+            self.note(f"restored {file} from {trash_rel}")
+            return self.entry_view(cat, entry)
+
+    def strip_odd_chars(self, key: str, field: str) -> dict:
+        """Odd invisible characters in one field: no-break / narrow spaces -> space, the rest removed."""
+        self.require_writable()
+        with self.lock:
+            cat, entry = self.find(key)
+            if field not in entry.fields_dict:
+                raise LibraryError(f"{key} has no field {field}")
+            val = entry.fields_dict[field].value
+            val = re.sub("[\u202f\xa0]", " ", val)
+            val = re.sub("[\u2705\u200b\ufeff]", "", val)
+            set_field(entry, field, re.sub(r"  +", " ", val).strip())
+            self._write(cat)
+            self.note(f"cleaned odd characters in {key}.{field}")
+            return self.entry_view(cat, entry)
+
+    def rekey_in_category(self, category: str, key: str, new_key: str) -> dict:
+        """Give the entry `key` of one category (a duplicate key, or a key not shaped Author-Year-Theme)
+        a new key; its files are renamed to the new key's strict names."""
+        self.require_writable()
+        with self.lock:
+            cat = self._cat(category)
+            entry = next((e for e in cat.lib.entries if e.key == key), None)
+            if entry is None:
+                raise LibraryError(f"No entry {key} in {category}")
+            if BibUtils.analyse_citation_key(new_key)[0] is None:
+                raise LibraryError("Key must look like Author-Year-Theme")
+            if new_key in self.all_keys():
+                raise LibraryError(f"Key {new_key} already exists")
+            entry.key = new_key
+            self._normalize(cat, entry)
+            cat.lib = bibtexparser.parse_string(bibtexparser.write_string(cat.lib))  # re-index keys
+            entry = next(e for e in cat.lib.entries if e.key == new_key)
+            try:
+                self._apply_renames(cat, entry)
+            except LibraryError as ex:
+                self.note(f"! rename files of {new_key}: {ex}")
+            self._write(cat)
+            self.note(f"~ {key} -> {new_key} ({category})")
+            return self.entry_view(cat, entry)
 
     def link_unlinked(self) -> int:
         """Register files named '<key> ...' that sit in a category folder but are not in the bib."""
@@ -996,3 +1454,315 @@ class Store:
         self.note(f"linked {n} files")
         return n
 
+
+    # -------------------------------------------------------- folder clean-up
+    @property
+    def keep_path(self) -> Path:
+        return self.root / KEEP_NAME
+
+    def kept(self) -> list:
+        try:
+            return sorted(set(json.loads(self.keep_path.read_text(encoding="utf-8"))))
+        except (OSError, ValueError):
+            return []
+
+    def set_kept(self, rel: str, on: bool) -> list:
+        self.require_writable()
+        rel = _nfc(rel)
+        with self.lock:
+            items = set(self.kept())
+            (items.add if on else items.discard)(rel)
+            tmp = self.keep_path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(sorted(items), ensure_ascii=False, indent=1), encoding="utf-8")
+            os.replace(tmp, self.keep_path)
+            self.note(f"clean-up: {'keep' if on else 'unkeep'} {rel}")
+            return sorted(items)
+
+    def _clean_path(self, rel: str) -> Path:
+        """Library-relative path -> absolute path, refusing anything the library itself needs."""
+        root = self.root.resolve()
+        p = (root / rel).resolve()
+        if root not in p.parents or not p.exists():
+            raise LibraryError(f"{rel} is not in the library (moved or deleted already?)")
+        if any(part.startswith(".") for part in p.relative_to(root).parts):
+            raise LibraryError(f"{rel} is internal to BibGallery")
+        for cat in self.categories.values():
+            if p == cat.dir.resolve() or p == cat.bib_path.resolve():
+                raise LibraryError(f"{rel} is a category folder or bib")
+            if p.parent == cat.dir.resolve() and _nfc(p.name) in self._linked(cat):
+                raise LibraryError(f"{rel} is already linked in {cat.name}.bib")
+        return p
+
+    def _linked(self, cat: Category) -> set:
+        return {_nfc(f) for e in cat.lib.entries for f in self.entry_view(cat, e)["files"]}
+
+    def unindexed(self) -> dict:
+        """Everything under Library/ that no bib links: stray files in category folders, sub-folders,
+        folders without a bib, files at the top level. Dot-files (.trash, lock, ...) are skipped.
+        A folder is one item (its contents are not listed one by one)."""
+        root = self.root
+        kept = set(self.kept())
+        items, n_kept = [], 0
+        with self.lock:
+            cat_dirs = {cat.dir.resolve(): cat for cat in self.categories.values()}
+            matcher = _Matcher(self)
+
+            def add(p: Path, cat: Category = None):
+                nonlocal n_kept
+                rel = p.relative_to(root).as_posix()
+                if _nfc(rel) in kept:
+                    n_kept += 1
+                    return
+                try:
+                    st = p.stat()
+                except OSError:
+                    return
+                it = {"path": rel, "name": p.name, "dir": p.parent.relative_to(root).as_posix(),
+                      "category": cat.name if cat else None, "mtime": int(st.st_mtime)}
+                if p.is_dir():
+                    files = [f for f in p.rglob("*") if f.is_file() and not f.name.startswith(".")]
+                    it.update(kind="folder", count=len(files), size=sum(_size(f) for f in files))
+                else:
+                    ext = p.suffix.lower()
+                    it.update(kind="pdf" if ext == ".pdf" else "image" if ext in IMG_EXT
+                              else "bib" if ext == ".bib" else "other", size=st.st_size,
+                              suggestions=matcher.suggest(p))
+                items.append(it)
+
+            for d in sorted(root.iterdir(), key=lambda x: x.name.lower()):
+                if d.name.startswith("."):
+                    continue
+                cat = cat_dirs.get(d.resolve())
+                if cat is None:
+                    add(d)
+                    continue
+                linked = self._linked(cat)
+                for e in cat.lib.entries:  # one PDF per entry: entries linking several need a decision
+                    v = self.entry_view(cat, e)
+                    pdfs = [f for f in v["files"] if f.lower().endswith(".pdf")]
+                    if len(pdfs) > 1:
+                        info = []
+                        for f in pdfs:
+                            try:
+                                fst = (cat.dir / f).stat()
+                                info.append({"file": f, "path": f"{d.name}/{f}", "size": fst.st_size, "mtime": int(fst.st_mtime), "exists": True})
+                            except OSError:
+                                info.append({"file": f, "path": f"{d.name}/{f}", "size": 0, "mtime": 0, "exists": False})
+                        items.append({"path": "pdfs:" + e.key, "kind": "multipdf", "name": e.key, "dir": d.name,
+                                      "category": cat.name, "key": e.key, "title": v["title"], "pdfs": info,
+                                      "size": sum(x["size"] for x in info), "mtime": max(x["mtime"] for x in info)})
+                    elif v["renames"] and "names:" + e.key not in kept and "pdfname:" + e.key not in kept:
+                        moves = [m for m in v["renames"] if (cat.dir / m["from"]).exists()]
+                        if not moves:
+                            continue  # files missing on disk: the health report lists them
+                        pdf_path = f"{d.name}/{v['pdf']}" if v["pdf"] and (cat.dir / v["pdf"]).exists() else None
+                        items.append({"path": "names:" + e.key, "kind": "badname", "name": moves[0]["from"], "dir": d.name,
+                                      "category": cat.name, "key": e.key, "title": v["title"], "renames": moves,
+                                      "pdf_path": pdf_path, "size": 0, "mtime": 0})
+                for p in sorted(d.iterdir(), key=lambda x: x.name.lower()):
+                    if p.name.startswith(".") or p.resolve() == cat.bib_path.resolve():
+                        continue
+                    if p.is_file() and _nfc(p.name) in linked:
+                        continue
+                    add(p, cat)
+        return {"items": items, "kept": n_kept, "writable": self.writable()}
+
+    def adopt_file(self, rel: str, key: str, replace_pdf=False) -> dict:
+        """Link a stray file to an entry. A file already named '<key> ...' in the entry's folder is
+        linked as it is; otherwise it is moved and renamed like an attachment (PDF: '<key> <Title>.pdf',
+        image: '<pdf stem>N.ext', other: '<key> <name>')."""
+        self.require_writable()
+        with self.lock:
+            src = self._clean_path(rel)
+            if not src.is_file():
+                raise LibraryError("Only files can be linked to an entry")
+            cat, entry = self.find(key)
+            ext = src.suffix.lower()
+            nm, k = _nfc(src.name), _nfc(key)
+            in_place = src.parent == cat.dir.resolve() and (nm.startswith(k + " ") or nm.startswith(k + "."))
+            pdf = self.entry_view(cat, entry)["pdf"]
+            if ext == ".pdf":
+                if pdf and not replace_pdf:
+                    raise LibraryError(f"{key} already has a PDF ({pdf})")
+                if not pdf and in_place:
+                    self._append_file(entry, src.name)
+                else:
+                    # step aside first: on a case-insensitive disk the new name can equal the old one
+                    tmp = cat.dir / f".cleanup-{uuid.uuid4().hex}.pdf"
+                    shutil.move(str(src), tmp)
+                    try:
+                        self._replace_pdf(cat, entry, src=tmp)  # writes the bib and notes
+                    except Exception:
+                        if tmp.exists():
+                            shutil.move(str(tmp), src)
+                        raise
+                    self.note(f"clean-up: {rel} -> {key}")
+                    return self.entry_view(cat, entry)
+                name = src.name
+            elif in_place:
+                name = src.name
+                self._append_file(entry, name)
+            else:
+                if ext in IMG_EXT:
+                    name = self._next_image_name(cat, entry)
+                    if ext in (".jpg", ".jpeg"):
+                        shutil.move(str(src), cat.dir / name)
+                    else:  # converted; the original goes to .trash
+                        (cat.dir / name).write_bytes(to_jpeg(src.read_bytes()))
+                        shutil.move(str(src), self._trash_dir(f"{key}-converted") / src.name)
+                else:
+                    name, n = f"{key} {src.name}", 2
+                    while (cat.dir / name).exists():
+                        name = f"{key} {src.stem}{n}{src.suffix}"
+                        n += 1
+                    shutil.move(str(src), cat.dir / name)
+                self._append_file(entry, name)
+            self._write(cat)
+            self.note(f"clean-up: {rel} -> {key} as {name}")
+            return self.entry_view(cat, entry)
+
+    def keep_one_pdf(self, key: str, keep: str) -> dict:
+        """An entry links several PDFs: keep `keep` (as its first file), unlink the others and move them
+        to .trash. Images named after the previous first PDF are renamed to the kept one's stem."""
+        self.require_writable()
+        with self.lock:
+            cat, entry = self.find(key)
+            files = split_files(field_str(entry, "file"))
+            unesc = lambda b: b.replace("\\:", ":")
+            pdfs = [unesc(b) for _, b, _ in files if unesc(b).lower().endswith(".pdf")]
+            if keep not in pdfs:
+                raise LibraryError(f"{key} does not link {keep}")
+            old_stem, new_stem = os.path.splitext(pdfs[0])[0], os.path.splitext(keep)[0]
+            trash, out = None, []
+            kept = next(f for f in files if unesc(f[1]) == keep)
+            for a, b, c in files:
+                n = unesc(b)
+                if n.lower().endswith(".pdf"):
+                    if not out or out[0] is not kept:
+                        out.insert(0, kept)
+                    if n != keep and (cat.dir / n).exists():
+                        trash = trash or self._trash_dir(f"{key}-extra-pdf")
+                        shutil.move(str(cat.dir / n), trash / n)
+                    continue
+                if new_stem != old_stem and n.startswith(old_stem) and n.lower().endswith(IMG_EXT):
+                    n2 = new_stem + n[len(old_stem):]
+                    if (cat.dir / n).exists() and not (cat.dir / n2).exists():
+                        os.replace(cat.dir / n, cat.dir / n2)
+                        out.append((a, n2, c))
+                        continue
+                out.append((a, b, c))
+            set_field(entry, "file", join_files(out))
+            self._tidy_images(cat, entry)
+            self._write(cat)
+            self.note(f"clean-up: {key} keeps {keep}, {len(pdfs) - 1} other PDF(s) -> {TRASH_NAME}")
+            return self.entry_view(cat, entry)
+
+    def trash_path(self, rel: str) -> dict:
+        """Move a stray file or folder to Library/.trash/<time>-cleanup/<same relative path>."""
+        self.require_writable()
+        with self.lock:
+            src = self._clean_path(rel)
+            dest = self._trash_dir("cleanup") / src.relative_to(self.root.resolve())
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(src), dest)
+            self.note(f"clean-up: {rel} -> {TRASH_NAME}")
+            return {"trash": dest.relative_to(self.root).as_posix()}
+
+    def reveal_path(self, rel: str) -> dict:
+        import subprocess
+        root = self.root.resolve()
+        p = (root / rel).resolve()
+        if root not in p.parents or not p.exists():
+            raise LibraryError(f"{rel} is not in the library")
+        if config.PLATFORM == "mac":
+            subprocess.Popen(["open", "-R", str(p)])
+        elif config.PLATFORM == "win":
+            subprocess.Popen(["explorer", "/select,", str(p)])
+        else:
+            subprocess.Popen(["xdg-open", str(p.parent)])
+        return {"ok": True}
+
+    def path_to_tmp(self, rel: str) -> str:
+        """Copy a stray PDF to the upload area, so the new-entry page can read it."""
+        p = self._clean_path(rel)
+        if not p.is_file():
+            raise LibraryError("not a file")
+        return self.save_tmp(p.read_bytes())
+
+
+def _nfc(s: str) -> str:
+    return unicodedata.normalize("NFC", s)
+
+
+def _same_file(a: Path, b: Path) -> bool:
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
+def _size(p: Path) -> int:
+    try:
+        return p.stat().st_size
+    except OSError:
+        return 0
+
+
+_WORD = re.compile(r"[a-z0-9]{3,}")
+
+
+def _words(text: str) -> frozenset:
+    t = unicodedata.normalize("NFKD", text.lower())
+    return frozenset(_WORD.findall(re.sub(r"<[^>]+>|[{}\\]", "", t)))
+
+
+class _Matcher:
+    """Guesses which entry a stray file belongs to: (1) its name starts with a key, (2) it is named
+    after an entry's PDF (an image 'stem3.jpg'), (3) its name's words look like an entry's title."""
+
+    def __init__(self, store: Store):
+        self.store = store
+        self.entries = []  # (nfc key, cat, entry, view, title words, pdf stem)
+        for cat, e in store.all_entries():
+            v = store.entry_view(cat, e)
+            stem = _nfc(os.path.splitext(v["pdf"])[0]) if v["pdf"] else None
+            self.entries.append((_nfc(e.key), cat, e, v, _words(v["title"]), stem))
+        self.by_len = sorted(self.entries, key=lambda x: len(x[0]), reverse=True)
+
+    def _item(self, x, why, score):
+        k, cat, e, v, _, _ = x
+        return {"key": e.key, "category": cat.name, "title": v["title"], "year": v["year"],
+                "has_pdf": bool(v["pdf"]), "pdf": v["pdf"], "why": why, "score": round(score, 2)}
+
+    def suggest(self, p: Path) -> list:
+        nm = _nfc(p.name)
+        stem = os.path.splitext(nm)[0]
+        out, seen = [], set()
+
+        def push(x, why, score):
+            if x[0] not in seen:
+                seen.add(x[0])
+                out.append(self._item(x, why, score))
+
+        for x in self.by_len:
+            k = x[0].casefold()
+            if nm.casefold().startswith(k + " ") or nm.casefold().startswith(k + "."):
+                push(x, "File name starts with the key", 3)
+                break
+        base = re.sub(r"\d+$", "", stem)
+        for x in self.entries:
+            if x[5] and base == x[5]:
+                push(x, "Named after this entry's PDF", 2.5)
+        # drop a leading key-like token, then compare words with titles
+        title_part = re.sub(r"^\S+-\d{4}-\S+\s*", "", stem) or stem
+        w = _words(title_part)
+        if len(w) >= 2:
+            scored = []
+            for x in self.entries:
+                if x[4] and x[0] not in seen:
+                    s = 2 * len(w & x[4]) / (len(w) + len(x[4]))
+                    if s >= 0.6:
+                        scored.append((s, x))
+            for s, x in sorted(scored, key=lambda t: -t[0])[:3]:
+                push(x, f"Title match {round(s * 100)}%", s)
+        return out[:4]

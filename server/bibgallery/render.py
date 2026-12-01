@@ -9,7 +9,7 @@ from html import escape
 from urllib.parse import quote
 
 from . import config
-from .util import QuickUtils
+from .util import BibUtils, QuickUtils
 
 CSS_FILE = config.SERVER_DIR / "static" / "gallery.css"
 FONTS = [("Libertinus Sans", "LibertinusSans-Regular.otf", "normal", "400"),
@@ -51,6 +51,15 @@ ICONS = {k: _SVG.format(d) for k, d in {
     "scissors": '<circle cx="4.5" cy="11.5" r="2"/><circle cx="11.5" cy="11.5" r="2"/><path d="M6 10.2L12.5 2.5M10 10.2L3.5 2.5"/>',
     "mark": '<path d="M4 12.5l1.5-3.5 5.5-5.5 2 2-5.5 5.5z"/><path d="M3 14.2h5"/>',
     "text": '<path d="M3.5 4.5V3h9v1.5M8 3v10M6 13h4"/>',
+    "list": '<path d="M2.5 4h1M2.5 8h1M2.5 12h1M6 4h7.5M6 8h7.5M6 12h7.5"/>',
+    "reset": '<path d="M3.2 8.5a4.8 4.8 0 1 0 1.4-3.9"/><path d="M3.5 2.3v2.9h2.9"/>',
+    "open": '<path d="M4 1.8h5.6L12.5 4.7v9.5H4z"/><path d="M9.6 1.8v2.9h2.9"/>'
+            '<text x="8.2" y="11.6" text-anchor="middle" font-size="4.4" font-weight="800" letter-spacing="-.15" '
+            'font-family="-apple-system,Segoe UI,Arial,sans-serif" fill="currentColor" stroke="none">PDF</text>',  # open the PDF
+    "sidebar": '<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M6.5 3v10"/>',
+    "pin": '<path d="M6 2.5h4M7 2.5v4L4.5 9h7L9 6.5v-4M8 9v4.5"/>',
+    "rect": '<rect x="2.5" y="4" width="11" height="8" rx=".6"/>',
+    "ellipse": '<ellipse cx="8" cy="8" rx="5.5" ry="4"/>',
     "star": '<path d="M8 2.2l1.75 3.6 3.95.55-2.86 2.78.68 3.92L8 11.2l-3.52 1.85.68-3.92L2.3 6.35l3.95-.55z"/>',
     "starfill": '<path fill="currentColor" d="M8 2.2l1.75 3.6 3.95.55-2.86 2.78.68 3.92L8 11.2l-3.52 1.85.68-3.92L2.3 6.35l3.95-.55z"/>',
     "home": '<path d="M2.5 7.5L8 3l5.5 4.5"/><path d="M4 6.5v6.5h3v-3.5h2v3.5h3V6.5"/>',
@@ -90,11 +99,11 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
         pend = v.get("pending")
         tools = ('<div class="tools">' + complete_btn +
                  f'<button data-act="pending" data-on="{0 if pend else 1}" title="{"Remove from pending" if pend else "Mark as pending"}">{ICONS["play" if pend else "pause"]}</button>'
-                 f'<button data-act="note" title="Add a note">{ICONS["note"]}</button>'
                  f'<button data-act="copy" title="Copy BibTeX (Shift-click: LaTeX-encoded)">{ICONS["copy"]}</button>'
                  + (f'<button data-act="reveal" title="Show PDF in folder">{ICONS["folder"]}</button>' if v["pdf"] else '') +
                  f'<button data-act="edit" title="Edit">{ICONS["edit"]}</button>'
                  + ('' if v["pdf"] else f'<button data-act="attach" title="Attach a PDF (or drop files here)">{ICONS["plus"]}</button>') +
+                 f'<button data-act="note" title="Add a note">{ICONS["note"]}</button>'
                  f'<button data-act="delete" title="Delete entry">{ICONS["trash"]}</button></div>')
     missing = [w for w, ok in (("PDF", v["pdf"]), ("image", v["images"])) if not ok]
     tip = (f' title="Incomplete: missing {" and ".join(missing)}"' if v.get("incomplete")
@@ -104,29 +113,130 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
     box_cls = ("title-box" + (" starred" if v.get("star") else "") + (" incomplete" if v.get("incomplete") else "") + (" misc" if v.get("misc") else "") + (" pending" if v.get("pending") else "")
                + (" has-foot" if tags else ""))
     ent_cls = "entry" + (" is-incomplete" if v.get("incomplete") else "") + (" is-mine" if v.get("mine") else "") + (" is-pending" if v.get("pending") else "")
-    hay = " ".join(str(x) for x in (v["key"], v["title"], v.get("author", ""), v.get("year", ""), v.get("doi", ""),
-                                     v.get("venue", ""), v["theme"], cat, *(v.get("notes") or [])) if x)
-    out = [f'<div class="{ent_cls}" data-key="{key}" data-category="{escape(cat)}" data-q="{escape(hay.lower())}">'
+    out = [f'<div class="{ent_cls}" data-key="{key}" data-category="{escape(cat)}" data-q="{escape(_hay(v))}">'
            f'<div class="{box_cls}"{tip}>{star}{tools}<h4><div class="s" title="">{key}</div>{venue}<div class="divider"></div>{link}</h4>{mine}</div>']
-    for i, note in enumerate(v.get("notes") or []):
-        if dynamic:
-            out.append(f'<div class="note" data-i="{i}" title="Click to edit">'
-                       f'<div class="note-text">{escape(note)}</div>'
-                       f'<button class="note-del" data-i="{i}" title="Delete this note">×</button></div>')
-        else:
-            out.append(f'<div class="note"><div class="note-text">{escape(note)}</div></div>')
-    for img in v["images"]:
+    notes, images = list(enumerate(v.get("notes") or [])), list(v["images"])
+    layout = v.get("layout") or "N" * len(notes) + "I" * len(images)
+    open_pdf = (f'<a class="att-pdf" href="{pdf_href}" title="Open the PDF">{ICONS["open"]}</a>' if pdf_href else "")
+    for slot in layout:  # notes and images in their one mixed order (new ones at the end)
+        if slot == "N":
+            i, note = notes.pop(0)
+            if dynamic:
+                out.append(f'<div class="note" draggable="true" data-i="{i}" title="Click to edit, drag to reorder">'
+                           f'<div class="note-text">{escape(note)}</div>{open_pdf}'
+                           f'<button class="note-del" data-i="{i}" title="Delete this note">×</button></div>')
+            else:
+                out.append(f'<div class="note"><div class="note-text">{escape(note)}</div></div>')
+            continue
+        img = images.pop(0)
         ver = (v.get("image_ver") or {}).get(img)
         src = (f"/files/{_q(cat)}/{_q(img)}" + (f"?v={ver}" if ver else "")) if dynamic else f"{static_prefix}{_q(cat)}/{_q(img)}"
-        im = f'<img loading="lazy" src="{src}" data-file="{escape(img)}" draggable="false">'
-        im = f'<a href="{pdf_href}">{im}</a>' if pdf_href else im
-        dele = (f'<button class="img-edit" data-file="{escape(img)}" title="Mark up this image: pen, highlighter, text">{ICONS["edit"]}</button>'
-                f'<button class="img-del" data-file="{escape(img)}" title="Delete this image">×</button>'
-                if dynamic else "")
+        if dynamic:  # click: mark-up editor; the small buttons open the PDF / delete
+            im = f'<img loading="lazy" src="{src}" data-file="{escape(img)}" draggable="false" title="Click to mark up, drag to reorder">'
+            dele = open_pdf + f'<button class="img-del" data-file="{escape(img)}" title="Delete this image">×</button>'
+        else:  # static page: no editor, the image opens the PDF
+            im = f'<img loading="lazy" src="{src}" data-file="{escape(img)}" draggable="false">'
+            im = f'<a href="{pdf_href}">{im}</a>' if pdf_href else im
+            dele = ""
         drag = ' draggable="true"' if dynamic else ""
         out.append(f'<div class="image"{drag}>{im}{dele}</div>')
     out.append("</div>")
     return "\n".join(out)
+
+
+def _hay(v) -> str:
+    return " ".join(str(x) for x in (v["key"], v["title"], v.get("author", ""), v.get("year", ""), v.get("doi", ""),
+                                     v.get("venue", ""), v.get("venue_q", ""), v["theme"], v["category"], *(v.get("notes") or [])) if x).lower()
+
+
+def list_row(v: dict, dynamic: bool, static_prefix="", with_cat=False) -> str:
+    """One entry as a table row (list view): ★, Author-Year-Theme (the key), Venue, Title, Attachments.
+    It carries the same .entry classes / data as a card, so filters, search and the card actions work."""
+    cat = v["category"]
+    pdf_href = ((f"/view/{_q(cat)}/{_q(v['pdf'])}" if dynamic else f"{static_prefix}{_q(cat)}/{_q(v['pdf'])}")
+                if v["pdf"] else None)
+    cls = ("entry lrow" + (" is-incomplete" if v.get("incomplete") else "") + (" is-mine" if v.get("mine") else "")
+           + (" is-pending" if v.get("pending") else "") + (" starred" if v.get("star") else "") + (" misc" if v.get("misc") else ""))
+    if dynamic:
+        star = (f'<button class="star-badge{" on" if v.get("star") else ""}" data-act="star" '
+                f'title="{"Unstar" if v.get("star") else "Star"}">{"★" if v.get("star") else "☆"}</button>')
+    else:
+        star = '<span class="star-badge on">★</span>' if v.get("star") else ""
+    title = escape(v["title"])
+    tlink = f'<a href="{pdf_href}">{title}</a>' if pdf_href else f'<span class="t">{title}</span>'
+    tags = ("".join(t for t, on in (('<span class="tag pending">PENDING</span>', v.get("pending")),
+                                    ('<span class="tag misc">MISC</span>', v.get("misc")),
+                                    ('<span class="tag nopdf">NO PDF</span>', not v["pdf"] and not v.get("misc")),
+                                    ('<span class="tag mine">my work</span>', v.get("mine"))) if on))
+    tag_html = f' <span class="card-foot ltags">{tags}</span>' if tags else ""
+    # Attachments: notes and images in their one mixed order; a note is a thumbnail-sized card with
+    # a note icon (hover shows the text, click edits it)
+    notes, images = list(enumerate(v.get("notes") or [])), list(v["images"])
+    attach = []
+    open_pdf = (f'<a class="att-pdf" href="{pdf_href}" title="Open the PDF">{ICONS["open"]}</a>' if pdf_href else "")
+    for slot in v.get("layout") or "N" * len(notes) + "I" * len(images):
+        if slot == "N":
+            i, n = notes.pop(0)
+            tip = escape(n if len(n) <= 400 else n[:400] + "…")
+            if dynamic:
+                attach.append(f'<span class="note lnote" data-i="{i}" title="{tip}">{ICONS["note"]}'
+                              f'<span class="note-text" hidden>{escape(n)}</span>{open_pdf}'
+                              f'<button class="note-del" data-i="{i}" title="Delete this note">×</button></span>')
+            else:
+                attach.append(f'<span class="note lnote" title="{tip}">{ICONS["note"]}</span>')
+            continue
+        img = images.pop(0)
+        ver = (v.get("image_ver") or {}).get(img)
+        src = (f"/files/{_q(cat)}/{_q(img)}" + (f"?v={ver}" if ver else "")) if dynamic else f"{static_prefix}{_q(cat)}/{_q(img)}"
+        if dynamic:  # click: mark-up editor; the small buttons open the PDF / delete
+            attach.append(f'<span class="limg" data-file="{escape(img)}"><img loading="lazy" src="{src}" alt="" '
+                          f'data-file="{escape(img)}" title="{escape(img)}: click to mark up">{open_pdf}'
+                          f'<button class="img-del" data-file="{escape(img)}" title="Delete this image">×</button></span>')
+        else:
+            im = f'<img loading="lazy" src="{src}" alt="" title="{escape(img)}">'
+            attach.append(f'<a href="{pdf_href}">{im}</a>' if pdf_href else im)
+    tools = ""
+    if dynamic:
+        pend = v.get("pending")
+        tools = ('<div class="tools">'
+                 f'<button data-act="pending" data-on="{0 if pend else 1}" title="{"Remove from pending" if pend else "Mark as pending"}">{ICONS["play" if pend else "pause"]}</button>'
+                 f'<button data-act="note" title="Add a note">{ICONS["note"]}</button>'
+                 f'<button data-act="copy" title="Copy BibTeX (Shift-click: LaTeX-encoded)">{ICONS["copy"]}</button>'
+                 + (f'<button data-act="reveal" title="Show PDF in folder">{ICONS["folder"]}</button>' if v["pdf"] else '') +
+                 f'<button data-act="edit" title="Edit (or double-click the row)">{ICONS["edit"]}</button>'
+                 + ('' if v["pdf"] else f'<button data-act="attach" title="Attach a PDF">{ICONS["plus"]}</button>') +
+                 f'<button data-act="delete" title="Delete entry">{ICONS["trash"]}</button></div>')
+    # Author | Year | Theme: the key itself, split over three cells (author right-aligned, theme left-aligned,
+    # the dashes ride on author / theme, the year column is exactly four digits wide: no gaps) so the columns line up and still read as one key; click to copy it
+    k_author, k_year, k_theme, k_suffix = BibUtils.analyse_citation_key(v["key"])
+    kd = f' data-key="{escape(v["key"])}" title="{escape(v["key"])}: click to copy"'
+    if k_author:
+        kcells = (f'<td class="c-author kpart"{kd}>{escape(k_author)}-</td>'
+                  f'<td class="c-year kpart"{kd}>{escape(k_year)}</td>'
+                  f'<td class="c-theme kpart"{kd}>-{escape(k_theme)}{escape(k_suffix)}</td>')
+    else:  # not an Author-Year-Theme key: show it whole
+        kcells = f'<td class="c-author kpart"{kd} colspan="3" style="text-align:left">{escape(v["key"])}</td>'
+    return (f'<tr class="{cls}" data-key="{escape(v["key"])}" data-category="{escape(cat)}" data-theme="{escape(v["theme"])}" '
+            f'data-q="{escape(_hay(v))}">'
+            f'<td class="c-star">{star}</td>'
+            + kcells +
+            (f'<td class="c-cat"><a class="cat-link" href="{_cat_href(cat, dynamic)}" target="_self">{escape(cat.replace("-", " "))}</a></td>' if with_cat else "") +
+            f'<td class="c-venue" title="{escape(v.get("venue", ""))}">{escape(v.get("venue", ""))}</td>'
+            # tags follow the title inside its two-line box: one that does not fit falls to a hidden third line
+            f'<td class="c-title" title="{title}"><div class="ltitle">{tlink}{tag_html}</div></td>'
+            f'<td class="c-attach"><div class="lthumbs">{"".join(attach)}</div>{tools}</td></tr>')
+
+
+LIST_COLS = [("star", ""), ("author", "Author-"), ("year", "Year"), ("theme", "-Theme"), ("venue", "Venue"),
+             ("title", "Title"), ("attach", "Attachments")]
+
+
+def list_view(views, dynamic, static_prefix="", with_cat=False) -> str:
+    """with_cat: all-categories pages (home, search) add a Category column after the key."""
+    cols = LIST_COLS[:4] + [("cat", "Category")] + LIST_COLS[4:] if with_cat else LIST_COLS
+    head = "".join(f'<th class="c-{c}" data-col="{c}"{"" if c in ("attach", "star") else " data-sort"}>{label}</th>' for c, label in cols)
+    rows = "".join(list_row(v, dynamic, static_prefix, with_cat) for v in views)
+    return f'<div class="list-view"><table class="ltable"><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>'
 
 
 FILTERS = [("incomplete", "Incomplete"), ("mine", "My work"), ("pending", "Pending")]
@@ -166,6 +276,7 @@ def category_body(store, name, dynamic=True, static_prefix=""):
         groups.setdefault(v["theme"], []).append(v)
     allv = [v for vs in groups.values() for v in vs]
     content, sidebar = [], [_filters(allv)]
+    content.append(_page_head(name.replace("-", " "), len(allv)))
     content.append('<div id="search-head" class="theme-box search-box" hidden><h2><span><span class="n">0</span> matching entries</span></h2></div>')
     starred = [v for theme in sorted(groups) for v in groups[theme] if v["star"]]
     if starred:
@@ -181,8 +292,10 @@ def category_body(store, name, dynamic=True, static_prefix=""):
         tbtn = (f'<button class="theme-star" data-theme="{escape(theme)}" data-on="{0 if st_on else 1}" '
                 f'title="{"Unstar" if st_on else "Star"} theme">{"★" if st_on else "☆"}</button>') if dynamic else (
                 '<span class="theme-star static">★</span>' if st_on else "")
+        rbtn = (f'<button class="theme-rename" data-theme="{escape(theme)}" title="Rename theme (changes the citation keys)">'
+                f'{ICONS["edit"]}</button>') if dynamic else ""
         content.append(f'<span id="{escape(theme)}"></span><div class="theme-box{" theme-starred" if st_on else ""}">'
-                       f'<h2>{tbtn}{escape(theme.replace("-", " "))}<span class="tcount">{len(vs)}</span></h2>')
+                       f'<h2>{tbtn}{escape(theme.replace("-", " "))}<span class="tcount">{len(vs)}</span>{rbtn}</h2>')
         ordered = sorted(vs, key=lambda v: not v["star"])  # starred first, otherwise bib order
         content += [card(v, dynamic, static_prefix) for v in ordered]
         content.append("</div>")
@@ -190,22 +303,55 @@ def category_body(store, name, dynamic=True, static_prefix=""):
         mark = "★ " if st_on else ""
         sidebar.append(f'<p class="{cls}"><a href="#{escape(theme)}" target="_self">{mark}{escape(theme.replace("-", " "))}'
                        f'<span class="n">{len(vs)}</span></a></p>')
+    content.append(list_view([v for t in sorted(groups, key=lambda t: (t not in star_themes, t)) for v in groups[t]],
+                             dynamic, static_prefix))
     return "\n".join(sidebar), "\n".join(content)
 
 
+VIEW_SWITCH = ('<span class="zoom viewsw"><button type="button" data-view="gallery" aria-label="Gallery view" data-tip="Gallery view">'
+               + ICONS["gallery"] + '</button><button type="button" data-view="list" aria-label="List view" data-tip="List view (columns)">'
+               + ICONS["list"] + '</button></span>')
+
+
+# sidebar: pinned (in the layout) or hidden (opens floating over the page from the round button top-left)
+SB_TOGGLE = ('<button type="button" id="sbtoggle" aria-label="Hide or pin the sidebar">'
+             f'<span class="sb-ic-hide">{ICONS["sidebar"]}</span><span class="sb-ic-pin">{ICONS["pin"]}</span></button>')
+# floating controls of the page: open the hidden sidebar (top-left), row height (top-right)
+PAGE_CONTROLS = ('<button type="button" id="sbopen" aria-label="Show the sidebar" data-tip="Show the sidebar">'
+                 '<svg viewBox="0 0 8 16" width="8" height="16" fill="none" stroke="currentColor" stroke-width="1.5" '
+                 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l-3.5 3.5"/></svg></button>'
+                 '<div id="zoombtns"><button type="button" class="roundbtn zreset" data-zoom="reset" aria-label="Reset row height">'
+                 + ICONS["reset"] + '</button>'
+                 '<button type="button" class="roundbtn" data-zoom="-1" aria-label="Shorter rows" data-tip="Shorter rows">−</button>'
+                 '<button type="button" class="roundbtn" data-zoom="1" aria-label="Taller rows" data-tip="Taller rows">+</button></div>')
+
+
+ALL = "__all"            # `current` of the All Entries page ("" = the landing page)
+STATIC_ALL = "_all.html"  # its file in the static export
+
+
 def _nav(store, current, dynamic):
+    """current: a category name, ALL (every entry of every category) or "" (the landing page: tiles only).
+    The gallery / list switch hides itself on pages without entries (CSS)."""
+    sw = VIEW_SWITCH
+    label = {"": "Landing Page", ALL: "All Entries"}.get(current) or current.replace("-", " ")
     if not dynamic:
-        opts = '<p><a href="index.html" target="_self"><i>All categories</i></a></p>' + "".join(
-            f'<p><a href="{_q(c)}.html" target="_self">{escape(c.replace("-", " "))}</a></p>' for c in store.categories)
-        return (f'<div class="nav"><a href="index.html" target="_self"><b>BibGallery</b></a><span class="zoom"><button type="button" data-zoom="-1" aria-label="Shorter rows" data-tip="Shorter rows">−</button><button type="button" data-zoom="1" aria-label="Taller rows" data-tip="Taller rows">+</button></span></div>'
-                f'<details><summary>{escape(current.replace("-", " ") or "Categories")}</summary>{opts}</details><hr>')
+        opts = ('<p><a href="index.html" target="_self"><i>Landing Page</i></a></p>'
+                f'<p><a href="{STATIC_ALL}" target="_self"><i>All Entries</i></a></p>' + "".join(
+            f'<p><a href="{_q(c)}.html" target="_self">{escape(c.replace("-", " "))}</a></p>' for c in store.categories))
+        return (f'<div class="nav"><a href="index.html" target="_self"><b>BibGallery</b></a>{sw}{SB_TOGGLE}</div>'
+                f'<details><summary>{escape(label)}</summary>{opts}</details><hr>')
     opts = "".join(f'<option value="{escape(c)}"{" selected" if c == current else ""}>{escape(c.replace("-", " "))}</option>'
                    for c in store.categories)
-    # "All categories" goes to the home page
-    opts = f'<option value=""{" selected" if not current else ""}>All categories</option>' + opts
+    # the two pages across categories first: the landing page ("/") and All Entries ("/all")
+    opts = (f'<option value=""{" selected" if not current else ""}>Landing Page</option>'
+            f'<option value="{ALL}"{" selected" if current == ALL else ""}>All Entries</option>' + opts)
+    current = "" if current == ALL else current
     return ('<div class="nav"><span id="live" title="Live updates"></span><a href="/" target="_self"><b>BibGallery</b></a>'
-            '<span class="zoom"><button type="button" data-zoom="-1" aria-label="Shorter rows" data-tip="Shorter rows">−</button><button type="button" data-zoom="1" aria-label="Taller rows" data-tip="Taller rows">+</button></span></div>'
-            f'<select id="catsel">{opts}</select>'
+            + sw + SB_TOGGLE + '</div>'
+            + (f'<div class="catrow"><select id="catsel">{opts}</select>'
+               f'<button type="button" id="catrename" title="Rename this category">{ICONS["edit"]}</button></div>'
+               if current else f'<select id="catsel">{opts}</select>') +
             f'<form action="/search" target="_self" class="qform"><input name="q" placeholder="{"Search this category…" if current else "Search all…"}" autocomplete="off">'
             '<button type="button" class="qclear" title="Clear search (Esc)" aria-label="Clear search" hidden>×</button></form>'
             '<button id="newentry" class="wide" title="Add an entry from a PDF, DOI, arXiv ID or BibTeX">＋ New entry</button><hr>')
@@ -269,6 +415,7 @@ FILTER_JS = """<script>
       setCount(box.querySelector("h2 .tcount"), n);
     });
     document.querySelectorAll(".vis-total").forEach(function (el) { el.textContent = total; });
+    document.querySelectorAll(".vis-noun").forEach(function (el) { el.textContent = total === 1 ? "entry" : "entries"; });
     var sh = document.getElementById("search-head");
     if (sh) { sh.hidden = !terms.length; sh.querySelector(".n").textContent = total; }
     // sidebar theme links
@@ -290,6 +437,8 @@ FILTER_JS = """<script>
       }
       counts[i] = n; if (n > most) most = n;
     });
+    var sum = counts.reduce(function (a, b) { return a + b; }, 0);  // the "All Entries · N" link: the same filters
+    document.querySelectorAll(".all-count").forEach(function (el) { el.textContent = sum; });
     tiles.forEach(function (t, i) {
       var n = counts[i];
       t.classList.toggle("f-out", n === 0);
@@ -297,6 +446,17 @@ FILTER_JS = """<script>
       var bar = t.querySelector(".bar i"); if (bar) bar.style.width = (100 * n / most).toFixed(1) + "%";
     });
     if (window.bgFitCards) window.bgFitCards();
+  };
+  // why an entry is filtered out: ["Pending: hidden", "Only my work", "search"] (empty = it is shown)
+  window.bgFilterReason = function (e) {
+    var s = state(), out = [], NAME = { incomplete: "Incomplete", mine: "My work", pending: "Pending" };
+    for (var f in s) {
+      var has = e.classList.contains(CLS[f]);
+      if (s[f] === "hide" && has) out.push(NAME[f] + ": hidden");
+      if (s[f] === "only" && !has) out.push("Only " + NAME[f].toLowerCase());
+    }
+    if (!matches(e)) out.push("the search");
+    return out;
   };
   window.bgFilterShowAll = function () { override = { incomplete: "show", mine: "show", pending: "show" }; window.bgSyncFilter(); };
   document.addEventListener("click", function (e) {
@@ -338,10 +498,10 @@ FILTER_JS = """<script>
 })();
 // Click a card's citation key to copy it (live and static pages).
 document.addEventListener("click", function (e) {
-  var k = e.target.closest && e.target.closest(".title-box h4 .s");
+  var k = e.target.closest && e.target.closest(".title-box h4 .s, .ltable td.kpart");
   if (!k) return;
   e.preventDefault(); e.stopPropagation();
-  var key = k.textContent.trim();
+  var key = k.dataset.key || k.textContent.trim();
   function done() {
     k.classList.remove("copied"); void k.offsetWidth; k.classList.add("copied");
     setTimeout(function () { k.classList.remove("copied"); }, 1200);
@@ -352,13 +512,6 @@ document.addEventListener("click", function (e) {
     var t = document.createElement("textarea"); t.value = key; document.body.appendChild(t); t.select();
     try { document.execCommand("copy"); } catch (err) {} t.remove(); done();
   }
-});
-// Sidebar right padding = 16px minus the real scrollbar width (0 with overlay scrollbars).
-document.addEventListener("DOMContentLoaded", function () {
-  var s = document.querySelector(".sidebar"); if (!s) return;
-  var cs = getComputedStyle(s);
-  var sb = s.offsetWidth - s.clientWidth - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth);
-  document.documentElement.style.setProperty("--sb-pr", Math.max(0, 16 - sb) + "px");
 });
 // Cards whose key + venue + title are taller than the card: drop title lines until it all fits.
 window.bgFitCards = function () {
@@ -381,9 +534,149 @@ window.bgFitCards = function () {
     while (n > 1 && over(b)) { n--; t.style.setProperty("-webkit-line-clamp", String(n), "important"); }
   });
 };
+// Rows shorter than 50%: hovering a card shows it at the 50% height (200px) for its full information,
+// floating over the row below (CSS .peek: a negative bottom margin keeps the layout as it is).
+(function () {
+  var cur = null, timer = 0;
+  function fitOne(b) {  // the line fitting of bgFitCards, for one card at its current size
+    var t = b.querySelector("h4 a, h4 .t"); if (!t) return;
+    t.style.removeProperty("-webkit-line-clamp");
+    var cs = getComputedStyle(b), r = b.getBoundingClientRect(), h = b.querySelector("h4").getBoundingClientRect();
+    var f = b.querySelector(".card-foot"), fr = f && f.offsetParent ? f.getBoundingClientRect() : null;
+    var top = r.top + parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop);
+    var bottom = fr ? fr.top : r.bottom - parseFloat(cs.borderBottomWidth) - parseFloat(cs.paddingBottom);
+    var over = function () { var hh = b.querySelector("h4").getBoundingClientRect(); return (bottom - hh.bottom) < (hh.top - top) - 1; };
+    var n = parseInt(getComputedStyle(t).webkitLineClamp, 10) || 4;
+    while (n > 1 && over()) { n--; t.style.setProperty("-webkit-line-clamp", String(n), "important"); }
+  }
+  function small() { return (parseInt(document.documentElement.dataset.rowzoom, 10) || 50) < 50; }
+  function leave() {
+    clearTimeout(timer);
+    if (cur) { var b = cur; cur = null; b.classList.remove("peek"); fitOne(b); }
+  }
+  document.addEventListener("pointerover", function (e) {
+    var b = e.target.closest && e.target.closest(".title-box");
+    if (b === cur) return;
+    leave();
+    if (!b || !small() || document.documentElement.dataset.view === "list") return;
+    timer = setTimeout(function () { cur = b; b.classList.add("peek"); fitOne(b); }, 120);
+  });
+  document.addEventListener("pointerleave", leave);
+  window.addEventListener("blur", leave);
+  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("button[data-zoom]")) leave(); }, true);
+})();
 document.addEventListener("DOMContentLoaded", function () {
   window.bgFitCards();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(window.bgFitCards);
+});
+// Gallery / list view (category pages). Remembered per browser; the list's sort column too.
+(function () {
+  var V = "gallery", SORT = null;
+  try { V = localStorage.getItem("bg-view") === "list" ? "list" : "gallery"; } catch (e) {}
+  try { SORT = JSON.parse(localStorage.getItem("bg-list-sort") || "null"); } catch (e) {}
+  document.documentElement.dataset.view = V;
+  function paint() {
+    document.querySelectorAll("button[data-view]").forEach(function (b) { b.classList.toggle("on", b.dataset.view === V); });
+    document.querySelectorAll(".ltable th[data-sort]").forEach(function (th) {
+      th.classList.toggle("asc", !!SORT && SORT.col === th.dataset.col && SORT.dir > 0);
+      th.classList.toggle("desc", !!SORT && SORT.col === th.dataset.col && SORT.dir < 0);
+    });
+  }
+  function cellText(tr, col) {
+    if (col === "star") return tr.classList.contains("starred") ? "0" : "1";
+    var td = tr.querySelector("td.c-" + col);
+    return td ? td.textContent.trim().toLowerCase() : "";
+  }
+  window.bgSortList = function () {  // also after a live refresh (new table from the server)
+    paint();
+    document.querySelectorAll(".ltable tbody").forEach(function (tb) {
+      var rows = Array.prototype.slice.call(tb.children);
+      rows.forEach(function (r, i) { if (r.dataset.i == null) r.dataset.i = i; });
+      rows.sort(function (a, b) {
+        if (SORT) {
+          var x = cellText(a, SORT.col), y = cellText(b, SORT.col);
+          if (x !== y) return (x < y ? -1 : 1) * SORT.dir;
+        }
+        return a.dataset.i - b.dataset.i;  // server order: starred themes first, then by theme, bib order
+      });
+      rows.forEach(function (r) { tb.appendChild(r); });
+    });
+  };
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("button[data-view]");
+    if (b) {
+      V = b.dataset.view; document.documentElement.dataset.view = V;
+      try { localStorage.setItem("bg-view", V); } catch (err) {}
+      paint(); if (V === "gallery" && window.bgFitCards) window.bgFitCards();
+      return;
+    }
+    var th = e.target.closest && e.target.closest(".ltable th[data-sort]");
+    if (th) {  // click: ascending, again: descending, third time: back to the default order
+      var c = th.dataset.col;
+      SORT = !SORT || SORT.col !== c ? { col: c, dir: 1 } : SORT.dir > 0 ? { col: c, dir: -1 } : null;
+      try { localStorage.setItem("bg-list-sort", JSON.stringify(SORT)); } catch (err) {}
+      window.bgSortList();
+      return;
+    }
+    // list view: a sidebar theme link jumps to that theme's first row
+    var a = e.target.closest && e.target.closest("#themes p a[href^='#']");
+    if (a && V === "list" && document.querySelector(".list-view")) {
+      e.preventDefault();
+      var id = decodeURIComponent(a.getAttribute("href").slice(1));
+      var rows = document.querySelectorAll(".ltable tr.entry:not(.f-out)"), row = null;
+      var hit = function (r) {  // a theme, Starred, or (all-categories pages, anchors "cat-<name>") a category
+        return id === "__starred" ? r.classList.contains("starred")
+          : a.dataset.cat != null ? r.dataset.category === a.dataset.cat : r.dataset.theme === id;
+      };
+      for (var i = 0; i < rows.length && !row; i++) if (hit(rows[i])) row = rows[i];
+      if (!row) return;
+      row.scrollIntoView({ block: "start" });
+      document.querySelectorAll(".ltable tr.hl").forEach(function (r) { r.classList.remove("hl"); });
+      rows.forEach(function (r) { if (hit(r)) r.classList.add("hl"); });
+      setTimeout(function () { document.querySelectorAll(".ltable tr.hl").forEach(function (r) { r.classList.remove("hl"); }); }, 1600);
+    }
+  });
+  document.addEventListener("DOMContentLoaded", window.bgSortList);
+})();
+// Sidebar: pinned or hidden (remembered). Hidden, the round button top-left opens it floating over the
+// page; the toggle in its header then pins it again. Click outside or Esc closes the floating sidebar.
+(function () {
+  var M = "pinned";
+  try { M = localStorage.getItem("bg-sidebar") === "hidden" ? "hidden" : "pinned"; } catch (e) {}
+  var root = document.documentElement;
+  root.dataset.sidebar = M;
+  function paint() {
+    var t = document.getElementById("sbtoggle");
+    if (t) t.dataset.tip = M === "pinned" ? "Hide the sidebar" : "Pin the sidebar";
+  }
+  function set(m) {
+    M = m; root.dataset.sidebar = m; root.classList.remove("sb-open");
+    try { localStorage.setItem("bg-sidebar", m); } catch (e) {}
+    paint(); if (window.bgFitCards) setTimeout(window.bgFitCards, 250);
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("#sbtoggle, #sbopen");
+    if (t && t.id === "sbtoggle") { set(M === "pinned" ? "hidden" : "pinned"); return; }
+    if (t) { root.classList.toggle("sb-open"); return; }
+    if (M === "hidden" && root.classList.contains("sb-open") && !(e.target.closest && e.target.closest(".sidebar, .modal-bg")))
+      root.classList.remove("sb-open");
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && root.classList.contains("sb-open") && !document.querySelector(".modal-bg")) root.classList.remove("sb-open");
+  });
+  document.addEventListener("DOMContentLoaded", paint);
+})();
+// Back to top: a round button bottom-right once the gallery / list is scrolled down (live and static pages).
+document.addEventListener("DOMContentLoaded", function () {
+  var main = document.querySelector("main.content"); if (!main) return;
+  var b = document.createElement("button");
+  b.type = "button"; b.id = "totop"; b.className = "roundbtn"; b.title = "Back to top"; b.setAttribute("aria-label", "Back to top");
+  b.innerHTML = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3.5M3.8 7.5L8 3.3l4.2 4.2"/></svg>';
+  document.body.appendChild(b);
+  function sync() { b.classList.toggle("on", main.scrollTop > Math.max(400, main.clientHeight * 0.6)); }
+  main.addEventListener("scroll", sync, { passive: true });
+  b.addEventListener("click", function () { main.scrollTo({ top: 0, behavior: "smooth" }); });
+  sync();
 });
 // Row-height zoom: 50% = 200px rows (the original size), 10%..100% in 10% steps; font size unchanged.
 (function () {
@@ -395,7 +688,8 @@ document.addEventListener("DOMContentLoaded", function () {
     document.documentElement.style.setProperty("--img-h", (Z * 4) + "px");
     document.documentElement.dataset.rowzoom = Z;
     document.querySelectorAll("button[data-zoom]").forEach(function (b) {
-      b.dataset.tip = (b.dataset.zoom === "1" ? "Taller rows" : "Shorter rows") + " (now " + Z + "%; text size stays the same)";
+      b.dataset.tip = b.dataset.zoom === "reset" ? "Back to 50% (now " + Z + "%)"
+        : (b.dataset.zoom === "1" ? "Taller rows" : "Shorter rows") + " (now " + Z + "%; text size stays the same)";
     });
     document.querySelectorAll("button[data-zoom]").forEach(function (b) {
       b.disabled = (b.dataset.zoom === "1" && Z >= 100) || (b.dataset.zoom === "-1" && Z <= 10);
@@ -406,7 +700,8 @@ document.addEventListener("DOMContentLoaded", function () {
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("button[data-zoom]");
     if (!b) return;
-    Z += 10 * parseInt(b.dataset.zoom, 10); apply(); window.bgFitCards();
+    if (b.dataset.zoom === "reset") Z = 50; else Z += 10 * parseInt(b.dataset.zoom, 10);
+    apply(); window.bgFitCards();
     try { localStorage.setItem("bg-rowzoom", String(Z)); } catch (err) {}
   });
   document.addEventListener("DOMContentLoaded", apply);
@@ -418,6 +713,7 @@ def page(title, sidebar, content, dynamic, category=""):
     script = ('<link rel="stylesheet" href="/static/imgedit.css"><script src="/static/icons.js" defer></script><script src="/static/imgedit.js" defer></script>'
               '<script src="/static/gallery.js" defer></script>' if dynamic else "") + FILTER_JS
     font_base = "/static/fonts/" if dynamic else "../server/static/fonts/"
+    script = f'<script src="{font_base[:-6]}hidescroll.js" defer></script>' + script
     return f"""<!DOCTYPE html>
 <html>
 <head>
@@ -430,7 +726,7 @@ def page(title, sidebar, content, dynamic, category=""):
 </head>
 <body data-category="{escape(category)}">
 <div class="layout">
-<nav class="sidebar">{sidebar}</nav>
+<nav class="sidebar">{sidebar}</nav>{PAGE_CONTROLS}
 <main class="content">{content}</main>
 </div>
 </body>
@@ -442,12 +738,75 @@ def category_page(store, name, dynamic=False, static_prefix=""):
     return page(name, _nav(store, name, dynamic) + '<div id="themes">' + sb + "</div>", content, dynamic, name)
 
 
+def _cat_href(name, dynamic):
+    return f"/c/{_q(name)}" if dynamic else f"{_q(name)}.html"
+
+
+def _by_category(results, dynamic, static_prefix=""):
+    """All-categories pages: one card box per category, then the same entries as one list (with a Category
+    column). Returns (content html parts, sidebar links)."""
+    groups = {}
+    for v in results:
+        groups.setdefault(v["category"], []).append(v)
+    parts, links = [], []
+    for name in sorted(groups):
+        vs, anchor = groups[name], "cat-" + name
+        label = escape(name.replace("-", " "))
+        parts.append(f'<span id="{escape(anchor)}"></span><div class="theme-box"><h2><a class="cat-link" href="{_cat_href(name, dynamic)}" '
+                     f'target="_self" title="Open {label}">{label}</a><span class="tcount">{len(vs)}</span></h2>'
+                     + "\n".join(card(v, dynamic, static_prefix) for v in vs) + "</div>")
+        links.append(f'<p><a href="#{escape(anchor)}" target="_self" data-cat="{escape(name)}">{label}<span class="n">{len(vs)}</span></a></p>')
+    if groups:
+        parts.append(list_view([v for name in sorted(groups) for v in groups[name]], dynamic, static_prefix, with_cat=True))
+    return parts, links
+
+
+def _all_entries(store):
+    """Every entry, by category; within one: starred first, then by theme and key."""
+    out = []
+    for name, cat in sorted(store.categories.items()):
+        vs = [store.entry_view(cat, e) for e in cat.lib.entries]
+        vs.sort(key=lambda v: (not v["star"], v["theme"], v["key"]))
+        out += vs
+    return out
+
+
 def index_page(store, static=False):
-    dynamic = not static
+    sb, content = index_body(store, not static)
+    return page("BibGallery", _nav(store, "", not static) + '<div id="themes">' + sb + "</div>", content, not static)
+
+
+def all_page(store, static=False, static_prefix=""):
+    sb, content = all_body(store, not static, static_prefix)
+    return page("All Entries", _nav(store, ALL, not static) + '<div id="themes">' + sb + "</div>", content, not static)
+
+
+def _page_head(title, n):
+    """The title box at the top of a page of entries: its name and how many entries are shown (the filters
+    keep the count up to date)."""
+    return (f'<div class="theme-box search-box page-head"><h2><span>{escape(title)} · <span class="vis-total">{n}</span> '
+            f'<span class="vis-noun">{"entry" if n == 1 else "entries"}</span></span></h2></div>')
+
+
+def all_body(store, dynamic=True, static_prefix=""):
+    """All Entries page: (sidebar: filters + category links, content: every entry, as cards by category
+    and as one list with a Category column)."""
+    allv = _all_entries(store)
+    parts, links = _by_category(allv, dynamic, static_prefix)
+    head = _page_head("All Entries", len(allv))
+    return _filters(allv) + "".join(links), head + "\n".join(parts)
+
+
+def index_body(store, dynamic=True):
+    """Landing page: (sidebar: filters, content: one tile per category; no entries)."""
+    static = not dynamic
     rows = []
     cats = store.categories_summary()
     most = max([c["entries"] for c in cats] + [1])
-    views = {name: [store.entry_view(cat, e) for e in cat.lib.entries] for name, cat in store.categories.items()}
+    allv = _all_entries(store)
+    views = {}
+    for v in allv:
+        views.setdefault(v["category"], []).append(v)
     for c in cats:
         href = f"{_q(c['name'])}.html" if static else f"/c/{_q(c['name'])}"
         n = c["entries"]
@@ -456,35 +815,24 @@ def index_page(store, static=False):
         rows.append(f'<a class="cat-tile" href="{href}" target="_self" data-flags="{flags}"><b>{escape(c["name"].replace("-", " "))}</b>'
                     f'<span class="cnt">{n} {"entry" if n == 1 else "entries"}</span>'
                     f'<i class="bar" title="Entries shown, relative to the largest category"><i style="width:{pct:.1f}%"></i></i></a>')
-    content = '<div class="theme-box"><h2>Categories</h2>' + "".join(rows) + "</div>"
-    allv = [v for vs in views.values() for v in vs]
-    return page("BibGallery", _nav(store, "", dynamic) + '<div id="themes">' + _filters(allv) + "</div>", content, dynamic)
+    allhref = STATIC_ALL if static else "/all"
+    content = (f'<div class="theme-box cat-box"><h2>Categories<a class="all-link" href="{allhref}" target="_self">'
+               f'All Entries · <span class="all-count">{len(allv)}</span> →</a></h2>' + "".join(rows) + "</div>")
+    return _filters(allv), content
 
 
 def search_content(store, q):
     """Search results grouped by category (an empty box lists every entry).
     Returns (results, content html, sidebar html: filters + one link per category with its count)."""
     if not q.strip():
-        results = []
-        for name, cat in sorted(store.categories.items()):
-            vs = [store.entry_view(cat, e) for e in cat.lib.entries]
-            vs.sort(key=lambda v: (not v["star"], v["theme"], v["key"]))
-            results += vs
+        results = _all_entries(store)
         head = f'All <span class="vis-total">{len(results)}</span> entries'
     else:
         results = store.search(q, limit=1000)
         head = f'<span class="vis-total">{len(results)}</span> result{"" if len(results) == 1 else "s"} for “{escape(q)}”'
-    groups = {}
-    for v in results:
-        groups.setdefault(v["category"], []).append(v)
-    parts, links = [f'<div class="theme-box search-box"><h2><span>{head}</span></h2></div>'], []
-    for name in sorted(groups):
-        vs, anchor = groups[name], "cat-" + name
-        label = escape(name.replace("-", " "))
-        parts.append(f'<span id="{escape(anchor)}"></span><div class="theme-box"><h2>{label}<span class="tcount">{len(vs)}</span></h2>'
-                     + "\n".join(card(v, True) for v in vs) + "</div>")
-        links.append(f'<p><a href="#{escape(anchor)}" target="_self">{label}<span class="n">{len(vs)}</span></a></p>')
-    if not groups:
+    parts, links = _by_category(results, True)
+    parts.insert(0, f'<div class="theme-box search-box"><h2><span>{head}</span></h2></div>')
+    if not results:
         parts.append('<p class="muted">No matches.</p>')
     return results, "".join(parts), _filters(results) + "".join(links)
 

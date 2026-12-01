@@ -18,33 +18,67 @@ function toast(msg, ms = 2500) {
 }
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+// ---------------------------------------------------------------- recently used entries
+// Any click on a card (its key, an image, a note, a tool button, the PDF link…) marks the entry as
+// recently used; the new-entry page offers the last ones when linking a PDF. Per browser (localStorage).
+function markRecent(key) {
+  if (!key) return;
+  try {
+    const list = JSON.parse(localStorage.getItem("bg-recent") || "[]").filter((k) => k !== key);
+    localStorage.setItem("bg-recent", JSON.stringify([key, ...list].slice(0, 20)));
+  } catch {}
+}
+for (const t of ["click", "auxclick"])
+  document.addEventListener(t, (ev) => markRecent(ev.target.closest?.(".entry[data-key]")?.dataset.key), true);
+
 // ---------------------------------------------------------------- live refresh
 let refreshing = false;
 async function refresh() {
   if (searchQ) return runSearch(searchQ);
-  if (!CATEGORY || refreshing) return;
+  const home = location.pathname === "/", all = location.pathname === "/all";
+  if (refreshing || (!CATEGORY && !home && !all)) return;
   refreshing = true;
   try {
     const main = $("main.content"), y = main.scrollTop;
-    const f = await api("fragment?category=" + encodeURIComponent(CATEGORY));
+    const f = CATEGORY ? await api("fragment?category=" + encodeURIComponent(CATEGORY)) : await api(home ? "home-html" : "all-html");
     $("#themes").innerHTML = f.sidebar;
     main.innerHTML = f.content;
     window.bgSyncFilter?.();
+    window.bgSortList?.();
     main.scrollTop = y;
   } catch (e) { console.warn(e); }
   refreshing = false;
 }
+// Live updates. Chrome allows only 6 connections to one server, and an EventSource holds one for good:
+// with a connection per tab, six gallery tabs left nothing for images and PDFs ("the image does not load").
+// So one tab (the holder of a Web Lock) keeps the only EventSource and relays its messages to the other
+// tabs over a BroadcastChannel; when that tab closes, the lock passes to another tab, which reconnects.
 function connect() {
-  const es = new EventSource("/events");
-  es.onopen = () => $("#live")?.classList.add("on");
-  es.onerror = () => $("#live")?.classList.remove("on");
-  es.onmessage = (ev) => {
-    const m = JSON.parse(ev.data);
+  const setLive = (on) => $("#live")?.classList.toggle("on", !!on);
+  const handle = (m) => {
     if (m.type !== "change") return;
     if (searchQ) { runSearch(searchQ); return; }
     if (CATEGORY) { if (m.categories.includes(CATEGORY)) { refresh(); toast("Updated"); } }
-    else if (!document.querySelector(".modal-bg") && !IS_SEARCH) location.reload();
+    else if (!IS_SEARCH) { refresh(); toast("Updated"); }  // Landing Page / All Entries page: in place, keeping the scroll
   };
+  const own = () => {  // this tab's own connection
+    const es = new EventSource("/events");
+    es.onopen = () => { setLive(true); bc?.postMessage({ kind: "live", on: true }); };
+    es.onerror = () => { setLive(false); bc?.postMessage({ kind: "live", on: false }); };
+    es.onmessage = (ev) => { const m = JSON.parse(ev.data); handle(m); bc?.postMessage({ kind: "msg", m }); };
+    return es;
+  };
+  const bc = window.BroadcastChannel ? new BroadcastChannel("bibgallery-events") : null;
+  if (!bc || !navigator.locks) { own(); return; }
+  let leader = null;
+  bc.onmessage = (ev) => {
+    const d = ev.data || {};
+    if (d.kind === "msg") handle(d.m);
+    else if (d.kind === "live") setLive(d.on);
+    else if (d.kind === "ask" && leader) bc.postMessage({ kind: "live", on: leader.readyState === 1 });
+  };
+  bc.postMessage({ kind: "ask" });  // the current connection holder answers with its state
+  navigator.locks.request("bibgallery-events", () => new Promise(() => { leader = own(); }));  // held until this tab closes
 }
 
 // ---------------------------------------------------------------- live search
@@ -60,6 +94,7 @@ async function runSearch(q) {
   // sidebar lists the categories of the results (with counts), live
   const side = $("#themes"); if (side && r.sidebar != null) side.innerHTML = r.sidebar;
   window.bgSyncFilter?.();
+  window.bgSortList?.();
 }
 const qbox = document.querySelector('.sidebar input[name=q]');
 if (qbox) {
@@ -101,14 +136,22 @@ function focusEntry() {
   const m = location.hash.match(/^#entry=(.+)$/);
   if (!m) return;
   const key = decodeURIComponent(m[1]);
-  const all = [...document.querySelectorAll(`.entry[data-key="${CSS.escape(key)}"]`)];
+  const inList = document.documentElement.dataset.view === "list" && document.querySelector(".list-view");
+  const all = [...document.querySelectorAll(`${inList ? "tr" : "div"}.entry[data-key="${CSS.escape(key)}"]`)];
   // a starred entry is shown twice; prefer the copy in its own theme
-  const ent = all.find((e) => !e.closest(".starred-box")) || all[0];
-  if (!ent) return;
-  let box = ent.querySelector(".title-box");
-  if (!box.offsetParent) {  // hidden by a filter: show everything on this page (saved setting unchanged)
-    window.bgFilterShowAll?.();
+  window.bgSyncFilter?.();  // make sure the saved filters are applied before looking
+  const shown = all.filter((e) => !e.classList.contains("f-out"));
+  const ent = shown.find((e) => !e.closest(".starred-box")) || shown[0];
+  if (!ent) {  // the current filters hide it: say so, keep the filters, stay at the top
+    if (all.length) {
+      const why = window.bgFilterReason?.(all[0]) || [];
+      toast(`${key} is hidden by the current filter${why.length ? " (" + why.join(", ") + ")" : ""}`, 5000);
+    }
+    $("main.content").scrollTop = 0;
+    history.replaceState(null, "", location.pathname + location.search);
+    return;
   }
+  let box = inList ? ent : ent.querySelector(".title-box");
   const go = () => box.scrollIntoView({ block: "center" });
   go(); setTimeout(go, 400); setTimeout(go, 1200);  // lazy images shift the layout while loading
   box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash");
@@ -117,7 +160,10 @@ window.addEventListener("hashchange", focusEntry);
 setTimeout(focusEntry, 50);
 connect();
 
-$("#catsel")?.addEventListener("change", (e) => (location.href = e.target.value ? "/c/" + encodeURIComponent(e.target.value) : "/"));
+$("#catsel")?.addEventListener("change", (e) => {
+  const v = e.target.value;
+  location.href = v === "__all" ? "/all" : v ? "/c/" + encodeURIComponent(v) : "/";
+});
 $("#newentry")?.addEventListener("click", () => window.open("/new" + (CATEGORY ? "?category=" + encodeURIComponent(CATEGORY) : ""), "_blank"));
 
 // ---------------------------------------------------------------- theme stars
@@ -132,12 +178,42 @@ document.addEventListener("click", async (ev) => {
   } catch (e) { alert(e.message); }
 });
 
+// ---------------------------------------------------------------- rename theme / category
+const prettyName = (s) => s.replace(/-/g, " ");
+document.addEventListener("click", async (ev) => {
+  const b = ev.target.closest(".theme-rename");
+  if (!b) return;
+  ev.preventDefault();
+  const theme = b.dataset.theme;
+  const name = prompt(`Rename theme "${prettyName(theme)}" in ${prettyName(CATEGORY)} to:\n`
+    + "(every key Author-Year-" + theme + " becomes Author-Year-<new>, and its PDF/images are renamed;"
+    + " an existing theme name merges the two)", prettyName(theme));
+  if (name == null || !name.trim() || name.trim() === prettyName(theme)) return;
+  if (!confirm("Citation keys will change. Papers that cite the old keys (\\cite / @key) will need updating.\n\nRename?")) return;
+  try {
+    const r = await post("theme/rename", { category: CATEGORY, theme, name });
+    const n = Object.keys(r.renamed).length;
+    toast(`Renamed theme → ${prettyName(r.theme)} (${n} key${n === 1 ? "" : "s"})`, 4000);
+    console.log("BibGallery renamed keys", r.renamed);
+    await refresh();
+    document.getElementById(r.theme)?.scrollIntoView();
+  } catch (e) { alert(e.message); }
+});
+$("#catrename")?.addEventListener("click", async () => {
+  const name = prompt(`Rename category "${prettyName(CATEGORY)}" to:\n(renames the folder and its .bib; keys stay the same)`, prettyName(CATEGORY));
+  if (name == null || !name.trim() || name.trim() === prettyName(CATEGORY)) return;
+  try {
+    const r = await post("category/rename", { category: CATEGORY, name });
+    location.href = "/c/" + encodeURIComponent(r.name);
+  } catch (e) { alert(e.message); }
+});
+
 // ---------------------------------------------------------------- notes (bib field `biji`)
 function noteEditor(key, index, text) {
   const isNew = index == null;
   const bg = modal(`<h3>${isNew ? "New note" : "Edit note"}</h3><small>${esc(key)}</small>
     <textarea id="n-text" class="note-input" placeholder="Write your note…">${esc(text || "")}</textarea>
-    <div class="btns"><button id="n-cancel">Cancel</button><button id="n-save" class="primary">Save</button></div>`);
+    <div class="btns">${isNew ? "" : `<button id="n-del" class="danger">Delete</button><span style="flex:1"></span>`}<button id="n-cancel">Cancel</button><button id="n-save" class="primary">Save</button></div>`);
   const ta = bg.querySelector("#n-text"); setTimeout(() => ta.focus(), 30);
   const save = async () => {
     const t = ta.value.trim();
@@ -149,9 +225,16 @@ function noteEditor(key, index, text) {
   };
   bg.querySelector("#n-save").onclick = save;
   bg.querySelector("#n-cancel").onclick = () => bg.remove();
+  const delBtn = bg.querySelector("#n-del");
+  if (delBtn) delBtn.onclick = async () => {
+    if (!confirm(`Delete this note from ${key}?\n\n“${(text || "").slice(0, 120)}”\n\nThis cannot be undone.`)) return;
+    try { await post("entry/note", { key, index, delete: true }); bg.remove(); toast("Note deleted"); refresh(); }
+    catch (e) { alert(e.message); }
+  };
   ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) save(); if (e.key === "Escape") bg.remove(); });
 }
 document.addEventListener("click", async (ev) => {
+  if (ev.target.closest(".att-pdf")) return;  // the small "open the PDF" link
   const del = ev.target.closest(".note-del");
   const box = ev.target.closest(".note[data-i]");
   if (!del && !box) return;
@@ -168,12 +251,13 @@ document.addEventListener("click", async (ev) => {
 }, true);
 
 // ---------------------------------------------------------------- image mark-up (imgedit.js)
+// click an image (card or list) to mark it up; its small buttons open the PDF / delete it
 document.addEventListener("click", (ev) => {
-  const b = ev.target.closest(".img-edit");
-  if (!b) return;
+  const b = ev.target.closest(".image img[data-file], .limg img[data-file]");
+  if (!b || !b.closest(".entry")) return;
   ev.preventDefault(); ev.stopPropagation();
   const key = b.closest(".entry").dataset.key, file = b.dataset.file;
-  const src = b.closest(".image").querySelector("img").getAttribute("src").split("?")[0];
+  const src = b.getAttribute("src").split("?")[0];
   window.bgEditImage(src, {
     title: file,
     onSave: async (blob) => {
@@ -181,6 +265,7 @@ document.addEventListener("click", (ev) => {
       const j = await r.json(); if (!r.ok) throw new Error(j.error);
       toast("Image saved"); refresh();
     },
+    onDelete: async () => { await post("entry/remove-file", { key, file }); toast("Image deleted"); refresh(); },
   });
 }, true);
 
@@ -195,21 +280,26 @@ document.addEventListener("click", async (ev) => {
   catch (e) { alert(e.message); }
 }, true);
 
-// ---------------------------------------------------------------- drag images to reorder
+// ---------------------------------------------------------------- drag attachments to reorder
+// notes among notes, images among images: notes are always shown before images
 let imgDrag = null;
+const ITEM_SEL = ".image[draggable=true], .note[draggable=true]";
+const itemTokens = (entry) => [...entry.querySelectorAll(":scope > .image, :scope > .note[data-i]")]
+  .map((x) => x.classList.contains("note") ? { note: +x.dataset.i } : { image: x.querySelector("img").dataset.file });
 document.addEventListener("dragstart", (ev) => {
-  const im = ev.target.closest?.(".image[draggable=true]");
+  const im = ev.target.closest?.(ITEM_SEL);
   if (!im) return;
   const entry = im.closest(".entry");
-  imgDrag = { el: im, entry, before: [...entry.querySelectorAll(".image img")].map((i) => i.dataset.file) };
+  imgDrag = { el: im, entry, before: JSON.stringify(itemTokens(entry)) };
   ev.dataTransfer.effectAllowed = "move";
-  ev.dataTransfer.setData("text/x-bg-image", im.querySelector("img").dataset.file);
+  ev.dataTransfer.setData("text/x-bg-item", "1");
   setTimeout(() => im.classList.add("dragging"), 0);
 });
 document.addEventListener("dragover", (ev) => {
   if (!imgDrag) return;
-  const over = ev.target.closest?.(".image");
+  const over = ev.target.closest?.(".image, .note[data-i]");
   if (!over || over.closest(".entry") !== imgDrag.entry) return;
+  if (over.classList.contains("note") !== imgDrag.el.classList.contains("note")) return;  // stay in its group
   ev.preventDefault();
   if (over === imgDrag.el) return;
   const r = over.getBoundingClientRect();
@@ -222,11 +312,11 @@ document.addEventListener("dragend", async () => {
   const { el, entry, before } = imgDrag;
   imgDrag = null;
   el.classList.remove("dragging");
-  const after = [...entry.querySelectorAll(".image img")].map((i) => i.dataset.file);
-  if (after.join("\n") === before.join("\n")) return;
+  const items = itemTokens(entry);
+  if (JSON.stringify(items) === before) return;
   try {
-    await post("entry/reorder", { key: entry.dataset.key, order: after });
-    toast("Images reordered"); refresh();
+    await post("entry/arrange", { key: entry.dataset.key, items });
+    toast("Reordered"); refresh();
   } catch (e) { alert(e.message); refresh(); }
 });
 
@@ -260,6 +350,14 @@ document.addEventListener("click", async (ev) => {
       await post("entry/delete", { key }); toast("Deleted " + key); refresh();
     }
   } catch (e) { alert(e.message); }
+});
+
+// list view: double-click a row to edit it (not on links / buttons)
+document.addEventListener("dblclick", (ev) => {
+  const tr = ev.target.closest("tr.entry");
+  if (!tr || ev.target.closest("a, button, .note, .limg")) return;
+  window.getSelection()?.removeAllRanges();
+  editEntry(tr.dataset.key);
 });
 
 async function attachFiles(key, files) {
@@ -296,7 +394,12 @@ document.addEventListener("drop", (ev) => {
 function modal(html) {
   const bg = document.createElement("div"); bg.className = "modal-bg";
   bg.innerHTML = `<div class="modal">${html}</div>`;
-  bg.addEventListener("mousedown", (e) => { if (e.target === bg) bg.remove(); });
+  // a click outside closes it, unless it has unsaved changes (bg.isDirty) the user wants to keep
+  bg.addEventListener("mousedown", (e) => {
+    if (e.target !== bg) return;
+    if (bg.isDirty?.() && !confirm("Discard unsaved changes?")) return;
+    bg.remove();
+  });
   document.body.appendChild(bg);
   return bg;
 }
@@ -311,7 +414,11 @@ function splitKey(key) {
 async function editEntry(key) {
   const [v, cats] = await Promise.all([api("entry?key=" + encodeURIComponent(key)), api("categories")]);
   const p = splitKey(key);
-  const thumbs = v.images.map((f) => `<div data-file="${esc(f)}" draggable="true"><img src="/files/${encodeURIComponent(v.category)}/${encodeURIComponent(f)}"><button data-rm="${esc(f)}">×</button></div>`).join("");
+  // attachments: notes (white cards) before images; drag within each group, × removes at once
+  const attachHtml = (v) => [
+    ...(v.notes || []).map((n, i) => `<div class="m-note" data-note="${i}" draggable="true" title="${esc(n)}"><span>${esc(n)}</span><button data-rmnote="${i}" title="Delete this note">×</button></div>`),
+    ...v.images.map((f) => `<div data-file="${esc(f)}" draggable="true"><img src="/files/${encodeURIComponent(v.category)}/${encodeURIComponent(f)}?v=${(v.image_ver || {})[f] || ""}"><button data-rm="${esc(f)}" title="Delete this image">×</button></div>`),
+  ].join("") || "<small>none</small>";
   const bg = modal(`
     <h3>Edit ${esc(key)}</h3>
     <div class="row">
@@ -322,8 +429,9 @@ async function editEntry(key) {
     </div>
     <label>New key: <b id="m-key">${esc(key)}</b> &nbsp; <small>(changing the key or category renames / moves the PDF and images)</small></label>
     <label>BibTeX</label><textarea id="m-bib">${esc(v.bibtex)}</textarea>
+    <div class="doirow"><input id="m-doi" placeholder="DOI or doi.org link" value="${esc(v.doi || "")}"><button id="m-bydoi" title="Replace the BibTeX above with the DOI's record (Crossref / doi.org). Notes, images, PDF, star and theme stay; review and Save.">Replace BibTeX with DOI</button></div>
     <label>PDF</label><div class="pdfrow"><span>${esc(v.pdf || "none")}</span>${v.pdf ? '<button id="m-delpdf" title="Move this PDF to Library/.trash and unlink it (the entry stays)">Delete PDF</button>' : ""}</div>
-    <label>Images (drag to reorder)</label><div class="thumbs" id="m-thumbs">${thumbs || "<small>none</small>"}</div>
+    <label>Attachments <small>(notes, then images; drag to reorder)</small></label><div class="thumbs" id="m-thumbs">${attachHtml(v)}</div>
     <div class="err" id="m-err"></div>
     <div class="btns">
       <button id="m-refresh" title="Add fields missing from this entry, looked up by DOI">Fill missing fields via DOI</button>
@@ -349,7 +457,9 @@ async function editEntry(key) {
   ["#m-author", "#m-year", "#m-theme"].forEach((s) => $(s, bg).addEventListener("input", rekey));
   $("#m-cat", bg).addEventListener("change", loadThemes);
   bib.addEventListener("input", () => ($("#m-key", bg).textContent = keyOf(bib.value)));
-  $("#m-cancel", bg).onclick = () => bg.remove();
+  const bibStart = bib.value;
+  bg.isDirty = () => bib.value !== bibStart || order != null;
+  $("#m-cancel", bg).onclick = () => { if (!bg.isDirty() || confirm("Discard unsaved changes?")) bg.remove(); };
   $("#m-delpdf", bg)?.addEventListener("click", async () => {
     if (!confirm(`Delete the PDF of ${key}?\n${v.pdf}\n\nIt moves to Library/.trash (recoverable). The entry, its BibTeX and images stay.`)) return;
     try {
@@ -366,31 +476,73 @@ async function editEntry(key) {
       toast(`Added ${n} field(s): ${Object.keys(r.added).join(", ")}. Review and Save.`);
     } catch (e) { err.textContent = e.message; }
   };
-  // thumbnails: remove + reorder
+  const byDoi = async () => {
+    const b = $("#m-bydoi", bg), doi = $("#m-doi", bg).value.trim();
+    if (!doi) return $("#m-doi", bg).focus();
+    b.disabled = true; err.textContent = "";
+    try {
+      const r = await post("entry/replace-doi", { bibtex: bib.value, doi });
+      bib.value = r.bibtex;
+      // the key follows the new record's first author and year (theme kept); shown above, applied on Save
+      if (r.author_part && r.year && (r.author_part !== $("#m-author", bg).value || r.year !== $("#m-year", bg).value)) {
+        $("#m-author", bg).value = r.author_part; $("#m-year", bg).value = r.year; rekey();
+      }
+      $("#m-save", bg).classList.add("unsaved");
+      toast(`BibTeX replaced from ${r.source || "DOI"}: not saved yet. Review, then Save.`, 4000);
+    } catch (e) { err.textContent = e.message; }
+    b.disabled = false;
+  };
+  $("#m-bydoi", bg).onclick = byDoi;
+  $("#m-doi", bg).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); byDoi(); } });
+  // attachments: delete (at once) + reorder (saved with Save)
   const thumbsEl = $("#m-thumbs", bg);
-  let order = null, dragEl = null;
+  let order = null, dragEl = null, bibOrig = bib.value;
+  const reload = async () => {  // after a delete: fresh list, and the BibTeX without the deleted item
+    const fresh = await api("entry?key=" + encodeURIComponent(key));
+    thumbsEl.innerHTML = attachHtml(fresh); order = null;
+    if (bib.value === bibOrig) bib.value = bibOrig = fresh.bibtex;
+    else err.textContent = "Deleted. Your unsaved BibTeX edits still list it: Cancel and reopen Edit to start from the saved entry.";
+    refresh();
+  };
   thumbsEl.addEventListener("click", async (e) => {
-    const f = e.target.dataset?.rm; if (!f) return;
-    if (!confirm("Remove image " + f + "?")) return;
-    await post("entry/remove-file", { key, file: f }); e.target.parentElement.remove();
+    const f = e.target.dataset?.rm, ni = e.target.dataset?.rmnote;
+    try {
+      if (f != null) {
+        if (!confirm("Delete image " + f + "?\n(moved to Library/.trash, recoverable)")) return;
+        await post("entry/remove-file", { key, file: f }); await reload();
+      } else if (ni != null) {
+        const text = e.target.closest(".m-note").querySelector("span").textContent;
+        if (!confirm(`Delete this note?\n\n“${text.slice(0, 120)}”\n\nThis cannot be undone.`)) return;
+        await post("entry/note", { key, index: +ni, delete: true }); await reload();
+      }
+    } catch (x) { err.textContent = x.message; }
   });
-  thumbsEl.addEventListener("dragstart", (e) => { dragEl = e.target.closest("[data-file]"); });
+  thumbsEl.addEventListener("dragstart", (e) => { dragEl = e.target.closest("[data-file], [data-note]"); });
   thumbsEl.addEventListener("dragover", (e) => {
-    e.preventDefault(); const over = e.target.closest("[data-file]");
-    if (dragEl && over && over !== dragEl) { thumbsEl.insertBefore(dragEl, over.compareDocumentPosition(dragEl) & 4 ? over : over.nextSibling); order = true; }
+    e.preventDefault(); const over = e.target.closest("[data-file], [data-note]");
+    if (!dragEl || !over || over === dragEl || ("note" in over.dataset) !== ("note" in dragEl.dataset)) return;  // notes stay before images
+    thumbsEl.insertBefore(dragEl, over.compareDocumentPosition(dragEl) & 4 ? over : over.nextSibling); order = true;
   });
   $("#m-save", bg).onclick = async () => {
     err.textContent = "";
     try {
-      if (order) {
-        const imgs = [...thumbsEl.querySelectorAll("[data-file]")].map((d) => d.dataset.file);
-        await post("entry/reorder", { key, order: [v.pdf, ...imgs].filter(Boolean) });
-        // keep textarea in sync with the reordered file field
-        const fresh = await api("entry?key=" + encodeURIComponent(key));
-        const fileLine = fresh.bibtex.match(/\tfile = \{.*\},?\n/);
-        if (fileLine) bib.value = bib.value.replace(/\tfile = \{.*\},?\n/, fileLine[0]);
+      let r = await post("entry/update", { key, bibtex: bib.value, category: $("#m-cat", bg).value });
+      // every PDF is named '<key> <Title>.pdf': offer the rename when the key or title no longer matches
+      // files are named '<key> <Title>.pdf' and '<key> <Title> N.jpg': offer the renames when they no longer match
+      const mv = r.renames || [];
+      if (mv.length) {
+        const list = mv.slice(0, 8).map((m) => `${m.from}\n   → ${m.to}${m.convert ? " (converted to JPEG)" : ""}`).join("\n")
+          + (mv.length > 8 ? `\n… and ${mv.length - 8} more` : "");
+        if (confirm(`Rename ${mv.length} file${mv.length === 1 ? "" : "s"} to match the entry?\n\n${list}`)) {
+          try { r = await post("entry/fix-names", { key: r.key }); }
+          catch (e) { toast("Files not renamed: " + e.message, 5000); }
+        }
       }
-      const r = await post("entry/update", { key, bibtex: bib.value, category: $("#m-cat", bg).value });
+      if (order) {  // after the update, so the new key / category is used and the BibTeX does not undo it
+        const items = [...thumbsEl.querySelectorAll("[data-file], [data-note]")]
+          .map((d) => "note" in d.dataset ? { note: +d.dataset.note } : { image: d.dataset.file });
+        await post("entry/arrange", { key: r.key, items });
+      }
       bg.remove(); toast("Saved " + r.key);
       if (r.category !== CATEGORY) toast(`Moved to ${r.category}`);
       refresh();

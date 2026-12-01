@@ -86,3 +86,4 @@ def write_static(store, categories=None):
             else:
                 (out_dir / f"{name}.html").unlink(missing_ok=True)
         (out_dir / "index.html").write_text(render.index_page(store, static=True), encoding="utf-8")
+        (out_dir / render.STATIC_ALL).write_text(render.all_page(store, static=True, static_prefix=prefix), encoding="utf-8")
