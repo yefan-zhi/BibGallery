@@ -5,76 +5,110 @@
 <title>BibGallery · Tools</title>
 <style>
   body { font: 14px -apple-system, "Segoe UI", system-ui, sans-serif; color: #111; max-width: 960px; margin: 24px auto; padding: 0 16px; }
-  h1 { color: #D0121B; font-size: 22px; }
+  h1 { color: #D0121B; font-size: 22px; margin: 0; }
+  .top { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; } .top h1 { flex: 1; }
   h2 { font-size: 16px; margin: 0 0 8px; }
+  h3 { font-size: 14px; margin: 18px 0 6px; } h2 + h3 { margin-top: 4px; }
   .card { background: #f4f4f4; border-radius: 8px; padding: 14px 16px; margin: 14px 0; }
-  button { font: inherit; padding: 6px 12px; border-radius: 5px; border: 1px solid #bbb; background: #fff; cursor: pointer; margin: 2px 4px 2px 0; }
+  /* one spacing everywhere: buttons and fields sit in rows with an 8px gap, rows 10px below what precedes them */
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+  .row .muted { margin: 0; }
+  .field { margin-top: 10px; } .field > label { display: block; margin-bottom: 4px; }
+  .field .row { margin-top: 0; }
+  button { font: inherit; padding: 6px 12px; border-radius: 5px; border: 1px solid #bbb; background: #fff; cursor: pointer; margin: 0; }
+  button:hover:not(:disabled) { border-color: #888; }
   button.primary { background: #D0121B; border-color: #D0121B; color: #fff; }
-  input[type=text], select { font: inherit; padding: 5px; border: 1px solid #bbb; border-radius: 4px; box-sizing: border-box; }
-  table { width: 100%; border-collapse: collapse; }
+  button.primary:hover:not(:disabled) { background: #b50f17; }
+  input[type=text], select { font: inherit; padding: 5px 7px; border: 1px solid #bbb; border-radius: 4px; box-sizing: border-box; }
+  label:has(input[type=checkbox]) { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  input[type=checkbox] { margin: 0; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
   td, th { padding: 3px 4px; text-align: left; font-size: 13px; }
   td input[type=text] { width: 100%; }
+  td button { padding: 3px 8px; }
   .muted { color: #666; font-size: 12px; }
+  .note { margin-top: 8px; }
   .out { white-space: pre-wrap; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; background: #fff; border-radius: 4px; padding: 8px; max-height: 320px; overflow: auto; margin-top: 8px; }
   .out:empty { display: none; }
   .bad { color: #D0121B; } .good { color: #2a9d3f; }
-  details summary { cursor: pointer; }
+  details { margin-top: 10px; } details summary { cursor: pointer; }
 </style>
 </head>
 <body>
-<h1>BibGallery · Tools</h1>
+<div class="top"><h1>BibGallery · Tools</h1>
+  <button id="landing" class="primary" title="Open the Landing Page: one tile per category">Go to Landing Page →</button></div>
 
+<!-- 1. the local service -->
 <div class="card">
   <h2>Service</h2>
-  <label>Server URL <input type="text" id="server" style="width:260px"></label> <button id="saveserver">Save</button>
-  <div id="status" style="margin-top:8px"></div>
-  <button id="takeover">Take over writer lock on this machine</button>
-  <button id="restart" title="Load new code: restarts the local service, then reloads this extension">↻ Restart service &amp; reload extension</button>
-  <span id="restartmsg" class="muted"></span>
-  <div class="muted">Only one machine (mac or win) writes at a time. Take over only if the other machine is off or its service is stopped.</div>
+  <div id="status"></div>
+  <div class="row">
+    <button id="takeover" hidden>Take over writer lock on this machine</button>
+    <button id="restart" title="Load new code: restarts the local service, then reloads this extension">↻ Restart service &amp; reload extension</button>
+    <button id="openlib" title="Open the library folder in Finder / Explorer">Open library folder</button>
+    <span id="restartmsg" class="muted"></span>
+  </div>
+  <div class="muted note" id="takeovernote" hidden>Only one machine (mac or win) writes at a time. Take over only if the other machine is off or its service is stopped.</div>
 </div>
 
+<!-- 2. clean up -->
 <div class="card">
-  <h2>Export targets</h2>
-  <div class="muted">After each library change, <code>yefan.bib</code> and <code>yefan_latex.bib</code> are rebuilt and copied to the enabled targets. Paths are relative to the Box root (<span id="boxroot"></span>) or absolute.</div>
+  <h2>Clean up</h2>
+  <div class="muted">Every kind of problem on one page: files under <code>Library/</code> that no bib links, entries with several PDFs, file names, missing files, entries without a PDF, bad or duplicate keys, odd characters. Pick a kind on the left, fix its items one by one on the right.</div>
+  <div class="row"><button id="cleanup" title="Opens the clean-up page, which checks the library when it opens">Library clean up…</button></div>
+</div>
+
+<!-- 3. settings -->
+<div class="card">
+  <h2>Settings</h2>
+  <h3>Bib name</h3>
+  <div class="muted">The merged bibs in the library root: <code>&lt;name&gt;.bib</code> (UTF-8) and <code>&lt;name&gt;_latex.bib</code> (LaTeX-encoded). Renaming writes the new pair and removes the old one.</div>
+  <div class="row"><input type="text" id="bibname" style="width:200px" aria-label="Bib name"><button id="savebibname">Save</button>
+    <span class="muted">→ <code id="bibfiles">…</code></span> <span id="bibnamemsg" class="muted"></span></div>
+
+  <h3>Export targets</h3>
+  <div class="muted">After each library change, <code class="bibfile">library.bib</code> and <code class="bibfile-latex">library_latex.bib</code> are rebuilt and copied to the enabled targets. Paths are absolute, or relative to the cloud folder set as <code>box_root</code> in <code>server/settings.json</code> (<span id="boxroot"></span>).</div>
   <table id="exports"><thead><tr><th>On</th><th>Name</th><th>Source</th><th>Target</th><th></th></tr></thead><tbody></tbody></table>
-  <button id="addexport">＋ Add target</button>
-  <label style="margin-left:12px"><input type="checkbox" id="autoexport"> Export automatically on change</label>
-  <div style="margin-top:8px"><button class="primary" id="saveexports">Save list</button><button id="exportnow">Export now</button></div>
+  <div class="row"><button id="addexport">＋ Add target</button><button id="saveexports">Save list</button><button id="exportnow">Export now</button></div>
+  <div class="row"><label><input type="checkbox" id="autoexport"> Export automatically on change</label></div>
   <div class="out" id="exportout"></div>
-</div>
 
-<div class="card">
-  <h2>Selected bib from a paper</h2>
-  <div class="muted">Pick a <code>.tex</code> or <code>.typ</code> file. Its citation keys are extracted, then <code>yefan_selected.bib</code> and <code>yefan_latex_selected.bib</code> are written to the library root.</div>
+  <h3>Ask AI about your library</h3>
+  <div class="muted">Connect BibGallery to an AI app on this computer. Then ask it questions in plain language (“how is multi-material 3D printing done?”): it reads the catalog, your notes and the papers’ full text, and cites the pages. Your own subscription is used; the BibGallery service must be running.</div>
+  <div class="row"><button id="setup-claude" data-app="claude" title="Claude Desktop and Claude Code CLI">Set up Claude</button><button id="rm-claude" data-app="claude" class="rm-ai" hidden>Remove</button>
+    <span class="muted" id="st-claude"></span></div>
+  <div class="row"><button id="setup-chatgpt" data-app="chatgpt" title="ChatGPT Desktop and Codex CLI (one config: ~/.codex/config.toml)">Set up ChatGPT</button><button id="rm-chatgpt" data-app="chatgpt" class="rm-ai" hidden>Remove</button>
+    <span class="muted" id="st-chatgpt"></span></div>
+  <div class="out" id="aiout"></div>
+
+  <!-- Selected bib from a paper: turned off for now (handler in options.js is commented out too)
+  <h3>Selected bib from a paper</h3>
+  <div class="muted">Pick a <code>.tex</code> or <code>.typ</code> file. Its citation keys are extracted, then <code>&lt;name&gt;_selected.bib</code> and <code>&lt;name&gt;_latex_selected.bib</code> are written to the library root.</div>
   <input type="file" id="texfile" accept=".tex,.typ">
   <div class="out" id="texout"></div>
+  -->
+
+  <h3>Lookup and “Only my work”</h3>
+  <div class="field"><label for="email">Crossref contact email</label>
+    <div class="row"><input type="text" id="email" style="width:280px"><button id="saveemail">Save</button></div></div>
+  <div class="field"><label for="mynames">My names <span class="muted">(comma-separated)</span></label>
+    <div class="row"><input type="text" id="mynames" style="width:280px"><button id="savenames">Save</button></div></div>
+
+  <h3>Maintenance</h3>
+  <div class="row"><button id="rebuild">Rebuild everything (reload bibs, static HTML, exports)</button></div>
+  <div class="muted note">Static offline galleries: <code>_html/</code> in the library root (open <code>_html/index.html</code>).</div>
+  <details><summary>Recent log</summary><div class="out" id="log"></div></details>
 </div>
 
+<!-- 4. about -->
 <div class="card">
-  <h2>Library check</h2>
-  <div class="muted">Missing files, entries without a PDF or with several, bad or duplicate keys, file names that are not strict, odd characters: each kind with its fix, item by item.</div>
-  <div style="margin-top:8px"><button class="primary" id="health">Open Library check…</button> <span id="healthcount" class="muted"></span></div>
-</div>
-
-<div class="card">
-  <h2>Clean up folders</h2>
-  <div class="muted">Finds every file and folder under <code>Library/</code> that no bib links (stray PDFs and images, sub-folders, folders without a bib) and goes through them one by one: link to an entry, make a new entry, move to <code>.trash</code>, or keep.</div>
-  <div style="margin-top:8px"><button class="primary" id="cleanup">Clean up folders…</button> <span id="cleanupcount" class="muted"></span></div>
-  <div style="margin-top:8px"><label><input type="checkbox" id="reminder"> Check every 24 hours and show a notification when something needs cleaning up</label>
-    <button id="checknow">Check now</button> <span id="lastcheck" class="muted"></span></div>
-</div>
-
-<div class="card">
-  <h2>Maintenance</h2>
-  <label>Crossref contact email <input type="text" id="email" style="width:240px"></label> <button id="saveemail">Save</button>
-  <div style="margin-top:8px"><label>My names for “Only my work” (comma-separated, any order: “Yefan Zhi” matches “Zhi, Yefan”) <input type="text" id="mynames" style="width:260px"></label> <button id="savenames">Save</button></div>
-  <div style="margin-top:8px"><button id="rebuild">Rebuild everything (reload bibs, static HTML, exports)</button></div>
-  <div class="muted">Static offline galleries: <code>_html/</code> in the library root (open <code>_html/index.html</code>).</div>
-  <details style="margin-top:8px"><summary>Recent log</summary><div class="out" id="log"></div></details>
+  <h2>About</h2>
+  <div><b>BibGallery</b> <span id="version" class="muted"></span>: a local gallery for a BibTeX library, its PDFs and figures, with this browser extension.</div>
+  <div class="note">By <b>Yefan Zhi</b> and <b>Claude</b> (Anthropic), designed and written together in Claude Code.</div>
 </div>
 
 <script src="hidescroll.js"></script>
+<script src="dropdown.js"></script>
 <script src="common.js"></script>
 <script src="options.js"></script>
 </body>

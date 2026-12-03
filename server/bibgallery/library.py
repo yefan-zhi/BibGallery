@@ -2,7 +2,7 @@
 
 Layout:   <library_dir>/<Category>/<Category>.bib  + PDFs + images
 Keys:     Author-Year-Theme[-n]
-Files:    "<key> <Title>.pdf", images "<key> <Title>.jpg", "...2.jpg", "...3.jpg"
+Files:    "<key> <Title>.pdf", images "<key> <Title> 1.jpg", "... 2.jpg", "... 3.jpg"
 """
 
 import hashlib
@@ -54,23 +54,32 @@ class LibraryError(Exception):
     pass
 
 
+def _file_unesc(s: str) -> str:
+    return s.replace("\\;", ";").replace("\\:", ":")
+
+
+def _file_esc(s: str) -> str:
+    return s.replace(";", "\\;").replace(":", "\\:")
+
+
 def split_files(value: str):
-    """JabRef file field -> [(desc, path, type)]."""
+    """JabRef file field -> [(desc, path, type)]. ';' between files and ':' between the parts are separators;
+    inside a name they are escaped (\\; \\:), e.g. a title "A; B" in the file name."""
     out = []
     if not value:
         return out
-    for part in value.split(";"):
+    for part in re.split(r"(?<!\\);", value):
         if not part.strip():
             continue
         parts = re.split(r"(?<!\\):", part, maxsplit=2)
         if len(parts) != 3:
             parts = (["", part, ""] + [""])[:3]
-        out.append(tuple(parts))
+        out.append(tuple(_file_unesc(p) for p in parts))
     return out
 
 
 def join_files(files) -> str:
-    return ";".join(f"{a}:{b}:{c}" for a, b, c in files)
+    return ";".join(f"{_file_esc(a)}:{_file_esc(b)}:{_file_esc(c)}" for a, b, c in files)
 
 
 def field_str(entry: Entry, name: str, default=""):
@@ -345,15 +354,22 @@ class Store:
     def _platform_cat_dirs(self, name):
         rel = self.root.relative_to(config.box_root(self.settings)) if self._under_box() else None
         out = []
-        for plat, base in self.settings.get("box_root", {}).items():
+        try:  # legacy layout (before the Library/ move): category folders right in the repository folder
+            rel_repo = config.ROOT.relative_to(config.box_root(self.settings)) if self._under_box() else None
+        except ValueError:
+            rel_repo = None
+        for plat, base in (self.settings.get("box_root") or {}).items():
+            if not base:
+                continue
             if rel is not None:
                 out.append(pathlib.PurePath(base) / rel / name)
-            # legacy layout (before the Library/ move)
-            out.append(pathlib.PurePath(base) / "YefanBox/YefanBibliographies2" / name)
-            out.append(pathlib.PurePath(base) / "YefanBox/YefanBibliographies2/Library" / name)
+            if rel_repo is not None:
+                out.append(pathlib.PurePath(base) / rel_repo / name)
         return out
 
     def _under_box(self):
+        if not str(config.box_root(self.settings)).strip(". "):
+            return False
         try:
             self.root.relative_to(config.box_root(self.settings))
             return True
@@ -435,9 +451,10 @@ class Store:
             # attachments: notes (in `biji` order) always before images (in `file` order)
             "layout": "N" * len(get_notes(entry)) + "I" * len(_images_of(entry)),
             "misc": entry.entry_type.lower() == "misc",
-            # @misc (websites, software, datasets...) is never "incomplete"
+            # complete: a PDF and at least one screenshot or note. @misc (websites, software, datasets...) is
+            # never "incomplete"; an entry can also be marked complete by hand
             "incomplete": (entry.entry_type.lower() != "misc" and not is_flag(entry, "complete")
-                           and (not pdf or not images)),
+                           and (not pdf or not (images or get_notes(entry)))),
             "pdf": pdf,
             "renames": self.expected_renames(entry),  # files not named '<key> <Title>.pdf' / '… N.jpg'
             "images": images,
@@ -703,6 +720,20 @@ class Store:
             self.note(f"~ category {old} -> {new}")
             return new
 
+    def _drop_if_empty(self, cat: Category):
+        """A category whose last entry was deleted or moved away goes too: its folder (bib and any
+        leftover files) moves to .trash/<time>-category-<name>/, so it can be restored."""
+        if cat.lib.entries or cat.name not in self.categories:
+            return
+        trash = self._trash_dir(f"category-{cat.name}")
+        shutil.move(str(cat.dir), trash / cat.dir.name)
+        del self.categories[cat.name]
+        if self.theme_stars.pop(cat.name, None) is not None:
+            self._save_theme_stars()
+        self.dirty.add(cat.name)
+        self.version += 1
+        self.note(f"- category {cat.name} (empty; folder moved to {TRASH_NAME})")
+
     def _rekey(self, cat: Category, e: Entry, key: str, moves: list):
         """Give entry `e` the key `key`: files named after the old key are renamed with it
         (each (new, old) path is appended to `moves`, so a failed batch can put them back)."""
@@ -904,7 +935,7 @@ class Store:
             cat, entry = self.find(key)
             names = [b.replace("\\:", ":") for _, b, _ in split_files(field_str(entry, "file"))]
             if sum(n.lower().endswith(".pdf") for n in names) > 1:
-                raise LibraryError(f"{key} links several PDFs: keep one first (Clean up)")
+                raise LibraryError(f"{key} links several PDFs: keep one first (Library clean up)")
             if self._apply_renames(cat, entry):
                 self._write(cat)
             return self.entry_view(cat, entry)
@@ -1021,6 +1052,7 @@ class Store:
                 new_cat.lib.add(new)
                 self._write(old_cat)
                 self._write(new_cat)
+                self._drop_if_empty(old_cat)
             self.note(f"~ {key}" + (f" -> {new.key}" if new.key != key else "")
                       + (f" ({old_cat.name} -> {new_cat.name})" if new_cat is not old_cat else ""))
             return self.entry_view(new_cat, new, full=True)
@@ -1040,6 +1072,7 @@ class Store:
             cat.lib.remove(entry)
             self._write(cat)
             self.note(f"- {key} (moved to {TRASH_NAME})")
+            self._drop_if_empty(cat)
 
     def attach_file(self, key: str, filename: str, data: bytes) -> dict:
         """PDF: becomes THE pdf of the entry (one per key) as '<key> <Title>.pdf'; a previous PDF goes
@@ -1330,24 +1363,30 @@ class Store:
     def health(self) -> dict:
         """Library check: every kind of problem, each item with what its fix needs."""
         report = {"multiple_pdfs": [], "no_pdf": [], "missing_files": [], "unlinked_files": [], "bad_keys": [],
-                  "odd_chars": [], "duplicate_keys": [], "bad_names": []}
+                  "odd_chars": [], "duplicate_keys": [], "bad_names": [],
+                  "manual_complete": []}  # not a problem: the entries marked complete by hand, to review / undo
+        rule = lambda k: bool(self.settings.get(k, config.DEFAULTS[k]))  # the switches on the check page
         seen = {}
         with self.lock:
             trash = self._trash_index()
             for cat in self.categories.values():
                 linked = set()
+                temp = cat.name.lower() == "temp"
                 for e in cat.lib.entries:
                     v = self.entry_view(cat, e)
                     base = {"key": e.key, "category": cat.name, "title": v["title"]}
                     if e.key in seen:
                         report["duplicate_keys"].append({**base, "categories": [seen[e.key], cat.name]})
                     seen.setdefault(e.key, cat.name)
-                    if BibUtils.analyse_citation_key(e.key)[0] is None:
+                    if BibUtils.analyse_citation_key(e.key)[0] is None and (rule("check_temp_strict") or not temp):
                         from .metadata import key_parts
                         author, year = key_parts({k: f.value for k, f in e.fields_dict.items()})
                         report["bad_keys"].append({**base, "author": key_author(author or "", keep_caps=True),
                                                    "year": year, "theme": field_str(e, "theme") or "Temp"})
-                    if not v["pdf"] and not v["misc"] and not v["manual_complete"]:
+                    needs_pdf = (rule("check_misc_needs_pdf") if v["misc"] else True) and (rule("check_temp_needs_pdf") if temp else True)
+                    if v["manual_complete"]:
+                        report["manual_complete"].append({**base, "pdf": bool(v["pdf"]), "year": v["year"]})
+                    if not v["pdf"] and needs_pdf and not v["manual_complete"]:
                         report["no_pdf"].append({**base, "doi": v["doi"], "url": field_str(e, "url"), "year": v["year"]})
                     pdfs = [f for f in v["files"] if f.lower().endswith(".pdf")]
                     if len(pdfs) > 1:
@@ -1360,7 +1399,7 @@ class Store:
                     for k, f in e.fields_dict.items():
                         if isinstance(f.value, str) and self.ODD_CHARS.search(f.value):
                             report["odd_chars"].append({**base, "field": k, "value": f.value[:400]})
-                    if v["renames"] and len(pdfs) <= 1:
+                    if v["renames"] and len(pdfs) <= 1 and (rule("check_temp_strict") or not temp):
                         report["bad_names"].append({**base, "renames": v["renames"]})
                 keys = sorted((e.key for e in cat.lib.entries), key=len, reverse=True)
                 for p in sorted(cat.dir.iterdir()):
@@ -1667,6 +1706,14 @@ class Store:
             shutil.move(str(src), dest)
             self.note(f"clean-up: {rel} -> {TRASH_NAME}")
             return {"trash": dest.relative_to(self.root).as_posix()}
+
+    def open_library_folder(self) -> dict:
+        """Open the library root (Library/) in Finder (mac) / Explorer (win). Works on any machine."""
+        import subprocess
+        p = str(self.root.resolve())
+        cmd = {"mac": ["open"], "win": ["explorer"]}.get(config.PLATFORM, ["xdg-open"])
+        subprocess.Popen(cmd + [p])
+        return {"ok": True, "path": p}
 
     def reveal_path(self, rel: str) -> dict:
         import subprocess

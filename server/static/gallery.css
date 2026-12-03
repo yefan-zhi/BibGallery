@@ -16,7 +16,7 @@
   --shadow: 0 1px 2px rgba(40, 30, 20, .06), 0 2px 8px rgba(40, 30, 20, .05);
   --shadow-hi: 0 2px 4px rgba(40, 30, 20, .08), 0 8px 20px rgba(40, 30, 20, .08);
   --font: "Libertinus Sans", "Inter", -apple-system, "Segoe UI", system-ui, sans-serif;
-  --mono: "Libertinus Mono", ui-monospace, Menlo, Consolas, monospace;
+  --mono: ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, monospace;  /* BibTeX: a sans-serif monospace (SF Mono on mac, Cascadia Mono / Consolas on win) */
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -228,7 +228,7 @@ body:not(:has(.list-view)) .viewsw { display: none; }  /* landing page: no entri
 .modal label { display: block; margin: 10px 0 3px; font-size: 13px; color: var(--muted); }
 .modal input, .modal select, .modal textarea { width: 100%; padding: 7px 9px; font: inherit; color: var(--ink);
   background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
-.modal textarea { min-height: 300px; font-family: var(--mono); font-size: 12.5px; line-height: 1.45; }
+.modal textarea { min-height: 300px; font-family: var(--mono); font-size: 12.5px; line-height: 1.45; font-variant-ligatures: none; font-feature-settings: normal; }  /* BibTeX: every letter its own cell (no "fi" ligature from body) */
 .modal .row { display: flex; gap: 10px; }
 .modal .row > * { flex: 1; }
 .modal .btns .danger { color: #b5121b; }
@@ -314,8 +314,10 @@ main.content:has(#search-head:not([hidden])) .page-head { display: none; }  /* s
   color: var(--muted); opacity: 0; transition: opacity .15s; line-height: 0; }
 h2:hover .theme-rename, .theme-rename:focus-visible { opacity: .8; }
 .theme-rename:hover { color: var(--accent); opacity: 1; }
-.sidebar .catrow { display: flex; align-items: center; gap: 4px; }
-.sidebar .catrow select { flex: 1; min-width: 0; }
+/* the margin sits on the row, not on the menu inside it: a flex item's margin never collapses with its neighbours,
+   so on a category page the gaps above and below the menu came out 6px larger than on the landing page */
+.sidebar .catrow { display: flex; align-items: center; gap: 4px; margin: 6px 0; }
+.sidebar .catrow select { flex: 1; min-width: 0; margin: 0; }
 #catrename { flex: none; border: 1px solid var(--line); background: var(--bg); border-radius: 7px; cursor: pointer;
   width: 32px; height: 34px; padding: 0; color: var(--muted); line-height: 0; }
 #catrename:hover { color: var(--accent); }
@@ -356,6 +358,11 @@ html[data-view="list"] main.content:has(.list-view) > .theme-box:not(.search-box
 @keyframes bg-rowflash { 0%, 60% { background: #ffe9a3; } }
 
 .ltable .c-star { width: 34px; text-align: center; padding: 0; }
+/* header star: sorts by starred; faint until hovered or sorting, the arrow sits beside it so the narrow column keeps one line */
+.ltable th.c-star { position: relative; }
+.ltable th.c-star .star-badge { color: #c9a74a; opacity: .55; transition: opacity .15s; }
+.ltable th.c-star:hover .star-badge, .ltable th.c-star.asc .star-badge, .ltable th.c-star.desc .star-badge { opacity: 1; color: #e3a500; }
+.ltable th.c-star.asc::after, .ltable th.c-star.desc::after { position: absolute; right: 1px; top: 50%; transform: translateY(-50%); }
 .ltable .c-author { width: 7.5%; }
 /* exactly four digits wide (tabular figures at the key's size), so author-year-theme has no gaps */
 .ltable .c-year { width: 4ch; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; overflow: visible; }
@@ -371,12 +378,14 @@ html[data-view="list"] main.content:has(.list-view) > .theme-box:not(.search-box
 .ltable .star-badge { position: static; font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif;
   font-size: 18px; line-height: 1; }
 /* Author-Year-Theme read as one key: author right-aligned, theme left-aligned, no gaps; click copies it */
-.ltable .kpart { font-size: 14px; font-weight: 700; letter-spacing: .01em; color: var(--accent); cursor: copy; }  /* as the key on a card */
+.ltable .kpart { font-size: 14px; font-weight: 700; letter-spacing: .01em; color: var(--accent); transition: color .12s; }  /* as the key on a card */
+.ltable .ktext { cursor: pointer; }  /* only the text is the click target, not the whole cell */
 .ltable td.c-author, .ltable th.c-author { text-align: right; padding-right: 0; }
 .ltable td.c-year, .ltable th.c-year { text-align: center; padding-left: 0; padding-right: 0; }
 .ltable td.c-theme, .ltable th.c-theme { text-align: left; padding-left: 0; }
 .ltable tr:hover .kpart { color: #8f0e15; }
-.ltable tr:has(.kpart.copied) .kpart { color: #1f8a3a; }
+.ltable tr:has(.ktext:hover) .kpart { color: #1a1815; }  /* hovering the key text itself: as on a card */
+.ltable tr:has(.ktext.copied) .kpart { color: #1f8a3a; }
 .ltable td.c-venue { color: var(--muted); }
 /* title: up to two lines, the tags right after it (a tag that does not fit is cut with the third line) */
 .ltable td.c-title { white-space: normal; }
@@ -399,6 +408,9 @@ html[data-view="list"] main.content:has(.list-view) > .theme-box:not(.search-box
 .ltable .tools { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: flex; padding: 2px;
   background: rgba(255,255,255,.96); border: 1px solid var(--line); border-radius: 7px; opacity: 0; pointer-events: none; transition: opacity .12s; }
 .ltable tr:hover .tools { opacity: 1; pointer-events: auto; }
+/* the copy at the start of the row: placed against the row (its cell clips), just right of the star column */
+.ltable tr.entry { position: relative; }
+.ltable .tools.tools-head { right: auto; left: 38px; }
 
 /* round floating buttons: back to top (bottom-right), row height (top-right), open the hidden sidebar (top-left) */
 .roundbtn { width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--panel);

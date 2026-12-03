@@ -13,7 +13,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import config, exports, metadata, render
+from . import config, exports, fulltext, metadata, render
 from .library import LibraryError, Store
 
 STARTED = time.time()  # /api/status reports it, so a client can tell when a restart has finished
@@ -28,6 +28,7 @@ VIEWER_INJECT = ('<link rel="icon" type="image/svg+xml" href="/static/reader-ico
                  '<link rel="stylesheet" href="/static/snip.css">'
                  '<link rel="stylesheet" href="/static/imgedit.css">'
                  '<script src="/static/hidescroll.js" defer></script>'
+                 '<script src="/static/dropdown.js" defer></script>'
                  '<script src="/static/icons.js"></script>'
                  '<script src="/static/imgedit.js"></script>'
                  '<script type="module" src="/static/snip.js"></script></head>')
@@ -62,6 +63,7 @@ class App:
                 self.store.note(f"! static html: {e}")
             if self.store.settings.get("auto_export", True):
                 self.export_due = time.time() + 3
+        fulltext.request_sync()  # new / moved / renamed / deleted PDFs: the AI index follows
         self.broadcast({"type": "change", "categories": names, "version": self.store.version})
 
     def watch_loop(self):
@@ -257,6 +259,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def api_get(self, name, qs):
         st = APP.store
+        if name.startswith("ai/"):  # for mcp_server.py: the full-text index (takes the store lock itself)
+            try:
+                return self.send(200, _ai_api(name[3:], qs))
+            except (KeyError, ValueError) as e:
+                return self.send(400, {"error": str(e).strip("'\"")})
         with st.lock:
             if name == "status":
                 return self.send(200, {
@@ -285,6 +292,8 @@ class Handler(BaseHTTPRequestHandler):
                 sb, content = (render.index_body if name == "home-html" else render.all_body)(st)
                 return self.send(200, {"sidebar": sb, "content": content, "version": st.version})
             if name == "fragment":
+                if qs["category"] not in st.categories:  # removed (emptied) since the page loaded
+                    return self.send(404, {"error": f"Unknown category {qs['category']!r}"})
                 sb, content = render.category_body(st, qs["category"], dynamic=True)
                 return self.send(200, {"sidebar": sb, "content": content, "version": st.version})
             if name == "settings":
@@ -428,6 +437,8 @@ class Handler(BaseHTTPRequestHandler):
             return st.set_note(body["key"], body.get("index"), None if body.get("delete") else body.get("text", ""))
         if name == "entry/complete":
             return st.set_flag(body["key"], "complete", bool(body.get("complete", True)))
+        if name == "library/open-folder":  # the library folder in Finder / Explorer
+            return st.open_library_folder()
         if name == "entry/reveal":  # show the PDF in Finder / Explorer
             return st.reveal_pdf(body["key"])
         if name == "entry/star":
@@ -494,15 +505,32 @@ class Handler(BaseHTTPRequestHandler):
             msgs = exports.export_all(st, force=True)
             APP.broadcast({"type": "change", "categories": list(st.categories), "version": st.version})
             return {"messages": msgs}
+        if name == "ai/setup":  # {app: "claude" | "chatgpt", install: bool}: add / remove the MCP server in that app
+            import mcp_setup
+            try:
+                msgs = mcp_setup.setup(body.get("app", ""), bool(body.get("install", True)))
+            except ValueError as e:
+                raise LibraryError(str(e))
+            st.note("AI setup: " + "; ".join(msgs))
+            return {"messages": msgs, "status": mcp_setup.status()}
         if name == "export":
             return {"messages": exports.export_all(st, force=True)}
         if name == "extract-keys":
             return exports.extract_selected(st, body.get("text", ""), body.get("kind", "tex"))
         if name == "settings":
             allowed = set(config.DEFAULTS)
+            if "bib_name" in body:
+                n = str(body["bib_name"]).strip()
+                n = n[:-4] if n.lower().endswith(".bib") else n
+                if not n or re.search(r'[\\/:*?"<>|]', n) or n.startswith("."):
+                    raise LibraryError("Bib name: not empty, no leading dot, none of / \\ : * ? \" < > |")
+                body["bib_name"] = n
+            old_name = exports.bib_name(st.settings)
             new = {**st.settings, **{k: v for k, v in body.items() if k in allowed}}
             config.save(new)
             st.settings = config.load()
+            exports.rename_exports(st, old_name)
+            fulltext.request_sync()  # the indexed categories may have changed
             return st.settings
         if name == "restart":
             return restart()
@@ -535,11 +563,32 @@ class Handler(BaseHTTPRequestHandler):
         raise LibraryError("unknown api " + name)
 
 
+def _ai_api(name, qs):
+    st = APP.store
+    if name == "status":
+        return fulltext.status(st)
+    if name == "setup":  # is BibGallery set up in Claude / ChatGPT (Codex)? (Tools → Settings)
+        import mcp_setup  # server/mcp_setup.py (server/ is on sys.path: run.py)
+        return mcp_setup.status()
+    if name == "overview":
+        return fulltext.overview(st)
+    if name == "papers":
+        return fulltext.papers(st, qs.get("category"), qs.get("theme"))
+    if name == "paper":
+        return fulltext.paper(st, qs["key"])
+    if name == "search":
+        return fulltext.search(st, qs.get("q", ""), qs.get("category"), qs.get("limit", 20))
+    if name == "read":
+        return fulltext.read(st, qs["key"], qs.get("from", 1), qs.get("to"))
+    raise LibraryError("unknown api ai/" + name)
+
+
 def serve(port=None):
     global APP
     APP = App()
     port = port or int(APP.store.settings.get("port", 8765))
     threading.Thread(target=APP.watch_loop, daemon=True).start()
+    fulltext.start(APP.store)
     if APP.store.writable():
         exports.write_static(APP.store)
     for attempt in range(40):  # after a restart the old process may still hold the port briefly

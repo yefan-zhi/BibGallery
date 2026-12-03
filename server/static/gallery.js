@@ -46,7 +46,11 @@ async function refresh() {
     window.bgSyncFilter?.();
     window.bgSortList?.();
     main.scrollTop = y;
-  } catch (e) { console.warn(e); }
+  } catch (e) {
+    // this category was removed (its last entry deleted or moved away): go to the landing page
+    if (CATEGORY && /Unknown category/.test(e.message)) { location.href = "/"; return; }
+    console.warn(e);
+  }
   refreshing = false;
 }
 // Live updates. Chrome allows only 6 connections to one server, and an EventSource holds one for good:
@@ -422,7 +426,7 @@ async function editEntry(key) {
   const bg = modal(`
     <h3>Edit ${esc(key)}</h3>
     <div class="row">
-      <div><label>Category</label><select id="m-cat">${cats.map((c) => `<option${c.name === v.category ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
+      <div><label>Category</label><select id="m-cat">${cats.map((c) => `<option${c.name === v.category ? " selected" : ""} data-note="${c.entries} ${c.entries === 1 ? "entry" : "entries"}">${esc(c.name)}</option>`).join("")}</select></div>
       <div><label>Author (key)</label><input id="m-author" value="${esc(p.author)}"></div>
       <div><label>Year</label><input id="m-year" value="${esc(p.year)}"></div>
       <div><label>Theme</label><input id="m-theme" list="m-themes" value="${esc(p.theme)}"><datalist id="m-themes"></datalist></div>
@@ -441,7 +445,7 @@ async function editEntry(key) {
   const bib = $("#m-bib", bg), err = $("#m-err", bg);
   const loadThemes = async () => {
     const ts = await api("themes?category=" + encodeURIComponent($("#m-cat", bg).value));
-    $("#m-themes", bg).innerHTML = ts.map((t) => `<option value="${esc(t.theme)}">`).join("");
+    $("#m-themes", bg).innerHTML = ts.map((t) => `<option value="${esc(t.theme)}" label="${t.count} ${t.count === 1 ? "entry" : "entries"}">`).join("");
   };
   loadThemes();
   let tmr;

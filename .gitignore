@@ -1,14 +1,14 @@
-# PDFs and images
-*.pdf
-*.png
-*.jpg
-*.jpeg
-*.gif
-*.webp
-*.bmp
-*.tiff
-*.tif
-*.svg
+# personal: each user's own library, settings and generated files (never pushed; see README)
+/Library/
+/_html/
+/*.bib
+server/settings.json
+server/state/
+
+# personal development notes and editor settings
+/CLAUDE/
+/.vscode/
+
 # OS / editor / build junk
 .DS_Store
 ~$*
@@ -19,12 +19,3 @@ __pycache__/
 *.log
 *.out
 *.synctex.gz
-
-# BibGallery service
-server/state/
-*.bib.tmp
-.bibgallery.lock
-.trash/
-# code assets (exceptions to the image rules above)
-!extension/icons/*.png
-!server/static/pdfjs/**

@@ -214,7 +214,7 @@ def safe_filename_title(title: str, max_len: int = 150) -> str:
     """Mimic the JabRef file naming used in this library: drop illegal chars and markup."""
     t = re.sub(r"<[^>]+>", "", title or "")
     t = strip_latex(t)
-    t = re.sub(r'[\\/:*?"<>|\n\r\t]', "", t)
+    t = re.sub(r'[\\/:;*?"<>|\n\r\t]', "", t)  # ':' and ';' also separate the parts of the bib file field
     t = re.sub(r"\s+", " ", t).strip().rstrip(".")
     if len(t) > max_len:
         t = t[:max_len].rsplit(" ", 1)[0]
@@ -249,7 +249,7 @@ def ascii_letters_digits_spaces(s: str) -> str:
 
 
 def author_matches(author: str, my_names) -> bool:
-    """'Zhi, Yefan and ...' or 'Yefan Zhi and ...' vs ['Yefan Zhi'] (word sets, order-free)."""
+    """'Doe, Jane and ...' or 'Jane Doe and ...' vs ['Jane Doe'] (word sets, order-free)."""
     if not author or not my_names:
         return False
     targets = [_name_words(n) for n in my_names if n.strip()]

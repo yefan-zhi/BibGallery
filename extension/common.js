@@ -85,19 +85,24 @@ function pdfRewrites(url) {
   const out = [];
   try {
     const u = new URL(url);
-    // Atypon sites (ACM, Wiley, Taylor & Francis, SAGE, …): /doi/epdf/…, /doi/reader/… → /doi/pdf/… (Wiley: /doi/pdfdirect/…)
-    const m = u.pathname.match(/^(.*\/doi\/)(?:epdf|reader|full|abs)\/(.+)$/);
+    // Atypon sites (ACM, Wiley, Taylor & Francis, SAGE, …): /doi/epdf/…, /doi/reader/…, /doi/epub/… (SAGE's e-reader)
+    // → /doi/pdf/… (Wiley: /doi/pdfdirect/…)
+    const m = u.pathname.match(/^(.*\/doi\/)(?:epdf|epub|reader|full|abs)\/(.+)$/);
     if (m) out.push(u.origin + m[1] + "pdf/" + m[2], u.origin + m[1] + "pdfdirect/" + m[2]);
     // IEEE Xplore: stamp.jsp?arnumber=N is a frame around stampPDF/getPDF.jsp
     const ar = u.searchParams.get("arnumber");
     if (/(^|\.)ieeexplore\.ieee\.org$/.test(u.hostname) && ar) out.push(`${u.origin}/stampPDF/getPDF.jsp?tp=&arnumber=${ar}`);
+    // GitHub file page github.com/<owner>/<repo>/blob/<ref>/<path>.pdf is an HTML viewer: the file itself is
+    // …/raw/… on github.com (follows your sign-in, so private repos work too) or raw.githubusercontent.com
+    const gh = u.hostname === "github.com" && u.pathname.match(/^\/([^/]+)\/([^/]+)\/blob\/(.+)$/);
+    if (gh) out.push(`${u.origin}/${gh[1]}/${gh[2]}/raw/${gh[3]}`, `https://raw.githubusercontent.com/${gh[1]}/${gh[2]}/${gh[3]}`);
     // pdf.js-style viewers: viewer.html?file=<pdf>
     const f = u.searchParams.get("file");
     if (f) out.push(new URL(f, u).href);
   } catch {}
   return out;
 }
-const isReaderUrl = (url) => /\/doi\/(epdf|reader)\/|ieeexplore\.ieee\.org\/stamp\/|[?&]file=[^&]*\.pdf/i.test(url);
+const isReaderUrl = (url) => /\/doi\/(epdf|epub|reader)\/|ieeexplore\.ieee\.org\/stamp\/|[?&]file=[^&]*\.pdf/i.test(url);
 
 // Look inside the tab for a PDF: an <embed>/<object>/<iframe> showing one, files the page's own reader has
 // downloaded (largest first), and the citation_pdf_url meta tag most article pages carry.

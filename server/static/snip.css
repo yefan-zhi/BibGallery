@@ -35,7 +35,7 @@
 #bg-panel label { display: block; margin: 10px 0 3px; font-size: 12px; color: #8a857c; }
 #bg-panel input, #bg-panel select, #bg-panel textarea { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit;
   color: #23211e; background: #f7f5f1; border: 1px solid #e6e1d8; border-radius: 6px; }
-#bg-panel textarea { min-height: 340px; font: 12px/1.45 "Libertinus Mono", ui-monospace, Menlo, monospace; }
+#bg-panel textarea { min-height: 340px; font: 12px/1.45 ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, monospace; font-variant-ligatures: none; font-feature-settings: normal; }  /* BibTeX: sans-serif monospace, as in the gallery */
 #bg-panel .bg-row { display: flex; gap: 8px; } #bg-panel .bg-row > div { flex: 1; }
 #bg-panel #bg-newkey { font-weight: 700; color: #b5121b; font-size: 15px; }
 #bg-panel .bg-btns { display: flex; gap: 8px; margin-top: 12px; }

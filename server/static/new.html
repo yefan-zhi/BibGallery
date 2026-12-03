@@ -2,6 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="/static/app-icon.svg">
 <title>BibGallery · New entry</title>
 <style>
 @font-face{font-family:"Libertinus Sans";src:local("Libertinus Sans"),url("/static/fonts/LibertinusSans-Regular.otf") format("opentype");font-weight:400}
@@ -10,13 +11,19 @@
 </style>
 <link rel="stylesheet" href="/static/gallery.css">
 <style>
-  body { overflow: auto; }
-  .wrap { max-width: 1100px; margin: 24px auto; padding: 0 16px; display: grid; grid-template-columns: 300px 1fr; gap: 24px; }
+  /* not the gallery's full-height, self-scrolling body: the page is as tall as its content and scrolls only when it must */
+  html, body { height: auto; }
+  .wrap { max-width: 1100px; margin: 24px auto; padding: 0 16px; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; }
   .card { background: #f3f3f3; border-radius: 8px; padding: 16px; }
-  #preview canvas { width: 100%; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.15); background: #fff; }
+  /* the PDF, every page, scrolling inside the left card; the left column stays put while the form scrolls */
+  .wrap > div:first-child { position: sticky; top: 16px; align-self: start; }
+  #preview:empty { display: none; }
+  #preview { margin-top: 10px; max-height: calc(100vh - 230px); overflow-y: auto; border-radius: 4px; background: #e4e4e4; padding: 6px; }
+  #preview canvas { display: block; width: 100%; height: auto; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+  #preview canvas + canvas { margin-top: 6px; }
   label { display: block; margin: 10px 0 3px; font-size: 12px; color: #555; }
   input, select, textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
-  textarea { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; min-height: 260px; }
+  textarea { font-family: ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, monospace; font-size: 12px; line-height: 1.45; min-height: 260px; font-variant-ligatures: none; font-feature-settings: normal; }  /* BibTeX: sans-serif monospace */
   .row { display: flex; gap: 8px; } .row > * { flex: 1; }
   button { font: inherit; padding: 6px 14px; border-radius: 4px; border: 1px solid #bbb; background: #fff; cursor: pointer; }
   button.primary { background: #D0121B; border-color: #D0121B; color: #fff; }
@@ -32,7 +39,7 @@
   .lrow .lt { flex: 1; min-width: 0; } .lrow .lt b { color: #b5121b; }
   .lrow .lt span { display: block; color: #555; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lrow button { flex: none; padding: 4px 10px; font-size: 13px; }
-  #linkprompt { margin-bottom: 16px; padding: 14px 16px; border-radius: 8px; background: #fff8e6; border: 1px solid #e9c46a; font-size: 14px; }
+  #linkprompt { margin: 12px 0 4px; padding: 14px 16px; border-radius: 8px; background: #fff8e6; border: 1px solid #e9c46a; font-size: 14px; }
   #linkprompt .q { font-size: 16px; margin-bottom: 4px; }
   #linkprompt .q b { color: #b5121b; }
   #linkprompt .t { color: #444; margin-bottom: 10px; }
@@ -42,64 +49,87 @@
   #linkprompt .others a { cursor: pointer; color: #b5121b; }
   .lrow.sugg { border-color: #e9c46a; background: #fffaf0; }
   .linkerr { margin: 4px 0 8px; }
+  #themerecent { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+  #themerecent:empty { display: none; }
+  #themerecent .muted { margin-right: 2px; }
+  .tchip { padding: 3px 9px; font-size: 12px; border: 1px solid #ddd; border-radius: 12px; background: #fff; cursor: pointer; }
+  .tchip:hover { border-color: #D0121B; }
+  .tchip .c { color: #888; }
+  /* "From: <url>": a long URL breaks anywhere, at most three lines, never wider than its column */
+  .sec + .sec { margin-top: 16px; }
+  .keyparts .yr { flex: 0 0 80px; }
+  /* category / theme taken from the most recent theme and not changed yet: a default, not confirmed */
+  input.dflt { background-color: #fff6cf; border-color: #e3cc7a; }
+  #dflthint { margin: 0 0 4px; font-size: 13px; background: #fff6cf; border-color: #e3cc7a; }
+  .saverow { align-items: center; margin-top: 12px; } .saverow .msg { margin: 0; }
+  /* the two sections fold: the whole header is the toggle, its arrow on the right */
+  details.sec > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; }
+  details.sec > summary::-webkit-details-marker { display: none; }
+  details.sec > summary h1 { margin: 0; }
+  details.sec > summary::after { content: "▾"; margin-left: auto; font-size: 14px; color: #999; }
+  details.sec:not([open]) > summary::after { content: "▸"; }
+  details.sec > summary:hover::after { color: #D0121B; }
+  details.sec[open] > summary { margin-bottom: 8px; }
+  #newsec .fold-note { display: none; }
+  #newsec.auto-folded:not([open]) .fold-note { display: inline; }
+  #src { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 </style>
 <script src="/static/hidescroll.js" defer></script>
+<script src="/static/dropdown.js" defer></script>
 </head>
 <body>
 <div class="wrap">
   <div>
     <div class="card">
-      <h1>New entry</h1>
+      <h1>PDF Source</h1>
       <div class="muted" id="src"></div>
       <div id="preview"></div>
-      <label>PDF file (optional)</label>
-      <input type="file" id="pdffile" accept="application/pdf">
+      <div id="pickpdf"><!-- only while there is no PDF yet -->
+        <label>PDF file (optional)</label>
+        <input type="file" id="pdffile" accept="application/pdf">
+      </div>
     </div>
   </div>
   <div>
-    <div id="linkprompt" style="display:none"></div>
-    <div class="card">
+    <!-- 1. a new entry; folds away when the PDF looks like an entry already in the library (see 2.) -->
+    <details class="card sec" id="newsec" open>
+      <summary><h1>New entry</h1><span class="muted fold-note">Looks like an existing entry (below). Click to make a new one anyway.</span></summary>
+      <div id="dflthint" class="msg warn" hidden>Yellow fields are defaults. Please check them.</div>
+      <label>Category</label><input id="cat" readonly autocomplete="off">
+      <div class="row keyparts">
+        <div><label>Author (key part)</label><input id="author"></div>
+        <div class="yr"><label>Year</label><input id="year"></div>
+        <div><label>Theme</label><input id="theme" placeholder="e.g. Origami-Tessellation" autocomplete="off"></div>
+      </div>
+      <div id="themerecent"></div>
+      <label>Citation key</label><div class="key" id="key">—</div>
+      <div id="keynote"></div>
+      <div id="dups"></div>
+      <label>BibTeX (edit or paste here; DOI, author and year follow it, and it follows them)</label>
+      <textarea id="bib" placeholder="@article{…}"></textarea>
+      <!-- the DOI is filled in from the PDF / source; type one only when that did not work -->
       <label>DOI / arXiv ID / URL</label>
       <div class="row"><input id="ident" placeholder="10.1016/… or 2101.00001"><button id="lookup" style="flex:0 0 auto">Look up</button></div>
-      <label>Title (used for search if there is no DOI)</label>
-      <input id="titleguess">
-      <div id="lookmsg" class="msg"></div>
+      <input type="hidden" id="titleguess"><!-- the PDF's title: searched when there is no DOI -->
       <div id="cands"></div>
-      <details id="pastebox"><summary class="muted" style="cursor:pointer;margin-top:8px">Paste BibTeX manually</summary>
-        <textarea id="paste" style="min-height:120px" placeholder="@article{…}  (read as you paste: author, year and type fill in below)"></textarea>
-        <div class="msg" id="pastemsg"></div>
-      </details>
-    </div>
-    <div class="card" id="linkcard" style="margin-top:16px;display:none">
-      <h1 style="font-size:17px">Link to an existing entry</h1>
+      <div class="row saverow">
+        <div id="lookmsg" class="msg"></div>
+        <button class="primary" id="save" style="flex:0 0 auto">Save to library</button>
+      </div>
+      <div class="msg" id="savemsg"></div>
+    </details>
+    <!-- 2. or attach the PDF to an entry already in the library (only with a PDF) -->
+    <details class="card sec" id="linkcard" style="display:none">
+      <summary><h1>Link to an existing entry</h1></summary>
       <div class="muted">Already have this paper in the library? Link this PDF to it (or replace its PDF) instead of creating a new entry.</div>
-      <div id="linkrecent"></div>
+      <div id="linkprompt" style="display:none"></div>
       <div id="linksugg"></div>
+      <div id="linkrecent"></div>
       <label>Search the library</label>
       <input id="linkq" placeholder="key, title, author or year…" autocomplete="off">
       <div id="linkres"></div>
       <div class="msg" id="linkmsg"></div>
-    </div>
-    <div class="card" style="margin-top:16px">
-      <div class="row">
-        <div><label>Category</label><select id="cat"></select></div>
-        <div><label>Theme</label><input id="theme" list="themes" placeholder="e.g. Origami-Tessellation"><datalist id="themes"></datalist></div>
-      </div>
-      <div class="row">
-        <div><label>Author (key part)</label><input id="author"></div>
-        <div><label>Year</label><input id="year"></div>
-      </div>
-      <label>Citation key</label><div class="key" id="key">—</div>
-      <div id="keynote"></div>
-      <div id="dups"></div>
-      <label>BibTeX (editable; author, year and type follow it)</label>
-      <textarea id="bib"></textarea>
-      <div class="msg" id="savemsg"></div>
-      <div class="row" style="justify-content:flex-end;flex:0">
-        <label style="flex:1;margin:0;align-self:center"><input type="checkbox" id="force" style="width:auto"> Save even if duplicate</label>
-        <button class="primary" id="save" style="flex:0 0 auto">Save to library</button>
-      </div>
-    </div>
+    </details>
   </div>
 </div>
 <script type="module" src="/static/new.js"></script>

@@ -1,4 +1,4 @@
-"""yefan.bib / yefan_latex.bib, downstream copies, selected-bib extraction, static HTML."""
+"""<name>.bib / <name>_latex.bib (name: the bib_name setting), downstream copies, selected-bib extraction, static HTML."""
 
 import shutil
 from datetime import datetime
@@ -9,10 +9,21 @@ import bibtexparser
 from . import config, render
 from .util import BibUtils
 
-JOINED = "yefan.bib"
-JOINED_LATEX = "yefan_latex.bib"
-SELECTED = "yefan_selected.bib"
-SELECTED_LATEX = "yefan_latex_selected.bib"
+
+def bib_name(settings) -> str:
+    """The base name of the merged exports (Tools → Bib name), "library" by default."""
+    n = str(settings.get("bib_name") or "").strip()
+    return n[:-4] if n.lower().endswith(".bib") else n or config.DEFAULTS["bib_name"]
+
+
+def joined_names(settings) -> tuple:
+    n = bib_name(settings)
+    return f"{n}.bib", f"{n}_latex.bib"
+
+
+def is_latex_source(source: str) -> bool:
+    return source == "latex" or str(source).endswith("_latex.bib")
+
 
 _last_joined_body = None
 
@@ -22,9 +33,26 @@ def joined_body(store) -> str:
         return "".join(bibtexparser.write_string(c.lib) for _, c in sorted(store.categories.items()))
 
 
-def export_all(store, force=False) -> list:
-    """Write yefan.bib + yefan_latex.bib (only if content changed) and copy to targets."""
+def rename_exports(store, old: str) -> list:
+    """The bib name changed: remove the old generated pair (only files this module wrote), then write the new one."""
     global _last_joined_body
+    if bib_name({"bib_name": old}) == bib_name(store.settings):
+        return []
+    for f in joined_names({"bib_name": old}):
+        p = config.ROOT / f
+        try:
+            if p.read_text(encoding="utf-8", errors="replace").startswith("% Generated"):
+                p.unlink()
+        except OSError:
+            pass
+    _last_joined_body = None
+    return export_all(store, force=True)
+
+
+def export_all(store, force=False) -> list:
+    """Write <name>.bib + <name>_latex.bib (only if content changed) and copy to targets."""
+    global _last_joined_body
+    JOINED, JOINED_LATEX = joined_names(store.settings)
     msgs = []
     body = joined_body(store)
     root = config.ROOT
@@ -48,10 +76,11 @@ def export_all(store, force=False) -> list:
 def copy_targets(settings, only_enabled=True) -> list:
     msgs = []
     base = config.box_root(settings)
+    joined, joined_latex = joined_names(settings)
     for t in settings.get("exports", []):
         if only_enabled and not t.get("enabled", True):
             continue
-        src = config.ROOT / t.get("source", JOINED)
+        src = config.ROOT / (joined_latex if is_latex_source(t.get("source", "bib")) else joined)
         dst = Path(t["target"]) if Path(t["target"]).is_absolute() else base / t["target"]
         if not dst.parent.is_dir():
             msgs.append(f"! skip {t.get('name') or dst}: folder missing")
@@ -66,6 +95,7 @@ def extract_selected(store, text: str, kind: str) -> dict:
     body = joined_body(store)
     known = store.all_keys()
     selected = BibUtils.keys_to_bib_string(keys, body)
+    SELECTED, SELECTED_LATEX = f"{bib_name(store.settings)}_selected.bib", f"{bib_name(store.settings)}_latex_selected.bib"
     (config.ROOT / SELECTED).write_text(selected, encoding="utf-8")
     (config.ROOT / SELECTED_LATEX).write_text(BibUtils.utf8_to_latex_string(selected), encoding="utf-8")
     return {"keys": keys, "missing": [k for k in keys if k not in known],

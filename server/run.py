@@ -1,7 +1,7 @@
 """BibGallery local service (replaces the old bib_update.py).
 
     python server/run.py            # run the service (http://127.0.0.1:8765)
-    python server/run.py --once     # one-shot: reload, static HTML, yefan*.bib, copies (old bib_update.py)
+    python server/run.py --once     # one-shot: reload, static HTML, <name>.bib, copies (old bib_update.py)
 """
 import argparse
 import os

@@ -1,71 +1,103 @@
 # BibGallery
 
-A local reference library: `Library/<Category>/<Category>.bib` with PDFs and screenshots, shown as galleries. Use it through a Chrome extension backed by a small local service. JabRef can still open the bibs; the service's version always wins.
+一个以 BibTeX 为核心的本地文献库，支持 mac 和 win。
 
-```
-Library/<Category>/        bib + "<key> <Title>.pdf" + "<key> <Title>.jpg / …2.jpg / …3.jpg"
-server/                    local service (Python stdlib + bibtexparser), settings.json
-extension/                 Chrome extension (load unpacked)
-_html/                     static offline galleries (auto-generated, relative links, mac + win)
-yefan.bib, yefan_latex.bib merged exports (auto-generated, copied to the export targets)
-_archive/                  old scripts and files that are no longer used
-```
+- **以 BibTeX 为准**：每个 category 一个 `.bib`，PDF、截图和笔记都记在条目里。
+- **收集**：在 Chrome 打开论文 PDF，一键保存，自动补全 BibTeX 和命名。
+- **笔记和检索**：阅读时框选截图、记笔记，画廊里一眼可见；搜索和筛选快速定位。
+- **导出**：自动合并导出总 bib（含 LaTeX 编码版）到论文文件夹，或一键复制单条。
+- **问 AI**：用自己的 Claude 或 ChatGPT 问整个文献库，回答附原文页码。
 
-Citation key: `Author-Year-Theme[-n]`. The `theme` and `zuozhe` fields are derived from the key on every load, so JabRef can show them.
+## 安装
 
-## Setup (once per machine)
+1. **获取代码**：`git clone` 这个 repo。之后更新只需 `git pull`，再点插件弹窗里的 **↻** 重启服务（插件本身在 `chrome://extensions` 里点刷新）。你的库和个人设置都不在 git 里，pull 不会覆盖。
+2. **Python**：conda 环境 `bibgallery`，需要 `bibtexparser` 2.x 和 `pypdfium2`（全文索引用：`pip install pypdfium2`）。
+3. **让服务常驻**（每台机器一次）
+   - mac：运行 `server/install_autostart_mac.sh`。用 launchd 登录时启动，退出或崩溃后自动重启。日志在 `~/Library/Logs/bibgallery.log`。
+   - win：`powershell -ExecutionPolicy Bypass -File server\install_autostart_win.ps1`。在“启动”文件夹放一个快捷方式，登录时在后台启动；加 `-Uninstall` 移除。
+   - 临时手动运行：`server/start_mac.command` / `server\start_win.bat`。
+   - 插件弹窗左上角的圆点显示服务是否连上；修改代码后点弹窗里的 **↻** 重启服务。
+4. **Chrome 插件**：`chrome://extensions` → 开启开发者模式 → “加载已解压的扩展程序”，选 `extension/`。在插件详情中开启 **允许访问文件网址**。`Alt+B` 打开弹窗。
+5. **多台机器**：把库放在共享位置（云盘同步文件夹或网络位置），多台机器就能共用。这时有 writer lock：同一时间只有一台写入，其他只读但实时显示更新；需要时在 Tools → **Take over writer lock** 接管。
+6. **向 AI 提问（可选）**：Tools → Settings → **Set up Claude** / **Set up ChatGPT**，见下文“向 AI 提问”。
+7. **个人设置**：在 Tools → Settings 里设置 bib 名字、你的名字（用于“我的作品”筛选）、export targets 等，保存在 `server/settings.json`。第一次保存时自动生成，不进 git。
 
-1. **Service autostart**
-   - mac: `server/install_autostart_mac.sh` (log: `~/Library/Logs/bibgallery.log`)
-   - win: `powershell -ExecutionPolicy Bypass -File server\install_autostart_win.ps1`
-   - Run it by hand instead: `server/start_mac.command` / `server\start_win.bat`
-   - Python: conda env `bibgallery` (needs only `bibtexparser` 2.x).
-2. **Extension**: open `chrome://extensions`, turn on Developer mode, click "Load unpacked" and pick `extension/`.
-   Then open the extension's details and turn on **Allow access to file URLs**. This is needed for screenshots and imports of `file://` PDFs.
-   Shortcut: `Alt+B` opens the popup.
-3. Open <http://127.0.0.1:8765>.
+## 核心规则
 
-## Daily use
+- **以 BibTeX 为准**：每个 category 一个 `<Category>.bib`，条目、PDF、图片和笔记都由 bib 记录（`file`、`biji` 等字段）。每次写入前自动备份旧 bib。
+- **Category**：大的研究领域，对应 `Library/` 下的一个文件夹，如 `Additive-Manufacturing`。
+- **Theme**：category 内的小主题，是 key 的第三段；画廊在每个 category 内按 theme 分组。
+- **Key**：`Author-Year-Theme[-n]`，如 `Smith-2020-Shell`，重名时加 `-2`、`-3`。改 key 时，PDF 和图片会一起重命名。
+- **文件命名**：PDF 为 `<key> <Title>.pdf`，截图为 `<key> <Title> 1.jpg`、`… 2.jpg`、`… 3.jpg`。每个条目只有一个 PDF。
+- **Complete**：有 PDF 且至少有一张截图或一条笔记的条目算完整，否则卡片显示红色。`@misc`（网站、软件等）不计；也可手动标记为完整。
 
-| Task | How |
+## 主要功能
+
+| 功能 | 做法 |
 |---|---|
-| Save an online PDF | Open the PDF in Chrome → BibGallery popup → **Save this PDF**. The new-entry page reads the DOI or arXiv ID from the PDF, looks up Crossref or arXiv, and suggests `Author-Year-Theme` (adds `-2`, `-3` if taken). It warns about duplicates. Pick a category and theme (or create new ones), then Save. If the lookup fails, paste BibTeX. |
-| PDF already named with a key | If the PDF's file name starts with a key (`Author-Year-Theme[-n] …`), the new-entry page fills author, year, theme and the category from it and keeps that key if it is free; a DOI lookup or pasted BibTeX then fills only the BibTeX. If the key is already in the library, it offers to link the PDF to that entry. Pasted or edited BibTeX sets author and year otherwise; the entry type is whatever the BibTeX says. |
-| Link a PDF to an existing entry | On the save page, **Link to an existing entry** checks the whole library, including entries that already have a PDF: same DOI, or a similar title (≥ 60 % of title words shared). It compares the title read from the PDF, the looked-up record's title, and the title of any candidate record that matches the PDF's own title. The best match is asked at the top (“Is this …?”, with a link to its current PDF). **Recently used** lists the last 3 entries you touched in the gallery (any click on a card: key, image, note, tool button, PDF link; or opening its PDF in the reader; kept per browser). You can also search the library. *Link PDF* copies the file in as `<key> <Title>.pdf`; *Replace PDF* does the same and moves the old PDF to `.trash`. The “already in the library” warning also offers to link (or replace) the PDF. If linking fails, the error shows under the button. If the upload has expired (uploads are kept for a day), the page uploads the PDF again and retries. |
-| Screenshot a figure | Click a title or image in a gallery. The PDF opens in the BibGallery reader. Press **✂ Snip** (or `Alt+S`) and drag. The region is re-rendered at 200 DPI and saved as `<pdf name>N.jpg`. The gallery updates live. In Chrome's own PDF viewer (a `file://` PDF), use popup → *Capture visible area* → crop. |
-| Edit / move / rename | Hover a card, then ✎. Change the category, author, year or theme, and the key, PDF and images are renamed or moved together. Edit any BibTeX field. Reorder or remove images. *Fill missing fields via DOI* adds fields from Crossref. |
-| Edit in the reader | **✎ Edit** (`Alt+E`) opens a side panel: category, author, year, theme (the key updates live), the full BibTeX, and *Fill missing via DOI*. If the key or category changes, the reader reloads at the renamed PDF on the same page. |
-| Copy BibTeX | ⧉ in a card’s toolbar, or **⧉ BibTeX** in the reader (`Alt+C`). Copies a clean entry for citing, without `file`, `theme`, `zuozhe`, `star` or `complete`. Shift-click copies the LaTeX-encoded version. |
-| Star | ☆ on a card (hover) or **☆ Star** in the reader (`Alt+D`). Starred entries are listed in **★ Starred** at the top of the category page and come first in their theme. They are stored as `star = {true}` in the bib. New entries are starred automatically: those saved through BibGallery, plus new keys that appear in a bib from outside, such as JabRef. |
-| Star a theme | Click ☆ before a theme heading. Starred themes move to the top of the category page, just below **★ Starred** entries, and get ★ in the sidebar. They are kept in `Library/.starred-themes.json`, separately for each category. |
-| Incomplete | A card turns red when the entry has no PDF or no image. `@misc` entries (websites, software…) are labelled **MISC** and never count as incomplete. Hover a red card and click ✓ to mark it complete anyway (`complete = {true}` in the bib); ↺ undoes it. |
-| Search | Type in the sidebar box; results update as you type. On a category page it searches only that category: cards stay grouped by theme and the theme list and counts in the sidebar follow the search. On the home page it searches every category, grouped by category, with the matching categories listed in the sidebar. × (or Esc) clears it. The category menu starts with **Landing Page** (one tile per category, no entries) and **All Entries** (every entry of every category, in gallery or list view). |
-| Filters | Three sidebar switches, each **Show / Hide / Only**: *Incomplete*, *My work* (an author is you; names under Tools → *My names*, word order doesn’t matter) and *Pending*. Default: show incomplete, show my work, hide pending. Cards, theme boxes, the sidebar theme list, every count, and the home-page tiles and bars follow the filters; anything left empty is hidden. Remembered per browser; works in `_html/` too. |
-| Zoom | **− / +** next to the BibGallery title change the row height (cards and images) from 10% to 100% in 10% steps; text size never changes. 50% is the original size; at 10–20% a card shows just its key. The current level is in the buttons' tooltip. Remembered per browser; works in `_html/` too. |
-| Venue | Each card shows the venue on one line under the key (cut with … if long). Conferences collapse to their short name — ACADIA, IASS, ICRA, RILEM, SIGGRAPH… — with no year or theme; journals keep their name. Other types say what they are: `@book` → **Book**, `@inbook`/`@incollection` → **In: <book title>**, `@techreport` → **Inria Tech Report**, theses → **ETH Zurich PhD Thesis** / **MIT Master's Thesis** (a long institution name goes after the label). The short-name rules and aliases are in `short_venue()` in `server/bibgallery/util.py`. |
-| Pending | Hover a card and click ⏸ to mark it pending (`pending = {true}` in the bib; ▶ undoes it). Pending cards are yellow with a **PENDING** label. Pending and complete are independent. Hidden by default (see Filters). |
-| Delete an image | Hover an image and click ×. The image moves to `Library/.trash/` and is removed from the bib. |
-| Show in folder | The folder icon (card toolbar, or the round buttons by the key in the PDF reader) opens Finder / Explorer with the PDF selected. |
-| Notes | Hover a card and click the note icon to write a note. Notes are stored in the entry’s `biji` field (several notes are separated by a line `---`) and appear as boxes before the images. Click a note to edit it; × deletes it after a confirmation. `biji` is left out of *Copy BibTeX*. |
-| Mark up images | Hover an image and click its pencil: draw with the **pen**, the **highlighter**, or click and type **text** (5 colours, 5 sizes, undo with ⌘Z). **Save** overwrites the image; the previous version is copied to `Library/.trash`. In the PDF reader, the “Snip saved” message after a snip has an **Edit image** button that opens the snip in the same editor. |
-| Notes in the reader | **✍ Take note** (`Alt+N`) in the PDF reader opens a panel with this paper's notes: write a new one (⌘/Ctrl+Enter saves) or delete one (with confirmation). They are the same `biji` notes shown on the gallery card. |
-| Reorder images | Drag an image to a new position within its entry. Only the order of the images in the entry’s BibTeX `file` field changes (files are not renamed); the gallery shows images in that order. |
-| Attach files | Drag PDFs or images onto a card, or use ＋. The file is copied into the category folder and renamed. Each key has exactly one PDF: attaching a PDF replaces the current one, which moves to `.trash`. Images named after the old PDF are renamed to match the new one. |
-| Delete | 🗑 on a card. The entry and its files go to `Library/.trash/<time>-<key>/`. |
-| New entry without a PDF in Chrome | Gallery sidebar or popup → *New entry*. Enter a DOI or arXiv ID, or paste BibTeX. You can add a PDF file. |
-| Selected bib for a paper | Tools → choose a `.tex` or `.typ` file. Writes `yefan_selected.bib` and `yefan_latex_selected.bib` and lists keys missing from the library. |
-| Export targets | Tools → edit the list (CV, Portfolio, paper folders). Exports run automatically after each change. |
-| Clean up folders | Tools → **Clean up folders…** lists everything under `Library/` that no bib links: stray PDFs and images, other files, sub-folders, folders without a bib (dot-files such as `.trash` are skipped). It shows them one at a time with a preview and suggests the entry each belongs to (name starts with its key, named after its PDF, or a similar title). For each one: **Link** (a file already named `<key> …` in the right folder is linked as it is; anything else is moved and renamed like an attachment; a PDF can replace the entry's PDF), **Link all** (every file starting with that key), **New entry from this PDF** (the new-entry page opens with it; the original goes to `.trash` once saved), **Move to trash** (`Library/.trash/<time>-cleanup/`), **Keep as is** (never asked again; stored in `Library/.cleanup-keep.json`, undo under *Kept items*) or **Skip**. If no suggestion is a strong match (key or PDF name), the page also lists the entries in that category that have no PDF yet (another category can be picked). It also checks that each entry links only one PDF: an entry with several shows them side by side; **Keep this one** keeps that PDF, moves the others to `.trash`, and renames images named after the old first PDF. Keys: `1`–`4`, `N`, `T`, `K`, `S`, `←` `→`. |
-| Daily clean-up check | Every 24 hours the extension scans `Library/` in the background. If files or folders are not linked from any bib (or an entry links several PDFs), a notification appears (click it to open Clean up folders) and the count shows on the toolbar icon. Tools → *Clean up folders* has the on/off switch and **Check now**. Kept items don't count. On mac, Chrome needs notifications allowed in System Settings → Notifications. |
-| Restart | **↻** in the popup header, or Tools → *Restart service & reload extension*: the service restarts itself with the code on disk (it refuses if a server file has a syntax error), then the extension reloads and the Tools page opens again. Use it after editing `server/` or `extension/`. |
-| Library check | Tools → lists entries without a PDF, missing or unlinked files, bad keys and odd characters. *Link files* registers `<key> …` files that are not in the bib. |
+| 保存在线 PDF | 在 Chrome 打开 PDF → 弹窗 → **Save this PDF**。自动读取 DOI / arXiv 补全 BibTeX，并建议 key；失败时粘贴 BibTeX。如已在库中，可关联到已有条目。 |
+| 新增 category / theme | 在保存页的 category 下拉菜单选 **＋ New category…**；theme 直接输入新名称，保存时确认创建。 |
+| 截图 | 在画廊点标题或图片，用内置阅读器打开 PDF，按 **✂ Snip**（`Alt+S`）框选，保存为 200 DPI 图片，画廊实时更新。 |
+| 笔记 | 卡片上的笔记图标，或阅读器中的 **✍ Take note**（`Alt+N`）。存在条目的 `biji` 字段。 |
+| 编辑条目 | 卡片上的 ✎，或阅读器中的 **✎ Edit**（`Alt+E`）。可改 category、作者、年份、theme 和 BibTeX。 |
+| 复制 BibTeX | 卡片上的 ⧉，或阅读器中的 `Alt+C`。Shift 点击复制 LaTeX 编码版本。 |
+| 搜索与筛选 | 侧边栏搜索框；筛选开关可显示/隐藏不完整、我的作品、待定条目。 |
+| 整理 | Tools → **Library clean up…**：左边是各类问题（未被 bib 引用的文件、多个 PDF、文件名不规范、缺文件、没有 PDF、key 不规范等），右边逐项处理；打开页面时才检查。 |
 
-## Two machines (Box)
+## 向 AI 提问
 
-Only one machine writes. Each service claims `Library/.bibgallery.lock` with a heartbeat. The other machine runs read-only and still shows live updates as Box syncs. If the writer machine is off, use Tools → **Take over writer lock** (the lock also expires after 15 minutes without a heartbeat).
+像用 NotebookLM 一样，用自然语言问整个文献库，比如“如何做 multi-material 3D printing？”。AI 会先看目录（标题、theme、摘要、你的笔记），挑出相关论文，再搜全文、读原文，然后综合回答。每个说法都标出处 `[Key, p. N]`，附打开 PDF 对应页的链接，点开就在 BibGallery 阅读器里。用的是你自己的 Claude 或 ChatGPT 账号，不需要 API key。
 
-## Safety
+**设置（每台电脑一次）**
 
-- Every bib write first copies the old file to `server/state/bib_backups/<Category>/` (keeps 30).
-- The service listens on 127.0.0.1 only and rejects write requests from other websites.
-- One-shot rebuild without the service: `python server/run.py --once`.
+确认服务在运行（插件弹窗左上角的圆点是绿色），然后在 Tools → Settings → **Ask AI about your library** 点按钮。一共四个途径，两个按钮：
+
+- **Set up Claude**：接入 Claude Desktop 和 Claude Code CLI。
+- **Set up ChatGPT**：接入 ChatGPT Desktop 和 Codex CLI（两者共用 `~/.codex/config.toml`）。
+
+点完后下方会逐项说明接入了哪些途径（没装的会注明）；按钮旁显示当前状态，**Remove** 取消接入。改配置文件前先备份为 `.bak`。不用 Tools 页面也可以：`python server/mcp_setup.py --install claude` 或 `--install chatgpt`。
+
+接入后都是**自动开启**：每次打开 App 或新开一个会话就会连上 BibGallery，不用手动开（接入后第一次要重启 App 或新开会话）。怎么确认已激活：
+
+1. **Claude Desktop**：Settings → Developer，`bibgallery` 显示 running。
+2. **Claude Code CLI**：会话里输入 `/mcp`，`bibgallery` 显示 connected。
+3. **ChatGPT Desktop**：Settings → Plugins → MCPs，`bibgallery` 为开启状态。
+4. **Codex CLI**：会话里输入 `/mcp`，列出 `bibgallery` 和它的工具。
+
+**怎么问**
+
+- 直接提问，不用想关键词：“木材双层结构怎么靠湿度变形？”、“Self-Forming 里有哪些 4D 打印方法，各有什么优缺点？”。
+- 可以限定范围：“只看 Additive-Manufacturing 里 starred 的论文”、“只用 Multi-Material-3DP 这个 theme”。
+- 可以问单篇：“总结 Cheng-2024-Self-Morphing 的方法和实验”、“这篇第 5 页的图说明了什么？”。
+- 可以追问、比较、让它列表或写综述段落。中文问就用中文回答。
+- 第一次提问时，工具可能会请你允许使用 `bibgallery` 的工具，允许即可（可以选“总是允许”）。
+
+**说明**
+
+- **范围**：所有 category 中有 PDF 的条目都自动建全文索引；没有 PDF 的条目也在目录里（标题、摘要、笔记）。
+- **自动更新**：导入、替换、改名、移动、删除 PDF 后，索引在后台自动更新，只重新处理变化的文件。
+- **存放位置**：分两层。
+  - **文本快照**（在库文件夹里，多台机器共用）：`Library/.fulltext/`，每篇一个压缩文件，存这篇 PDF 每页的文字（全库约 22 MB）。只有写入方抓取 PDF、写快照；其他机器直接读快照，不再抓取。
+  - **搜索索引**（每台机器各一份，不放在库里）：mac `~/Library/Application Support/BibGallery/`，win `%LOCALAPPDATA%\BibGallery\`。由快照建立，新电脑上第一次运行时自动建好（约十几秒）。SQLite 文件不适合放在同步或网络位置，所以分开放。
+  - 只读的机器刚同步到新 PDF、快照还没到时，会先等最多 5 分钟；还没到就自己抓这一篇。
+  - 两层都可以删：快照删了由写入方重新抓取，索引删了自动重建。
+- **限制**：扫描版 PDF 没有文字层，读不到正文。ChatGPT 网页版和手机 App 连不了本机的文献库，请用 ChatGPT Desktop 或 Codex CLI。服务没运行时，AI 会提示连不上。
+- **原理**：`server/mcp_server.py` 是一个 MCP server，由 AI App 启动，再向本地服务查询目录和全文。只用 Python 标准库，mac 和 win 通用。
+
+## 文件夹结构
+
+```
+server/                    本地服务
+extension/                 Chrome 插件
+```
+
+以下是每个人自己的内容，在 `.gitignore` 里，不进 git：
+
+```
+Library/<Category>/        你的库：<Category>.bib + PDF + 截图（默认位置，可在 settings.json 的 library_dir 修改）
+Library/.fulltext/         向 AI 提问用的文本快照（自动生成）
+server/settings.json       个人设置（自动生成）
+server/state/              bib 备份等运行数据
+_html/                     离线静态画廊（自动生成）
+<name>.bib, <name>_latex.bib  合并导出（自动生成，并复制到各导出目标；名字在 Tools → Settings → Bib name 设置，默认 library）
+```

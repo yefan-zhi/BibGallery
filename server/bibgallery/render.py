@@ -93,7 +93,7 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
     if dynamic:
         complete_btn = ""
         if v.get("incomplete"):
-            complete_btn = f'<button data-act="complete" data-on="1" title="Mark as complete (keeps it white even without PDF/image)">{ICONS["check"]}</button>'
+            complete_btn = f'<button data-act="complete" data-on="1" title="Mark as complete (keeps it white even without a PDF, screenshot or note)">{ICONS["check"]}</button>'
         elif v.get("manual_complete"):
             complete_btn = f'<button data-act="complete" data-on="0" title="Undo manual complete">{ICONS["undo"]}</button>'
         pend = v.get("pending")
@@ -105,7 +105,7 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
                  + ('' if v["pdf"] else f'<button data-act="attach" title="Attach a PDF (or drop files here)">{ICONS["plus"]}</button>') +
                  f'<button data-act="note" title="Add a note">{ICONS["note"]}</button>'
                  f'<button data-act="delete" title="Delete entry">{ICONS["trash"]}</button></div>')
-    missing = [w for w, ok in (("PDF", v["pdf"]), ("image", v["images"])) if not ok]
+    missing = [w for w, ok in (("PDF", v["pdf"]), ("a screenshot or note", v["images"] or v.get("notes"))) if not ok]
     tip = (f' title="Incomplete: missing {" and ".join(missing)}"' if v.get("incomplete")
            else ' title="Marked complete manually"' if v.get("manual_complete") and missing else "")
     venue = (f'<div class="venue" title="{escape(v["venue"])}">{escape(v["venue"])}</div>'
@@ -190,10 +190,10 @@ def list_row(v: dict, dynamic: bool, static_prefix="", with_cat=False) -> str:
         src = (f"/files/{_q(cat)}/{_q(img)}" + (f"?v={ver}" if ver else "")) if dynamic else f"{static_prefix}{_q(cat)}/{_q(img)}"
         if dynamic:  # click: mark-up editor; the small buttons open the PDF / delete
             attach.append(f'<span class="limg" data-file="{escape(img)}"><img loading="lazy" src="{src}" alt="" '
-                          f'data-file="{escape(img)}" title="{escape(img)}: click to mark up">{open_pdf}'
+                          f'data-file="{escape(img)}" title="Click to mark up">{open_pdf}'
                           f'<button class="img-del" data-file="{escape(img)}" title="Delete this image">×</button></span>')
         else:
-            im = f'<img loading="lazy" src="{src}" alt="" title="{escape(img)}">'
+            im = f'<img loading="lazy" src="{src}" alt="">'
             attach.append(f'<a href="{pdf_href}">{im}</a>' if pdf_href else im)
     tools = ""
     if dynamic:
@@ -206,19 +206,23 @@ def list_row(v: dict, dynamic: bool, static_prefix="", with_cat=False) -> str:
                  f'<button data-act="edit" title="Edit (or double-click the row)">{ICONS["edit"]}</button>'
                  + ('' if v["pdf"] else f'<button data-act="attach" title="Attach a PDF">{ICONS["plus"]}</button>') +
                  f'<button data-act="delete" title="Delete entry">{ICONS["trash"]}</button></div>')
+    tools_head = tools.replace('<div class="tools">', '<div class="tools tools-head">', 1)  # the same toolbar at the row's start
     # Author | Year | Theme: the key itself, split over three cells (author right-aligned, theme left-aligned,
     # the dashes ride on author / theme, the year column is exactly four digits wide: no gaps) so the columns line up and still read as one key; click to copy it
     k_author, k_year, k_theme, k_suffix = BibUtils.analyse_citation_key(v["key"])
-    kd = f' data-key="{escape(v["key"])}" title="{escape(v["key"])}: click to copy"'
+    # the text sits in a span: only the text (not the whole cell) is the hover / click target
+    kd = f' data-key="{escape(v["key"])}" title="Click to copy"'
+    def kt(text): return f'<span class="ktext"{kd}>{escape(text)}</span>'
     if k_author:
-        kcells = (f'<td class="c-author kpart"{kd}>{escape(k_author)}-</td>'
-                  f'<td class="c-year kpart"{kd}>{escape(k_year)}</td>'
-                  f'<td class="c-theme kpart"{kd}>-{escape(k_theme)}{escape(k_suffix)}</td>')
+        kcells = (f'<td class="c-author kpart">{kt(k_author + "-")}</td>'
+                  f'<td class="c-year kpart">{kt(k_year)}</td>'
+                  f'<td class="c-theme kpart">{kt("-" + k_theme + k_suffix)}</td>')
     else:  # not an Author-Year-Theme key: show it whole
-        kcells = f'<td class="c-author kpart"{kd} colspan="3" style="text-align:left">{escape(v["key"])}</td>'
+        kcells = f'<td class="c-author kpart" colspan="3" style="text-align:left">{kt(v["key"])}</td>'
     return (f'<tr class="{cls}" data-key="{escape(v["key"])}" data-category="{escape(cat)}" data-theme="{escape(v["theme"])}" '
             f'data-q="{escape(_hay(v))}">'
-            f'<td class="c-star">{star}</td>'
+            # the hover toolbar at both ends of the row: right after the star, and over the attachments
+            f'<td class="c-star">{star}{tools_head}</td>'
             + kcells +
             (f'<td class="c-cat"><a class="cat-link" href="{_cat_href(cat, dynamic)}" target="_self">{escape(cat.replace("-", " "))}</a></td>' if with_cat else "") +
             f'<td class="c-venue" title="{escape(v.get("venue", ""))}">{escape(v.get("venue", ""))}</td>'
@@ -227,14 +231,17 @@ def list_row(v: dict, dynamic: bool, static_prefix="", with_cat=False) -> str:
             f'<td class="c-attach"><div class="lthumbs">{"".join(attach)}</div>{tools}</td></tr>')
 
 
-LIST_COLS = [("star", ""), ("author", "Author-"), ("year", "Year"), ("theme", "-Theme"), ("venue", "Venue"),
+LIST_COLS = [("star", '<span class="star-badge">★</span>'), ("author", "Author-"), ("year", "Year"), ("theme", "-Theme"), ("venue", "Venue"),
              ("title", "Title"), ("attach", "Attachments")]
 
 
 def list_view(views, dynamic, static_prefix="", with_cat=False) -> str:
     """with_cat: all-categories pages (home, search) add a Category column after the key."""
     cols = LIST_COLS[:4] + [("cat", "Category")] + LIST_COLS[4:] if with_cat else LIST_COLS
-    head = "".join(f'<th class="c-{c}" data-col="{c}"{"" if c in ("attach", "star") else " data-sort"}>{label}</th>' for c, label in cols)
+    # the star header sorts starred first (click again: last; third time: default order)
+    star_tip = ' title="Sort by star"'
+    head = "".join(f'<th class="c-{c}" data-col="{c}"{"" if c == "attach" else " data-sort"}'
+                   f'{star_tip if c == "star" else ""}>{label}</th>' for c, label in cols)
     rows = "".join(list_row(v, dynamic, static_prefix, with_cat) for v in views)
     return f'<div class="list-view"><table class="ltable"><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>'
 
@@ -377,12 +384,16 @@ FILTER_JS = """<script>
     for (var i = 0; i < terms.length; i++) if (hay.indexOf(terms[i]) < 0) return false;
     return true;
   }
+  // the filters belong to the browser tab: every page opened in it (category, All Entries, Landing Page, search)
+  // shares them while the tab is open (sessionStorage); a new tab starts at DEF
+  function skey(f) { return "bg-filter-" + f; }
+  try { for (var o in DEF) localStorage.removeItem("bg-filter-" + o); } catch (e) {}  // once saved per browser
   function state() {
     if (override) return override;
     var s = {};
     for (var f in DEF) {
       var v = null;
-      try { v = localStorage.getItem("bg-filter-" + f); } catch (e) {}
+      try { v = sessionStorage.getItem(skey(f)); } catch (e) {}
       s[f] = (v === "show" || v === "hide" || v === "only") ? v : DEF[f];
     }
     return s;
@@ -463,7 +474,7 @@ FILTER_JS = """<script>
     var b = e.target.closest && e.target.closest(".filter[data-f] button[data-v]");
     if (!b) return;
     override = null;
-    try { localStorage.setItem("bg-filter-" + b.closest(".filter").dataset.f, b.dataset.v); } catch (err) {}
+    try { sessionStorage.setItem(skey(b.closest(".filter").dataset.f), b.dataset.v); } catch (err) {}
     window.bgSyncFilter();
   });
   document.addEventListener("DOMContentLoaded", window.bgSyncFilter);
@@ -498,7 +509,7 @@ FILTER_JS = """<script>
 })();
 // Click a card's citation key to copy it (live and static pages).
 document.addEventListener("click", function (e) {
-  var k = e.target.closest && e.target.closest(".title-box h4 .s, .ltable td.kpart");
+  var k = e.target.closest && e.target.closest(".title-box h4 .s, .ltable .ktext");
   if (!k) return;
   e.preventDefault(); e.stopPropagation();
   var key = k.dataset.key || k.textContent.trim();
@@ -713,11 +724,13 @@ def page(title, sidebar, content, dynamic, category=""):
     script = ('<link rel="stylesheet" href="/static/imgedit.css"><script src="/static/icons.js" defer></script><script src="/static/imgedit.js" defer></script>'
               '<script src="/static/gallery.js" defer></script>' if dynamic else "") + FILTER_JS
     font_base = "/static/fonts/" if dynamic else "../server/static/fonts/"
-    script = f'<script src="{font_base[:-6]}hidescroll.js" defer></script>' + script
+    script = (f'<script src="{font_base[:-6]}hidescroll.js" defer></script>'
+              f'<script src="{font_base[:-6]}dropdown.js" defer></script>' + script)  # one dropdown look
     return f"""<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="{font_base[:-6]}app-icon.svg">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)}</title>
 <base target="_blank">

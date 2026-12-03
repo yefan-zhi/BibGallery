@@ -181,7 +181,7 @@ async function toggleEdit() {
   editPanel.id = "bg-panel";
   editPanel.innerHTML = `
     <div class="bg-head"><b>Edit metadata</b><button class="bg-x" title="Close (Esc)">×</button></div>
-    <label>Category</label><select id="bg-cat">${cats.map((c) => `<option${c.name === v.category ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
+    <label>Category</label><select id="bg-cat">${cats.map((c) => `<option${c.name === v.category ? " selected" : ""} data-note="${c.entries} ${c.entries === 1 ? "entry" : "entries"}">${esc(c.name)}</option>`).join("")}</select>
     <div class="bg-row">
       <div><label>Author (key)</label><input id="bg-a" value="${esc(p.author)}"></div>
       <div><label>Year</label><input id="bg-y" value="${esc(p.year)}"></div>
@@ -202,7 +202,7 @@ async function toggleEdit() {
   $p(".bg-x").onclick = closeEdit;
   const loadThemes = async () => {
     const ts = await jget("/api/themes?category=" + encodeURIComponent($p("#bg-cat").value));
-    $p("#bg-themes").innerHTML = ts.map((t) => `<option value="${esc(t.theme)}">`).join("");
+    $p("#bg-themes").innerHTML = ts.map((t) => `<option value="${esc(t.theme)}" label="${t.count} ${t.count === 1 ? "entry" : "entries"}">`).join("");
   };
   loadThemes();
   $p("#bg-cat").onchange = loadThemes;

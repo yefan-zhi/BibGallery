@@ -92,7 +92,7 @@ async function init() {
       });
       msg(`${r.key} · ${r.category}`);
     } else if (r.in_library) {
-      msg("This PDF is in the library folder but not linked to any entry. Use Tools → Clean up folders.", true);
+      msg("This PDF is in the library folder but not linked to any entry. Use Tools → Library clean up.", true);
     } else {
       const allowed = await chrome.extension.isAllowedFileSchemeAccess();
       if (!allowed) return msg("To import local PDFs, enable “Allow access to file URLs” for BibGallery in chrome://extensions.", true);

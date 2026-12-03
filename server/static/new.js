@@ -34,6 +34,7 @@ async function postWithPdf(path, body) {
 
 // After a save/link, this tab becomes the stored PDF in the BibGallery reader.
 function openStored(r) {
+  markRecent(r.key);
   const stray = params.get("cleanup");
   if (stray) {  // the library now holds a copy: retire the stray original (keepalive survives the navigation)
     fetch("/api/cleanup/trash", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
@@ -55,14 +56,37 @@ function idsFromText(t) {
   return out;
 }
 
+// Every page in the left card, to scroll through; a page is drawn when it comes into view (at the box's width, sharp)
+async function showPreview(doc) {
+  const box = $("#preview");
+  $("#pickpdf").hidden = true;  // the PDF is here: no file picker
+  const first = (await doc.getPage(1)).getViewport({ scale: 1 });
+  const canvases = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const c = document.createElement("canvas");
+    c.width = first.width; c.height = first.height;  // placeholder size until drawn
+    c.dataset.page = i; canvases.push(c);
+  }
+  box.replaceChildren(...canvases);
+  box.scrollTop = 0;
+  const io = new IntersectionObserver((seen) => {
+    for (const e of seen) {
+      if (!e.isIntersecting) continue;
+      const c = e.target; io.unobserve(c);
+      doc.getPage(+c.dataset.page).then((p) => {
+        const w = Math.max(box.clientWidth - 12, 100) * (devicePixelRatio || 1);
+        const vp = p.getViewport({ scale: w / p.getViewport({ scale: 1 }).width });
+        c.width = vp.width; c.height = vp.height;
+        return p.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+      }).catch(() => {});
+    }
+  }, { root: box, rootMargin: "400px 0px" });
+  canvases.forEach((c) => io.observe(c));
+}
+
 async function readPdf(data) {
   const doc = await pdfjsLib.getDocument({ data }).promise;
-  // preview page 1
-  const page = await doc.getPage(1);
-  const vp = page.getViewport({ scale: 0.6 });
-  const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
-  await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
-  $("#preview").replaceChildren(c);
+  showPreview(doc);  // not waited for
   // metadata + text
   const meta = await doc.getMetadata().catch(() => ({}));
   let text = "", bigLines = [];
@@ -103,6 +127,37 @@ function setBibKey(key) {
   ta.value = t.slice(0, m.index) + head + t.slice(end);
   if (focused) ta.setSelectionRange(a >= end ? a + delta : a, b >= end ? b + delta : b);
 }
+// set (or add / remove) one field in the BibTeX box without rewriting the rest (keeps the caret while typing)
+const BIB_VAL = String.raw`\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|"[^"]*"|\d+`;
+function setBibField(name, value) {
+  const ta = $("#bib"), t = ta.value;
+  if (!t.trim()) { fields[name] = value; ta.value = toBib(); return; }
+  const re = new RegExp(String.raw`([ \t]*\r?\n?[ \t]*)\b${name}\s*=\s*(?:${BIB_VAL})(\s*,)?`, "i");
+  const m = t.match(re);
+  let out;
+  if (m && value) out = t.slice(0, m.index) + `${m[1]}${name} = {${value}}${m[2] || ""}` + t.slice(m.index + m[0].length);
+  else if (m) {  // emptied: drop the field with its comma (the one after it, or before it if it was the last field)
+    let before = t.slice(0, m.index);
+    if (!m[2] && !/@\w+\s*\{[^,]*,\s*$/.test(before)) before = before.replace(/,\s*$/, "");
+    out = before + t.slice(m.index + m[0].length);
+  } else if (value) {
+    const end = t.lastIndexOf("}");
+    if (end < 0) return;
+    const body = t.slice(0, end).replace(/[\s,]*$/, "");
+    const sep = /@\w+\s*\{[^,]*,$/.test(body) ? "\n" : ",\n";  // no field yet: right after "@type{key,"
+    out = body + `${sep}\t${name} = {${value}}\n` + t.slice(end);
+  } else return;
+  if (out === t) return;
+  ta.value = out;
+  if (value) fields[name] = value; else delete fields[name];
+}
+const plainBib = (v) => String(v || "").replace(/[{}]/g, "").replace(/\s+/g, " ").trim();
+// the BibTeX's DOI and title into their inputs (not while the input is being typed in)
+function inputsFromBib(f) {
+  const set = (sel, v) => { const el = $(sel); if (document.activeElement !== el && v && el.value !== v) el.value = v; };
+  set("#ident", f.doi ? String(f.doi).replace(/^https?:\/\/(dx\.)?doi\.org\//i, "") : "");
+  set("#titleguess", plainBib(f.title));
+}
 function showType() {}  // the type is whatever the BibTeX says; not shown separately
 
 // ------------------------------------------------------------ key from the PDF's file name
@@ -116,7 +171,8 @@ async function detectFileKey(names) {
     fileKey = r;
     derived = { author: "", year: "" };
     $("#author").value = r.author; $("#year").value = r.year; $("#theme").value = r.theme;
-    if (r.category && !params.get("category") && r.category !== $("#cat").value) { $("#cat").value = r.category; await loadThemes(); }
+    $("#theme").classList.remove("dflt");
+    if (r.category && !params.get("category")) { $("#cat").classList.remove("dflt"); if (r.category !== $("#cat").value) { $("#cat").value = r.category; await loadThemes(); } }
     $("#keynote").innerHTML = r.taken
       ? `<div class="msg warn">The file name starts with <b>${esc(r.taken.key)}</b>, which is already in ${esc(r.taken.category)}: “${esc(r.taken.title)}”.${pdfTmp ? ` <button class="linkbtn" data-key="${esc(r.taken.key)}">${r.taken.pdf ? "Replace its PDF with this one" : "Link this PDF to it"}</button>` : ""}\nIf it is a different paper, save it as a new entry (key ${esc(r.key)}).</div>`
       : `<div class="muted">Key taken from the file name: ${esc(r.token)}</div>`;
@@ -152,7 +208,7 @@ function updateKey() {
 function showDups(d) {
   dupList = d || [];
   $("#dups").innerHTML = dupList.length
-    ? `<div class="msg warn">⚠ This looks like an entry already in the library:\n${dupList.map((x) => `• <a href="/c/${encodeURIComponent(x.category)}#${encodeURIComponent(x.theme)}" target="_blank">${esc(x.key)}</a> (${esc(x.category)}) — ${esc(x.title)}${pdfTmp ? ` <button class="linkbtn" data-key="${esc(x.key)}">${x.pdf ? "Replace its PDF with this one" : "Link this PDF to it"}</button>` : ""}`).join("\n")}\nIf it is a different paper, tick “Save even if duplicate”; the key gets a -2/-3 suffix automatically.</div>`
+    ? `<div class="msg warn">⚠ This looks like an entry already in the library:\n${dupList.map((x) => `• <a href="/c/${encodeURIComponent(x.category)}#${encodeURIComponent(x.theme)}" target="_blank">${esc(x.key)}</a> (${esc(x.category)}) — ${esc(x.title)}${pdfTmp ? ` <button class="linkbtn" data-key="${esc(x.key)}">${x.pdf ? "Replace its PDF with this one" : "Link this PDF to it"}</button>` : ""}`).join("\n")}\nIf it is a different paper, just save it (you will be asked to confirm); the key gets a -2/-3 suffix automatically.</div>`
     : "";
 }
 
@@ -169,6 +225,7 @@ function applyResult(r) {
   showDups(r.duplicates);
   $("#cands").innerHTML = "";
   $("#bib").value = toBib();
+  inputsFromBib(fields);
   updateKey();
 }
 
@@ -188,55 +245,64 @@ async function doLookup() {
     } else if (r.candidates.length) {
       candTitles = r.candidates.slice(0, 5).map((c) => ({ title: c.fields.title, doi: c.fields.doi }));
       suggestLinks(fields);
-      $("#lookmsg").textContent = "No identifier found; pick the matching record (or paste BibTeX):";
+      $("#lookmsg").textContent = "No identifier found; pick the matching record above (or paste BibTeX):";
       $("#cands").innerHTML = r.candidates.map((c, i) => `<div class="cand" data-i="${i}"><b>${esc(c.fields.title)}</b><br><span class="muted">${esc(c.fields.author || "")} · ${esc(c.fields.year || "")} · ${esc(c.fields.journal || c.fields.booktitle || "")} · ${esc(c.fields.doi || "")}</span></div>`).join("");
       $("#cands").onclick = (e) => { const el = e.target.closest(".cand"); if (el) { applyResult(r.candidates[+el.dataset.i]); $("#lookmsg").innerHTML = '<span class="ok">✓ Using selected record</span>'; } };
     } else {
-      $("#lookmsg").innerHTML = `<span class="warn">Lookup failed: ${esc(r.errors.join("; "))}\nPaste BibTeX below, or fill the BibTeX box by hand.</span>`;
-      $("#pastebox").open = true;
+      $("#lookmsg").innerHTML = `<span class="warn">Lookup failed: ${esc(r.errors.join("; "))}\nPaste BibTeX into the box above, or fill it by hand.</span>`;
     }
   } catch (e) {
     $("#lookmsg").innerHTML = `<span class="warn">${esc(e.message)}</span>`;
-    $("#pastebox").open = true;
   }
 }
 
-async function loadCategories() {
-  const cats = await api("categories");
-  const want = params.get("category");
-  $("#cat").innerHTML = cats.map((c) => `<option${c.name === want ? " selected" : ""}>${c.name}</option>`).join("") + `<option value="__new">＋ New category…</option>`;
+let catList = [], themeList = [];  // [{name, entries}], [{theme, count}]: what the two dropdowns offer
+async function loadCategories(name = params.get("category")) {
+  catList = await api("categories");
+  $("#cat").value = catList.some((c) => c.name === name) ? name : catList[0]?.name || "";
   await loadThemes();
 }
 async function loadThemes() {
-  if ($("#cat").value === "__new") {
-    const name = prompt("New category name (e.g. Shell-Structures):");
-    if (!name) { $("#cat").selectedIndex = 0; return loadThemes(); }
-    const r = await post("category/create", { name });
-    await loadCategoriesKeep(r.name);
-    return;
-  }
-  const ts = await api("themes?category=" + encodeURIComponent($("#cat").value));
-  $("#themes").innerHTML = ts.map((t) => `<option value="${esc(t.theme)}">${t.count} entries</option>`).join("");
+  themeList = await api("themes?category=" + encodeURIComponent($("#cat").value));
 }
-async function loadCategoriesKeep(name) {
-  const cats = await api("categories");
-  $("#cat").innerHTML = cats.map((c) => `<option${c.name === name ? " selected" : ""}>${c.name}</option>`).join("") + `<option value="__new">＋ New category…</option>`;
-  await loadThemes();
+async function newCategory() {
+  const name = prompt("New category name (e.g. Shell-Structures):")?.trim();
+  if (!name || !confirm(`Create the new category “${name}”?`)) return false;
+  const r = await post("category/create", { name });
+  await loadCategories(r.name);
+  return true;
 }
+
+// ------------------------------------------------------------ the category / theme dropdowns
+// drawn by the shared dropdown.js (one look on every page); the theme's list is every theme of the category
+// until something is typed, then the themes containing it
+const dropdown = (el, items, pick, opts) => window.bgDropdown(el, items, pick, opts);
+dropdown($("#cat"),
+  () => [...catList.map((c) => ({ value: c.name, note: `${c.entries} ${c.entries === 1 ? "entry" : "entries"}` })), { add: true, value: "", label: "＋ New category…" }],
+  async (it) => {
+    if (it.add) { if (!(await newCategory())) return; }
+    else if (it.value !== $("#cat").value) { $("#cat").value = it.value; await loadThemes(); }
+    confirmPick(["cat"]);
+    updateKey();
+  });
+dropdown($("#theme"),
+  () => themeList.map((t) => ({ value: t.theme, note: `${t.count} ${t.count === 1 ? "entry" : "entries"}` })),
+  (it) => { $("#theme").value = it.value; confirmPick(["theme"]); updateKey(); },
+  { typed: true, none: "No match: a new theme" });
 
 // ------------------------------------------------------------ wiring
 $("#lookup").onclick = doLookup;
-$("#cat").onchange = loadThemes;
 ["#author", "#year", "#theme"].forEach((s) => $(s).addEventListener("input", updateKey));
-// Editing the BibTeX box: type, author and year follow it (author/year only when the BibTeX's own
-// value changed, so a hand-edited key part is not overwritten by unrelated edits).
+// Editing (or pasting into) the BibTeX box: type, DOI, title, author and year follow it (author/year only when
+// the BibTeX's own value changed, so a hand-edited key part is not overwritten by unrelated edits); the key
+// does not: it is always made from author, year and theme. The other way round, see the inputs below.
 let bibTimer, bibSeq = 0;
-$("#bib").addEventListener("input", () => {
+function syncFromBib(delay = 400) {
   clearTimeout(bibTimer);
   bibTimer = setTimeout(async () => {
     const text = $("#bib").value, my = ++bibSeq;
     const p = fromBibText(text);
-    if (p.fields && Object.keys(p.fields).length) fields = p.fields;
+    if (p.fields && Object.keys(p.fields).length) { fields = p.fields; inputsFromBib(fields); }
     if (p.type) { entryType = p.type; showType(); }
     let r;
     try { r = await post("parse-bibtex", { bibtex: text.replace(/@(\w+)\s*\{\s*—?\s*,/, "@$1{tmp,") }); } catch { return; }
@@ -246,22 +312,16 @@ $("#bib").addEventListener("input", () => {
     derived = { author: r.author_part || "", year: r.year || "" };
     showDups(r.duplicates);
     updateKey();  // once author, year and theme are known, the box always carries that key (e.g. after a paste)
-  }, 400);
+  }, delay);
+}
+$("#bib").addEventListener("input", () => syncFromBib());
+// ...and the inputs write into the BibTeX: DOI, title and year (author part and theme only make the key)
+$("#ident").addEventListener("input", () => {
+  const v = $("#ident").value.trim(), d = idsFromText(v).doi;
+  if (d) setBibField("doi", d); else if (!v) setBibField("doi", "");  // an arXiv ID or a URL: Look up fetches its record
+  syncFromBib(600);
 });
-// Paste box: read as soon as something is pasted or typed
-let pasteTimer;
-$("#paste").addEventListener("input", () => {
-  clearTimeout(pasteTimer);
-  pasteTimer = setTimeout(async () => {
-    const t = $("#paste").value.trim();
-    if (!t) return ($("#pastemsg").textContent = "");
-    try {
-      applyResult(await post("parse-bibtex", { bibtex: t }));
-      $("#pastemsg").innerHTML = '<span class="ok">✓ Using pasted BibTeX</span>';
-      $("#lookmsg").textContent = "";
-    } catch (e) { $("#pastemsg").innerHTML = `<span class="warn">${esc(e.message)}</span>`; }
-  }, 400);
-});
+$("#year").addEventListener("input", () => { setBibField("year", $("#year").value.trim()); syncFromBib(600); });
 $("#pdffile").onchange = async () => {
   const f = $("#pdffile").files[0]; if (!f) return;
   const buf = await f.arrayBuffer();
@@ -276,8 +336,26 @@ $("#save").onclick = async () => {
   if (!key || key === "—") return ($("#savemsg").innerHTML = '<span class="warn">Fill author, year and theme first.</span>');
   const p = fromBibText($("#bib").value);
   try {
-    const body = { category: $("#cat").value, bibtex: $("#bib").value, key: p.key || key, force: $("#force").checked };
-    const r = pdfTmp ? await postWithPdf("entry/create", body) : await post("entry/create", { ...body, pdf_tmp: null });
+    // a theme the category does not have yet: only when confirmed
+    const theme = $("#theme").value.trim(), cat = $("#cat").value;
+    if (theme && !themeList.some((t) => t.theme === theme)) {
+      const near = themeList.find((t) => t.theme.toLowerCase() === theme.toLowerCase());
+      if (!confirm(`“${theme}” is a new theme in ${cat}.${near ? `\n(There is already “${near.theme}”.)` : ""}\nCreate it?`)) return;
+    }
+    // looks like an entry already in the library: save it as a new one only when confirmed
+    let force = false;
+    if (dupList.length) {
+      if (!confirm(`This looks like ${dupList.map((x) => x.key).join(", ")}, already in the library.\nSave it as a new entry anyway?`)) return;
+      force = true;
+    }
+    const create = (force) => { const body = { category: $("#cat").value, bibtex: $("#bib").value, key: p.key || key, force };
+      return pdfTmp ? postWithPdf("entry/create", body) : post("entry/create", { ...body, pdf_tmp: null }); };
+    let r;
+    try { r = await create(force); }
+    catch (e) {  // the server found a duplicate the page had not shown
+      if (force || !/^Duplicate of /.test(e.message) || !confirm(`${e.message.replace(/^Duplicate of /, "This looks like ")}, already in the library.\nSave it as a new entry anyway?`)) throw e;
+      r = await create(true);
+    }
     if (openStored(r)) return;
     const view = r.pdf ? `<a href="/view/${encodeURIComponent(r.category)}/${encodeURIComponent(r.pdf)}">open in reader (screenshots)</a> · ` : "";
     $("#savemsg").innerHTML = `<div class="ok">✓ Saved <b>${esc(r.key)}</b> to ${esc(r.category)}.\n${view}<a href="/c/${encodeURIComponent(r.category)}#${encodeURIComponent(r.theme)}">open gallery</a></div>`;
@@ -300,13 +378,15 @@ async function analyse(data) {
 }
 
 (async function init() {
-  $("#src").textContent = params.get("cleanup") ? `From the library folder: ${params.get("cleanup")} (moved to .trash once saved)`
-    : srcUrl ? "From: " + srcUrl : "";
+  $("#src").textContent = params.get("cleanup") ? `Library folder: ${params.get("cleanup")} (moved to .trash once saved)` : srcUrl;
+  $("#src").title = srcUrl || "";
+  if (pdfTmp) $("#pickpdf").hidden = true;  // the PDF came with the page  // the whole URL when it is cut to three lines
   await loadCategories();
   $("#bib").value = toBib();
   showType();
   const base = (u) => { try { return decodeURIComponent(new URL(u).pathname.split("/").pop()); } catch { return ""; } };
   await detectFileKey([(params.get("cleanup") || "").split("/").pop(), base(srcUrl), params.get("title")]);
+  applyDefaults();  // once the recent themes are in (not waited for)
   const fromUrl = idsFromText(srcUrl);
   if (pdfTmp) {
     const buf = await (await fetch("/tmp/" + pdfTmp)).arrayBuffer();
@@ -326,20 +406,73 @@ function sim(a, b) { const A = words(a), B = words(b); if (!A.size || !B.size) r
 const normDoi = (d) => String(d || "").toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//, "").trim();
 function linkRow(x, sugg) {
   return `<div class="lrow${sugg ? " sugg" : ""}"><div class="lt"><b>${esc(x.key)}</b> · ${esc(x.category)}<span title="${esc(x.title)}">${esc(x.title)}</span></div>
-    <button class="linkbtn" data-key="${esc(x.key)}"${x.pdf ? ` title="Has a PDF: ${esc(x.pdf)}"` : ""}>${x.pdf ? "Replace PDF" : "Link PDF"}</button></div>`;
+    <button class="linkbtn" data-key="${esc(x.key)}"${x.pdf ? ` title="Has a PDF"` : ""}>${x.pdf ? "Replace PDF" : "Link PDF"}</button></div>`;
 }
-// the last entries used in the gallery (clicked, images viewed, PDF opened…), newest first; see markRecent in gallery.js
+// the last entries used in the gallery (clicked, images viewed, PDF opened…) or saved / linked here, newest first;
+// see markRecent in gallery.js. The first three are offered for linking, their themes as quick picks for a new entry.
 async function showRecent() {
   let keys = [];
   try { keys = JSON.parse(localStorage.getItem("bg-recent") || "[]"); } catch {}
-  const got = [];
-  for (const k of keys) {
-    if (got.length >= 3) break;
-    try { got.push(await api("entry?key=" + encodeURIComponent(k))); } catch {}  // deleted or renamed: skip
+  const got = (await Promise.all(keys.map((k) => api("entry?key=" + encodeURIComponent(k)).catch(() => null)))).filter(Boolean);  // deleted or renamed: skip
+  $("#linkrecent").innerHTML = got.length ? `<label>Recently used</label>` + got.slice(0, 3).map((x) => linkRow(x, false)).join("") : "";
+  const seen = new Set(), themes = [];
+  for (const x of got) {
+    const id = x.category + "\t" + x.theme;
+    if (x.theme && !seen.has(id)) { seen.add(id); themes.push(x); }
   }
-  $("#linkrecent").innerHTML = got.length ? `<label>Recently used</label>` + got.map((x) => linkRow(x, false)).join("") : "";
+  recentReady(themes);
+  $("#themerecent").innerHTML = themes.length ? `<span class="muted">Recently used:</span>` + themes.slice(0, 4).map((x) =>
+    `<button type="button" class="tchip" data-cat="${esc(x.category)}" data-theme="${esc(x.theme)}">${esc(x.theme)} <span class="c">· ${esc(x.category)}</span></button>`).join("") : "";
+}
+// a recent theme: its category and theme in one click
+async function useTheme(cat, theme) {
+  if ($("#cat").value !== cat && catList.some((c) => c.name === cat)) { $("#cat").value = cat; await loadThemes(); }
+  $("#theme").value = theme;
+  updateKey();
+}
+$("#themerecent").addEventListener("click", async (e) => {
+  const b = e.target.closest(".tchip");
+  if (!b) return;
+  await useTheme(b.dataset.cat, b.dataset.theme);
+  confirmPick();
+});
+// Defaults: category and theme of the most recent theme (within the category the page was opened for, if any),
+// shown pale yellow until changed or picked. Not when the PDF's file name gave the key, or either was set already.
+let recentReady;
+const recentLoaded = new Promise((r) => { recentReady = r; });
+const picked = { cat: false, theme: false };
+function confirmPick(which = ["cat", "theme"]) { for (const w of which) { picked[w] = true; $("#" + w).classList.remove("dflt"); } }
+$("#theme").addEventListener("input", () => confirmPick(["theme"]));
+// a hint at the bottom of New entry while category / theme are still the yellow defaults
+function showDefaultHint() { $("#dflthint").hidden = !document.querySelector("#cat.dflt, #theme.dflt"); }
+new MutationObserver(showDefaultHint).observe($("#cat"), { attributes: true, attributeFilter: ["class"] });
+new MutationObserver(showDefaultHint).observe($("#theme"), { attributes: true, attributeFilter: ["class"] });
+async function applyDefaults() {
+  const themes = await recentLoaded;
+  if (fileKey || picked.cat || picked.theme || $("#theme").value) return;
+  const want = params.get("category");
+  const t = want ? themes.find((x) => x.category === want) : themes[0];
+  if (!t) return;
+  await useTheme(t.category, t.theme);
+  if (!want) $("#cat").classList.add("dflt");
+  $("#theme").classList.add("dflt");
+}
+function markRecent(key) {  // as in gallery.js: an entry saved or linked here counts as used
+  if (!key) return;
+  try {
+    const list = JSON.parse(localStorage.getItem("bg-recent") || "[]").filter((k) => k !== key);
+    localStorage.setItem("bg-recent", JSON.stringify([key, ...list].slice(0, 20)));
+  } catch {}
 }
 let promptDismissed = false;
+// New entry folds away while the PDF looks like an entry already in the library, unless its header was clicked
+let newTouched = false;
+$("#newsec > summary").addEventListener("click", () => { newTouched = true; });
+function foldNew(fold) {
+  const sec = $("#newsec");
+  if (fold) { sec.classList.add("auto-folded"); if (!newTouched) sec.open = false; $("#linkcard").open = true; }  // the match prompt is in there
+  else if (sec.classList.contains("auto-folded")) { sec.classList.remove("auto-folded"); if (!newTouched) sec.open = true; }
+}
 // Is the PDF already in the library? Same DOI, or a similar title (the title read from the PDF, the looked-up
 // record's, or a candidate record's), against every entry: one with a PDF already is offered for replacing.
 function suggestLinks(f) {
@@ -357,7 +490,7 @@ function suggestLinks(f) {
 }
 function showPrompt(scored) {
   const el = $("#linkprompt");
-  if (promptDismissed || !scored.length || !pdfTmp) { el.style.display = "none"; return; }
+  if (promptDismissed || !scored.length || !pdfTmp) { el.style.display = "none"; foldNew(false); return; }
   const best = scored[0], x = best.x;
   const why = best.doi ? "Same DOI" : `Title match ${Math.round(Math.min(best.s, 1) * 100)}%`;
   el.innerHTML = `
@@ -368,7 +501,8 @@ function showPrompt(scored) {
       <button id="lp-no">No, it's a new paper</button></div>
     ${scored.length > 1 ? `<div class="others">Or: ${scored.slice(1).map((o) => `<a class="linkbtn" data-key="${esc(o.x.key)}">${esc(o.x.key)}</a>`).join(" · ")}</div>` : ""}`;
   el.style.display = "";
-  $("#lp-no").onclick = () => { promptDismissed = true; el.style.display = "none"; };
+  foldNew(true);
+  $("#lp-no").onclick = () => { promptDismissed = true; el.style.display = "none"; newTouched = false; foldNew(false); $("#newsec").open = true; };
 }
 function searchLinks() {
   const q = $("#linkq").value.trim().toLowerCase();
