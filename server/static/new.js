@@ -1,5 +1,6 @@
 // New-entry page. Query params: tmp=<uploaded pdf id>, url=<source url>, title=<tab title>, category=<preselect>,
-// cleanup=<Library-relative path of a stray PDF (folder clean-up); it goes to .trash once saved or linked>
+// cleanup=<Library-relative path of a stray PDF (folder clean-up); it goes to .trash once saved or linked>,
+// page=<uploaded JSON id>: what a web page says about itself (see pageMetaInTab in the extension)
 import * as pdfjsLib from "/static/pdfjs/build/pdf.mjs";
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/static/pdfjs/build/pdf.worker.mjs";
 
@@ -12,6 +13,10 @@ let fields = {};
 let entryType = "article";  // always the type written in the BibTeX
 let derived = { author: "", year: "" };  // what the BibTeX last gave, so hand edits of author/year survive
 let dupList = [];
+// importing a .bib file one entry at a time (see import.js): {file, items: [{bibtex, title}], i, added, skipped,
+// cat, theme}. Each entry is this page with its BibTeX filled in; category and theme carry over from the last save.
+let importQ = null;
+if (params.get("import")) { try { importQ = JSON.parse(sessionStorage.getItem("bg-import") || "null"); } catch {} }
 
 async function api(path, opts = {}) {
   const r = await fetch("/api/" + path, opts);
@@ -181,6 +186,8 @@ async function detectFileKey(names) {
   }
   return null;
 }
+// 'Author-2020-Some-Theme-2' -> 'Some-Theme' (as analyse_citation_key on the server)
+function themeOfKey(k) { const m = String(k || "").match(/-(\d{4})-(.+)$/); return m ? m[2].replace(/-\d+$/, "") : ""; }
 function fromBibText(t) {
   // light parser for the editable box: @type{key, field = {value}, ...}
   const head = t.match(/@(\w+)\s*\{\s*([^,\s]*)\s*,/);
@@ -327,6 +334,7 @@ $("#pdffile").onchange = async () => {
   const buf = await f.arrayBuffer();
   pdfBytes = buf.slice(0);
   pdfTmp = (await api("tmp", { method: "POST", body: buf })).id;
+  if (importQ) { readPdf(new Uint8Array(buf)).catch(() => {}); return; }
   await detectFileKey([f.name]);
   await analyse(new Uint8Array(buf));
 };
@@ -336,8 +344,9 @@ $("#save").onclick = async () => {
   if (!key || key === "—") return ($("#savemsg").innerHTML = '<span class="warn">Fill author, year and theme first.</span>');
   const p = fromBibText($("#bib").value);
   try {
-    // a theme the category does not have yet: only when confirmed
-    const theme = $("#theme").value.trim(), cat = $("#cat").value;
+    // a theme the category does not have yet: only when confirmed. The theme is the one in the key that is saved
+    // (the typed text cleaned: "Digital Concrete" -> "Digital-Concrete"), as the server reads it.
+    const theme = themeOfKey(p.key || key) || $("#theme").value.trim(), cat = $("#cat").value;
     if (theme && !themeList.some((t) => t.theme === theme)) {
       const near = themeList.find((t) => t.theme.toLowerCase() === theme.toLowerCase());
       if (!confirm(`“${theme}” is a new theme in ${cat}.${near ? `\n(There is already “${near.theme}”.)` : ""}\nCreate it?`)) return;
@@ -356,6 +365,7 @@ $("#save").onclick = async () => {
       if (force || !/^Duplicate of /.test(e.message) || !confirm(`${e.message.replace(/^Duplicate of /, "This looks like ")}, already in the library.\nSave it as a new entry anyway?`)) throw e;
       r = await create(true);
     }
+    if (importQ) { markRecent(r.key); return importNext(true, themeOfKey(r.key)); }
     if (openStored(r)) return;
     const view = r.pdf ? `<a href="/view/${encodeURIComponent(r.category)}/${encodeURIComponent(r.pdf)}">open in reader (screenshots)</a> · ` : "";
     $("#savemsg").innerHTML = `<div class="ok">✓ Saved <b>${esc(r.key)}</b> to ${esc(r.category)}.\n${view}<a href="/c/${encodeURIComponent(r.category)}#${encodeURIComponent(r.theme)}">open gallery</a></div>`;
@@ -384,6 +394,7 @@ async function analyse(data) {
   await loadCategories();
   $("#bib").value = toBib();
   showType();
+  if (importQ) return startImportEntry();
   const base = (u) => { try { return decodeURIComponent(new URL(u).pathname.split("/").pop()); } catch { return ""; } };
   await detectFileKey([(params.get("cleanup") || "").split("/").pop(), base(srcUrl), params.get("title")]);
   applyDefaults();  // once the recent themes are in (not waited for)
@@ -392,10 +403,52 @@ async function analyse(data) {
     const buf = await (await fetch("/tmp/" + pdfTmp)).arrayBuffer();
     pdfBytes = buf.slice(0);
     await analyse(new Uint8Array(buf));
+  } else if (params.get("page")) {
+    await fromPage(params.get("page"), fromUrl);
   } else if (fromUrl.doi || fromUrl.arxiv) {
     $("#ident").value = fromUrl.doi || fromUrl.arxiv; doLookup();
   }
 })();
+
+// ------------------------------------------------------------ a web page (no PDF): its own metadata
+async function fromPage(id, fromUrl) {
+  let m;
+  try { m = await (await fetch("/tmp/" + id)).json(); }
+  catch { return ($("#lookmsg").innerHTML = '<span class="warn">The page data has expired: add the page again from the extension.</span>'); }
+  $("#bib").value = bibFromPage(m);
+  syncFromBib(0);
+  const doi = idsFromText(m.doi || "").doi || fromUrl.doi, arxiv = m.arxiv || fromUrl.arxiv;
+  if (doi || arxiv) {  // a registered record is better than the page's tags; the page's BibTeX stays if it fails
+    $("#ident").value = doi || arxiv;
+    await doLookup();
+    if (!/Found via/.test($("#lookmsg").textContent)) { $("#bib").value = bibFromPage(m); syncFromBib(0); }
+  } else {
+    $("#lookmsg").innerHTML = '<span class="ok">✓ From the page itself: check the fields</span>';
+  }
+}
+
+function bibFromPage(m) {
+  const clean = (v) => String(v || "").replace(/[{}]/g, "").replace(/\s+/g, " ").trim();
+  // "Last, First" stays; "First Last" stays too (BibTeX reads both); "A and B" is the list form
+  const authors = [...new Set((m.authors || []).map(clean).filter(Boolean))];
+  const d = clean(m.date), year = (d.match(/\b(1[5-9]|20)\d{2}\b/) || [""])[0];
+  const mm = d.match(/^\d{4}[-/](\d{1,2})/), months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+  const month = mm ? months[+mm[1] - 1] : "";
+  const pages = m.firstpage ? clean(m.firstpage) + (m.lastpage ? "--" + clean(m.lastpage) : "") : "";
+  const today = new Date().toISOString().slice(0, 10);
+  let type = "misc";
+  const f = { title: clean(m.title), author: authors.join(" and "), year, month };
+  if (m.journal) { type = "article"; Object.assign(f, { journal: clean(m.journal), volume: clean(m.volume), number: clean(m.issue), pages }); }
+  else if (m.conference) { type = "inproceedings"; Object.assign(f, { booktitle: clean(m.conference), pages }); }
+  else if (m.thesis) { type = "phdthesis"; f.school = clean(m.institution); }
+  else if (m.report) { type = "techreport"; f.institution = clean(m.institution); }
+  else if (m.book) { type = "incollection"; Object.assign(f, { booktitle: clean(m.book), pages }); }
+  else f.howpublished = clean(m.site);
+  Object.assign(f, { publisher: type === "misc" ? "" : clean(m.publisher), doi: idsFromText(m.doi || "").doi || "",
+                     url: m.url, urldate: today, abstract: clean(m.abstract) });
+  const body = Object.entries(f).filter(([, v]) => v).map(([k, v]) => `\t${k} = {${v}}`).join(",\n");
+  return `@${type}{—,\n${body}\n}`;
+}
 
 // ------------------------------------------------------------ link to an existing entry (no PDF yet)
 let entries = [];  // every entry in the library (with .pdf when it has one)
@@ -547,3 +600,37 @@ async function initLinks() {
   $("#titleguess").addEventListener("change", () => suggestLinks(fields));
 }
 initLinks();
+
+// ------------------------------------------------------------ importing a .bib file, one entry at a time
+function importBar(html) { $("#importbar").innerHTML = html; $("#importbar").hidden = false; $("#importlink").hidden = true; }
+async function startImportEntry() {
+  const q = importQ, it = q.items[q.i];
+  if (!it) return importFinished();
+  importBar(`<span class="it">Importing <b>${esc(q.file)}</b>: entry ${q.i + 1} of ${q.items.length}${q.added || q.skipped ? ` (${q.added} saved, ${q.skipped} skipped)` : ""}</span>
+    <button id="imskip" title="Leave this entry out and go to the next">Skip</button><button id="imstop" title="End the import here">Stop</button>`);
+  $("#imskip").onclick = () => importNext(false);
+  $("#imstop").onclick = () => importFinished(true);
+  if (q.cat && catList.some((c) => c.name === q.cat)) {  // the previous entry's category and theme
+    if ($("#cat").value !== q.cat) { $("#cat").value = q.cat; await loadThemes(); }
+    if (q.theme) $("#theme").value = q.theme;
+    confirmPick();
+  } else applyDefaults();
+  $("#bib").value = it.bibtex;
+  syncFromBib(0);
+}
+function importNext(saved, theme) {
+  const q = importQ;
+  if (saved) { q.added++; q.cat = $("#cat").value; q.theme = theme || $("#theme").value.trim(); } else q.skipped++;
+  q.i++;
+  sessionStorage.setItem("bg-import", JSON.stringify(q));
+  location.reload();  // a clean page for the next entry
+}
+function importFinished(stopped = false) {
+  const q = importQ, left = q.items.length - q.i;
+  sessionStorage.removeItem("bg-import");
+  importQ = null;
+  const cat = q.cat ? ` · <a href="/c/${encodeURIComponent(q.cat)}">open ${esc(q.cat)}</a>` : "";
+  importBar(`<span class="it">${stopped ? "Import stopped" : "Import finished"}: <b>${q.added}</b> saved, ${q.skipped} skipped${stopped && left ? `, ${left} not done` : ""} (${esc(q.file)})${cat}</span>`);
+  history.replaceState(null, "", "/new");
+  $("#bib").value = ""; fields = {}; $("#bib").value = toBib();
+}

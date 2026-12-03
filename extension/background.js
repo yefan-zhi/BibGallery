@@ -11,15 +11,9 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
         const id = await uploadTmp(buf);
         const q = new URLSearchParams({ tmp: id, url, title: msg.title || "" });
         const target = (await serverUrl()) + "/new?" + q.toString();
-        // replace the online PDF's tab with the save page (no extra tab)
-        if (msg.tabId == null) {
-          await chrome.tabs.create({ url: target });
-        } else {
-          // close the PDF tab and open the save page in its place (online and local PDFs alike)
-          const old = await chrome.tabs.get(msg.tabId);
-          await chrome.tabs.create({ url: target, index: old.index + 1, windowId: old.windowId, active: true });
-          await chrome.tabs.remove(msg.tabId).catch(() => {});
-        }
+        // the save page opens right after the PDF's tab, which stays open
+        const old = msg.tabId == null ? null : await chrome.tabs.get(msg.tabId).catch(() => null);
+        await chrome.tabs.create(old ? { url: target, index: old.index + 1, windowId: old.windowId, active: true } : { url: target });
         reply({ ok: true });
       } else if (msg.type === "capture") {
         const dataUrl = await chrome.tabs.captureVisibleTab(msg.windowId, { format: "png" });

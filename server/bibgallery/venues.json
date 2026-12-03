@@ -1,0 +1,1004 @@
+{
+  "_comment": [
+    "Venue names on the cards (util.short_venue). Patterns are Python regular expressions, matched case-insensitively.",
+    "journals: every spelling of one journal (full name, ISO-4 abbreviation, with or without the acronym) -> one short name; matched on the whole cleaned name.",
+    "conferences: well-known meetings whose bib entries rarely carry the acronym -> the acronym; matched anywhere in the name.",
+    "meeting_words / journal_words: a name with a meeting word and no journal word is a conference.",
+    "small_words: kept lower case in titles. not_acronyms: all-caps words that are not a conference's name. organisations: left out of initial-letter acronyms.",
+    "journal_names: {short, names}: every plain spelling of a journal -> its short name. Matched on the whole name, ignoring case, punctuation, '&' vs 'and' and a leading 'The'. The easy way to add a journal.",
+    "conference_names: {short, names}: a meeting's name (or part of it) -> its short name; found anywhere in the book title, same ignoring rules."
+  ],
+  "journals": [
+    [
+      "^acm trans(?:actions|\\.)? (?:on )?graph(?:ics|\\.)?(?:\\s*\\(tog\\))?$",
+      "ACM TOG"
+    ],
+    [
+      "^ieee trans(?:actions|\\.)? (?:on )?vis(?:ualization|\\.)? (?:and |& )?comput(?:er|\\.)? graph(?:ics|\\.)?(?:\\s*\\(tvcg\\))?$",
+      "IEEE TVCG"
+    ],
+    [
+      "^acm trans(?:actions|\\.)? (?:on )?comput(?:er|\\.)?[- ]hum(?:an|\\.)? interact(?:ion|\\.)?(?:\\s*\\(tochi\\))?$",
+      "ACM TOCHI"
+    ],
+    [
+      "^acm trans(?:actions|\\.)? (?:on )?math(?:ematical|\\.)? softw(?:are|\\.)?(?:\\s*\\(toms\\))?$",
+      "ACM TOMS"
+    ],
+    [
+      "^proc(?:eedings|\\.)? (?:of )?(?:the )?acm (?:on )?comput(?:er|\\.)? graph(?:ics|\\.)? (?:and )?interact(?:ive|\\.)? tech(?:niques|\\.)?$",
+      "PACMCGIT"
+    ],
+    [
+      "^ieee trans(?:actions|\\.)? (?:on )?robot(?:ics|\\.)?$",
+      "IEEE T-RO"
+    ],
+    [
+      "^ieee robot(?:ics|\\.)? (?:and |& )?autom(?:ation|\\.)? lett(?:ers|\\.)?$",
+      "IEEE RA-L"
+    ],
+    [
+      "^(?:the )?int(?:ernational|\\.)? j(?:ournal|\\.)? (?:of )?robot(?:ics|\\.)? res(?:earch|\\.)?$",
+      "IJRR"
+    ],
+    [
+      "^proc(?:eedings|\\.)? (?:of )?(?:the )?nat(?:ional|\\.)? acad(?:emy|\\.)? (?:of )?sci(?:ences|\\.)?(?: of the united states of america| u\\.?s\\.?a\\.?)?$|^pnas$",
+      "PNAS"
+    ],
+    [
+      "^j(?:ournal|\\.)? (?:of )?(?:the )?int(?:ernational|\\.)? assoc(?:iation|\\.)? (?:for )?shell (?:and |& )?spat(?:ial|\\.)? struct(?:ures|\\.)?(?:\\s*\\(j\\.? ?iass\\))?$",
+      "J. IASS"
+    ],
+    [
+      "^comput(?:er|\\.)? graph(?:ics|\\.)? forum$|^comput\\. graph\\. forum$",
+      "Computer Graphics Forum"
+    ],
+    [
+      "^prog(?:ress|\\.)? (?:in )?addit(?:ive|\\.)? manuf(?:acturing|\\.)?$",
+      "Progress in Additive Manufacturing"
+    ],
+    [
+      "^addit(?:ive|\\.)? manuf(?:acturing|\\.)?$",
+      "Additive Manufacturing"
+    ],
+    [
+      "^3d print(?:ing|\\.)? (?:and |& )?addit(?:ive|\\.)? manuf(?:acturing|\\.)?$",
+      "3D Printing and Additive Manufacturing"
+    ],
+    [
+      "^autom(?:ation|\\.)? (?:in )?constr(?:uction|\\.)?$",
+      "Automation in Construction"
+    ],
+    [
+      "^comput(?:er|\\.)?[- ]aided des(?:ign|\\.)?$",
+      "Computer-Aided Design"
+    ],
+    [
+      "^comput(?:er|\\.)?[- ]aided geom(?:etric|\\.)? des(?:ign|\\.)?$",
+      "Computer Aided Geometric Design"
+    ],
+    [
+      "^comput(?:ers|\\.)? (?:and |& )?graph(?:ics|\\.)?$",
+      "Computers & Graphics"
+    ],
+    [
+      "^comput(?:er|\\.)? methods (?:in )?appl(?:ied|\\.)? mech(?:anics|\\.)? (?:and )?eng(?:ineering|\\.)?$",
+      "Computer Methods in Applied Mechanics and Engineering"
+    ],
+    [
+      "^struct(?:ural|\\.)? (?:and )?multidiscip(?:linary|\\.)? optim(?:ization|\\.)?$",
+      "Structural and Multidisciplinary Optimization"
+    ],
+    [
+      "^virtual (?:and )?phys(?:ical|\\.)? prototyp(?:ing|\\.)?$",
+      "Virtual and Physical Prototyping"
+    ],
+    [
+      "^nexus netw(?:ork|\\.)? j(?:ournal|\\.)?$",
+      "Nexus Network Journal"
+    ],
+    [
+      "^commun(?:ications|\\.)? (?:of )?(?:the )?acm$",
+      "Communications of the ACM"
+    ],
+    [
+      "^discrete (?:and |& )?comput(?:ational|\\.)? geom(?:etry|\\.)?$",
+      "Discrete & Computational Geometry"
+    ]
+  ],
+  "conferences": [
+    [
+      "association for computer.aided design in architecture",
+      "ACADIA"
+    ],
+    [
+      "computer.aided architectural design research in asia",
+      "CAADRIA"
+    ],
+    [
+      "education and research in computer.aided architectural design in europe",
+      "eCAADe"
+    ],
+    [
+      "computer graphics and interactive techniques",
+      "SIGGRAPH"
+    ],
+    [
+      "robotic fabrication in architecture",
+      "RobArch"
+    ],
+    [
+      "advances in architectural geometry",
+      "AAG"
+    ],
+    [
+      "simulation for architecture and urban design",
+      "SimAUD"
+    ],
+    [
+      "design modell?ing symposium",
+      "DMS"
+    ],
+    [
+      "symposium on computational fabrication",
+      "SCF"
+    ],
+    [
+      "symposium on solid modeling",
+      "SM"
+    ],
+    [
+      "non.photorealistic animation and rendering",
+      "NPAR"
+    ],
+    [
+      "solid freeform fabrication",
+      "SFF"
+    ],
+    [
+      "symposium on biomedical imaging",
+      "ISBI"
+    ],
+    [
+      "origami (?:in )?science",
+      "OSME"
+    ],
+    [
+      "shell and spatial structures",
+      "IASS"
+    ],
+    [
+      "^fabricate\\b",
+      "FABRICATE"
+    ]
+  ],
+  "journal_names": [
+    {
+      "short": "AER",
+      "names": [
+        "American Economic Review",
+        "Am. Econ. Rev."
+      ]
+    },
+    {
+      "short": "AER: Insights",
+      "names": [
+        "American Economic Review: Insights",
+        "Am. Econ. Rev. Insights"
+      ]
+    },
+    {
+      "short": "AEA P&P",
+      "names": [
+        "AEA Papers and Proceedings",
+        "AEA Pap. Proc.",
+        "American Economic Review: Papers and Proceedings",
+        "Am. Econ. Rev. Pap. Proc."
+      ]
+    },
+    {
+      "short": "QJE",
+      "names": [
+        "Quarterly Journal of Economics",
+        "Q. J. Econ."
+      ]
+    },
+    {
+      "short": "JPE",
+      "names": [
+        "Journal of Political Economy",
+        "J. Polit. Econ.",
+        "J. Political Econ."
+      ]
+    },
+    {
+      "short": "REStud",
+      "names": [
+        "Review of Economic Studies",
+        "Rev. Econ. Stud."
+      ]
+    },
+    {
+      "short": "REStat",
+      "names": [
+        "Review of Economics and Statistics",
+        "Rev. Econ. Stat."
+      ]
+    },
+    {
+      "short": "JEL",
+      "names": [
+        "Journal of Economic Literature",
+        "J. Econ. Lit."
+      ]
+    },
+    {
+      "short": "JEP",
+      "names": [
+        "Journal of Economic Perspectives",
+        "J. Econ. Perspect."
+      ]
+    },
+    {
+      "short": "EJ",
+      "names": [
+        "Economic Journal",
+        "Econ. J."
+      ]
+    },
+    {
+      "short": "JEEA",
+      "names": [
+        "Journal of the European Economic Association",
+        "J. Eur. Econ. Assoc."
+      ]
+    },
+    {
+      "short": "AEJ: Applied",
+      "names": [
+        "American Economic Journal: Applied Economics",
+        "Am. Econ. J. Appl. Econ."
+      ]
+    },
+    {
+      "short": "AEJ: Policy",
+      "names": [
+        "American Economic Journal: Economic Policy",
+        "Am. Econ. J. Econ. Policy"
+      ]
+    },
+    {
+      "short": "AEJ: Macro",
+      "names": [
+        "American Economic Journal: Macroeconomics",
+        "Am. Econ. J. Macroecon."
+      ]
+    },
+    {
+      "short": "AEJ: Micro",
+      "names": [
+        "American Economic Journal: Microeconomics",
+        "Am. Econ. J. Microecon."
+      ]
+    },
+    {
+      "short": "JME",
+      "names": [
+        "Journal of Monetary Economics",
+        "J. Monet. Econ."
+      ]
+    },
+    {
+      "short": "JPubE",
+      "names": [
+        "Journal of Public Economics",
+        "J. Public Econ."
+      ]
+    },
+    {
+      "short": "JDE",
+      "names": [
+        "Journal of Development Economics",
+        "J. Dev. Econ."
+      ]
+    },
+    {
+      "short": "JoE",
+      "names": [
+        "Journal of Econometrics",
+        "J. Econom.",
+        "J. Econometrics"
+      ]
+    },
+    {
+      "short": "JOLE",
+      "names": [
+        "Journal of Labor Economics",
+        "J. Labor Econ."
+      ]
+    },
+    {
+      "short": "JIE",
+      "names": [
+        "Journal of International Economics",
+        "J. Int. Econ."
+      ]
+    },
+    {
+      "short": "RJE",
+      "names": [
+        "RAND Journal of Economics",
+        "RAND J. Econ."
+      ]
+    },
+    {
+      "short": "JET",
+      "names": [
+        "Journal of Economic Theory",
+        "J. Econ. Theory"
+      ]
+    },
+    {
+      "short": "GEB",
+      "names": [
+        "Games and Economic Behavior",
+        "Games Econ. Behav."
+      ]
+    },
+    {
+      "short": "JEBO",
+      "names": [
+        "Journal of Economic Behavior & Organization",
+        "J. Econ. Behav. Organ."
+      ]
+    },
+    {
+      "short": "JEG",
+      "names": [
+        "Journal of Economic Growth",
+        "J. Econ. Growth"
+      ]
+    },
+    {
+      "short": "JUE",
+      "names": [
+        "Journal of Urban Economics",
+        "J. Urban Econ."
+      ]
+    },
+    {
+      "short": "JEDC",
+      "names": [
+        "Journal of Economic Dynamics and Control",
+        "J. Econ. Dyn. Control"
+      ]
+    },
+    {
+      "short": "Annual Review of Economics",
+      "names": [
+        "Annual Review of Economics",
+        "Annu. Rev. Econ."
+      ]
+    },
+    {
+      "short": "BPEA",
+      "names": [
+        "Brookings Papers on Economic Activity",
+        "Brookings Pap. Econ. Act."
+      ]
+    },
+    {
+      "short": "JCE",
+      "names": [
+        "Journal of Comparative Economics",
+        "J. Comp. Econ."
+      ]
+    },
+    {
+      "short": "CER",
+      "names": [
+        "China Economic Review",
+        "China Econ. Rev."
+      ]
+    },
+    {
+      "short": "NBER Working Paper",
+      "names": [
+        "NBER Working Paper",
+        "NBER Working Papers",
+        "NBER Working Paper Series",
+        "National Bureau of Economic Research Working Paper",
+        "National Bureau of Economic Research Working Paper Series"
+      ]
+    },
+    {
+      "short": "NBER",
+      "names": [
+        "National Bureau of Economic Research"
+      ]
+    },
+    {
+      "short": "SSRN",
+      "names": [
+        "SSRN Electronic Journal",
+        "SSRN Electron. J.",
+        "Social Science Research Network"
+      ]
+    },
+    {
+      "short": "JF",
+      "names": [
+        "Journal of Finance",
+        "J. Finance",
+        "J. Financ."
+      ]
+    },
+    {
+      "short": "JFE",
+      "names": [
+        "Journal of Financial Economics",
+        "J. Financ. Econ.",
+        "J. Financial Econ."
+      ]
+    },
+    {
+      "short": "RFS",
+      "names": [
+        "Review of Financial Studies",
+        "Rev. Financ. Stud.",
+        "Rev. Financial Stud."
+      ]
+    },
+    {
+      "short": "JFQA",
+      "names": [
+        "Journal of Financial and Quantitative Analysis",
+        "J. Financ. Quant. Anal."
+      ]
+    },
+    {
+      "short": "RoF",
+      "names": [
+        "Review of Finance",
+        "Rev. Finance",
+        "Rev. Financ."
+      ]
+    },
+    {
+      "short": "Management Science",
+      "names": [
+        "Management Science",
+        "Manage. Sci.",
+        "Manag. Sci."
+      ]
+    },
+    {
+      "short": "JBF",
+      "names": [
+        "Journal of Banking & Finance",
+        "J. Bank. Financ.",
+        "J. Bank. Finance"
+      ]
+    },
+    {
+      "short": "JCF",
+      "names": [
+        "Journal of Corporate Finance",
+        "J. Corp. Finance",
+        "J. Corp. Financ."
+      ]
+    },
+    {
+      "short": "JFI",
+      "names": [
+        "Journal of Financial Intermediation",
+        "J. Financ. Intermed."
+      ]
+    },
+    {
+      "short": "JMCB",
+      "names": [
+        "Journal of Money, Credit and Banking",
+        "J. Money Credit Bank."
+      ]
+    },
+    {
+      "short": "JFM",
+      "names": [
+        "Journal of Financial Markets",
+        "J. Financ. Mark."
+      ]
+    },
+    {
+      "short": "JEF",
+      "names": [
+        "Journal of Empirical Finance",
+        "J. Empir. Finance",
+        "J. Empir. Financ."
+      ]
+    },
+    {
+      "short": "RAPS",
+      "names": [
+        "Review of Asset Pricing Studies",
+        "Rev. Asset Pricing Stud."
+      ]
+    },
+    {
+      "short": "RCFS",
+      "names": [
+        "Review of Corporate Finance Studies",
+        "Rev. Corp. Finance Stud."
+      ]
+    },
+    {
+      "short": "ARFE",
+      "names": [
+        "Annual Review of Financial Economics",
+        "Annu. Rev. Financ. Econ."
+      ]
+    },
+    {
+      "short": "Mathematical Finance",
+      "names": [
+        "Mathematical Finance",
+        "Math. Finance",
+        "Math. Financ."
+      ]
+    },
+    {
+      "short": "Finance and Stochastics",
+      "names": [
+        "Finance and Stochastics",
+        "Finance Stoch."
+      ]
+    },
+    {
+      "short": "Quantitative Finance",
+      "names": [
+        "Quantitative Finance",
+        "Quant. Finance",
+        "Quant. Financ."
+      ]
+    },
+    {
+      "short": "JIMF",
+      "names": [
+        "Journal of International Money and Finance",
+        "J. Int. Money Finance",
+        "J. Int. Money Financ."
+      ]
+    },
+    {
+      "short": "IRFA",
+      "names": [
+        "International Review of Financial Analysis",
+        "Int. Rev. Financ. Anal."
+      ]
+    },
+    {
+      "short": "FRL",
+      "names": [
+        "Finance Research Letters",
+        "Financ. Res. Lett."
+      ]
+    },
+    {
+      "short": "PBFJ",
+      "names": [
+        "Pacific-Basin Finance Journal",
+        "Pac.-Basin Finance J.",
+        "Pacific Basin Finance Journal"
+      ]
+    },
+    {
+      "short": "JAE",
+      "names": [
+        "Journal of Accounting and Economics",
+        "J. Account. Econ."
+      ]
+    },
+    {
+      "short": "JAR",
+      "names": [
+        "Journal of Accounting Research",
+        "J. Account. Res."
+      ]
+    },
+    {
+      "short": "TAR",
+      "names": [
+        "The Accounting Review",
+        "Account. Rev."
+      ]
+    },
+    {
+      "short": "Financial Innovation",
+      "names": [
+        "Financial Innovation",
+        "Financ. Innov."
+      ]
+    },
+    {
+      "short": "Digital Finance",
+      "names": [
+        "Digital Finance",
+        "Digit. Finance",
+        "Digit. Financ."
+      ]
+    },
+    {
+      "short": "Journal of Banking and Financial Technology",
+      "names": [
+        "Journal of Banking and Financial Technology",
+        "J. Bank. Financ. Technol."
+      ]
+    },
+    {
+      "short": "JFDS",
+      "names": [
+        "Journal of Finance and Data Science",
+        "J. Finance Data Sci."
+      ]
+    },
+    {
+      "short": "Journal of FinTech",
+      "names": [
+        "Journal of FinTech",
+        "J. FinTech"
+      ]
+    },
+    {
+      "short": "Ledger",
+      "names": [
+        "Ledger",
+        "Ledger J."
+      ]
+    },
+    {
+      "short": "Cryptoeconomic Systems",
+      "names": [
+        "Cryptoeconomic Systems",
+        "Cryptoecon. Syst."
+      ]
+    },
+    {
+      "short": "Blockchain: Research and Applications",
+      "names": [
+        "Blockchain: Research and Applications",
+        "Blockchain Res. Appl."
+      ]
+    },
+    {
+      "short": "Frontiers in Blockchain",
+      "names": [
+        "Frontiers in Blockchain",
+        "Front. Blockchain"
+      ]
+    },
+    {
+      "short": "Distributed Ledger Technologies",
+      "names": [
+        "Distributed Ledger Technologies: Research and Practice",
+        "Distrib. Ledger Technol. Res. Pract.",
+        "ACM Distributed Ledger Technologies: Research and Practice"
+      ]
+    },
+    {
+      "short": "APSR",
+      "names": [
+        "American Political Science Review",
+        "Am. Polit. Sci. Rev.",
+        "Am. Political Sci. Rev."
+      ]
+    },
+    {
+      "short": "AJPS",
+      "names": [
+        "American Journal of Political Science",
+        "Am. J. Polit. Sci.",
+        "Am. J. Political Sci."
+      ]
+    },
+    {
+      "short": "JOP",
+      "names": [
+        "Journal of Politics",
+        "J. Polit.",
+        "J. Politics"
+      ]
+    },
+    {
+      "short": "BJPolS",
+      "names": [
+        "British Journal of Political Science",
+        "Br. J. Polit. Sci.",
+        "Br. J. Political Sci."
+      ]
+    },
+    {
+      "short": "QJPS",
+      "names": [
+        "Quarterly Journal of Political Science",
+        "Q. J. Polit. Sci."
+      ]
+    },
+    {
+      "short": "ARPS",
+      "names": [
+        "Annual Review of Political Science",
+        "Annu. Rev. Polit. Sci."
+      ]
+    },
+    {
+      "short": "World Politics",
+      "names": [
+        "World Politics",
+        "World Polit."
+      ]
+    },
+    {
+      "short": "IO",
+      "names": [
+        "International Organization",
+        "Int. Organ."
+      ]
+    },
+    {
+      "short": "CPS",
+      "names": [
+        "Comparative Political Studies",
+        "Comp. Polit. Stud."
+      ]
+    },
+    {
+      "short": "Political Analysis",
+      "names": [
+        "Political Analysis",
+        "Polit. Anal."
+      ]
+    },
+    {
+      "short": "Political Behavior",
+      "names": [
+        "Political Behavior",
+        "Polit. Behav."
+      ]
+    },
+    {
+      "short": "PoP",
+      "names": [
+        "Perspectives on Politics",
+        "Perspect. Polit."
+      ]
+    },
+    {
+      "short": "ISQ",
+      "names": [
+        "International Studies Quarterly",
+        "Int. Stud. Q."
+      ]
+    },
+    {
+      "short": "JCR",
+      "names": [
+        "Journal of Conflict Resolution",
+        "J. Confl. Resolut.",
+        "J. Conflict Resolut."
+      ]
+    },
+    {
+      "short": "JPR",
+      "names": [
+        "Journal of Peace Research",
+        "J. Peace Res."
+      ]
+    },
+    {
+      "short": "EJPR",
+      "names": [
+        "European Journal of Political Research",
+        "Eur. J. Polit. Res."
+      ]
+    },
+    {
+      "short": "JEPP",
+      "names": [
+        "Journal of European Public Policy",
+        "J. Eur. Public Policy"
+      ]
+    },
+    {
+      "short": "Public Choice",
+      "names": [
+        "Public Choice",
+        "Public Choice"
+      ]
+    }
+  ],
+  "conference_names": [
+    {
+      "short": "Digital Concrete",
+      "names": [
+        "Conference on Concrete and Digital Fabrication",
+        "Digital Concrete"
+      ]
+    },
+    {
+      "short": "FC",
+      "names": [
+        "Financial Cryptography and Data Security",
+        "Financial Cryptography"
+      ]
+    },
+    {
+      "short": "AFT",
+      "names": [
+        "Advances in Financial Technologies"
+      ]
+    },
+    {
+      "short": "ICBC",
+      "names": [
+        "International Conference on Blockchain and Cryptocurrency"
+      ]
+    },
+    {
+      "short": "IEEE Blockchain",
+      "names": [
+        "IEEE International Conference on Blockchain"
+      ]
+    },
+    {
+      "short": "ICAIF",
+      "names": [
+        "Conference on AI in Finance",
+        "Conference on Artificial Intelligence in Finance"
+      ]
+    },
+    {
+      "short": "ACM EC",
+      "names": [
+        "Conference on Economics and Computation",
+        "ACM Conference on Electronic Commerce"
+      ]
+    },
+    {
+      "short": "WINE",
+      "names": [
+        "Conference on Web and Internet Economics",
+        "Workshop on Internet and Network Economics"
+      ]
+    },
+    {
+      "short": "CRYPTO",
+      "names": [
+        "Annual International Cryptology Conference"
+      ]
+    },
+    {
+      "short": "EUROCRYPT",
+      "names": [
+        "Theory and Applications of Cryptographic Techniques"
+      ]
+    },
+    {
+      "short": "IEEE S&P",
+      "names": [
+        "IEEE Symposium on Security and Privacy"
+      ]
+    },
+    {
+      "short": "USENIX Security",
+      "names": [
+        "USENIX Security Symposium"
+      ]
+    },
+    {
+      "short": "ACM CCS",
+      "names": [
+        "Conference on Computer and Communications Security"
+      ]
+    },
+    {
+      "short": "NDSS",
+      "names": [
+        "Network and Distributed System Security Symposium"
+      ]
+    },
+    {
+      "short": "APSA",
+      "names": [
+        "Annual Meeting of the American Political Science Association",
+        "American Political Science Association Annual Meeting"
+      ]
+    },
+    {
+      "short": "MPSA",
+      "names": [
+        "Midwest Political Science Association"
+      ]
+    },
+    {
+      "short": "AFA",
+      "names": [
+        "American Finance Association Annual Meeting",
+        "Annual Meeting of the American Finance Association"
+      ]
+    },
+    {
+      "short": "WFA",
+      "names": [
+        "Western Finance Association"
+      ]
+    }
+  ],
+  "meeting_words": [
+    "conference",
+    "symposium",
+    "workshop",
+    "meeting",
+    "congress",
+    "colloquium",
+    "proceedings",
+    "\\bproc\\b",
+    "catalog"
+  ],
+  "journal_words": [
+    "journal",
+    "transactions",
+    "\\btrans\\b",
+    "letters",
+    "series",
+    "review",
+    "magazine",
+    "materials today",
+    "national academy",
+    "royal society"
+  ],
+  "small_words": [
+    "a",
+    "an",
+    "and",
+    "as",
+    "at",
+    "by",
+    "for",
+    "from",
+    "in",
+    "into",
+    "of",
+    "on",
+    "or",
+    "the",
+    "to",
+    "via",
+    "with"
+  ],
+  "not_acronyms": [
+    "AAAI",
+    "ACM",
+    "AND",
+    "IEEE",
+    "IFIP",
+    "IN",
+    "OF",
+    "ON",
+    "RILEM",
+    "SIAM",
+    "SPIE",
+    "THE"
+  ],
+  "organisations": [
+    "aaai",
+    "acm",
+    "asce",
+    "asme",
+    "eurographics",
+    "ieee",
+    "ifip",
+    "siam",
+    "spie",
+    "usenix"
+  ]
+}

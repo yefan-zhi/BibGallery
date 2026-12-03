@@ -98,6 +98,9 @@ h2:hover .theme-star, .theme-starred .theme-star { opacity: 1; }
 /* same star glyph/size everywhere (buttons use the system font, headings Libertinus) */
 .theme-star { font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; }
 .theme-star.static { opacity: 1; cursor: default; }
+.unstar-all { margin-left: auto; align-self: center; font: inherit; font-size: 12px; font-weight: 400; color: var(--muted);
+  background: none; border: 1px solid transparent; border-radius: 4px; padding: 1px 8px; cursor: pointer; }
+.unstar-all:hover { color: var(--gold); border-color: currentColor; }
 
 /* ---------- cards */
 .entry { display: contents; }
@@ -261,7 +264,6 @@ body:not(:has(.list-view)) .viewsw { display: none; }  /* landing page: no entri
 .modal .pdfrow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .modal .pdfrow button { flex: none; padding: 4px 10px; font-size: 13px; color: var(--accent); background: #fff; border-color: var(--incomplete-line); }
 .modal .pdfrow button:hover { color: #fff; background: var(--accent); border-color: var(--accent); }
-.card-foot .misc { color: #503070; background: #ddcbf5; border-color: #ab91c9; }
 .card-foot .pending { color: #573e00; background: #e7d39c; border-color: #b59c55; }
 .title-box.pending { background: #fbefb8; border-color: #e6cf6a; }
 .title-box.pending .divider { background: #e3c95a; }

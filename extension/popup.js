@@ -29,6 +29,7 @@ async function init() {
     catch (e) { $("#status").innerHTML = `<span class="bad">${esc(e.message)}</span>`; }
   };
   $("#newentry").onclick = () => openServer("/new");
+  $("#importbib").onclick = () => openServer("/import");
   $("#q").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.value.trim()) openServer("/search?q=" + encodeURIComponent(e.target.value.trim())); });
   let timer, seq = 0;
   const syncClear = () => ($("#qclear").hidden = !$("#q").value);
@@ -78,7 +79,7 @@ async function init() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const url = realPdfUrl(tab?.url || "");
   if (url.startsWith(base + "/static/pdfjs/")) {
-    msg("You're in the BibGallery reader: use ✂ Snip (bottom right) or Alt+S to screenshot a region.");
+    msg(`You're in the BibGallery reader: use ✂ Snip (bottom right) or ${/Mac/.test(navigator.platform) ? "⌥S" : "Alt+S"} to screenshot a region.`);
   } else if (url.startsWith("file://")) {
     if (!/\.pdf(?:$|[?#])/i.test(url)) return;  // not a PDF: no first section
     const r = await api("resolve-file?path=" + encodeURIComponent(url));
@@ -101,11 +102,22 @@ async function init() {
   } else if (/^https?:/.test(url)) {
     // a PDF by its URL, or else by what the server says it is (a quick HEAD request)
     // or a reader page around one (ACM / Wiley / T&F "epdf", IEEE stamp, an embedded PDF viewer)
-    const isPdf = /\.pdf(?:$|[?#])|\/pdf\/|\/pdf$|pdfft/i.test(url) || isReaderUrl(url) || await servesPdf(url);
-    if (isPdf) return button("⬇ Save this PDF to the library", true, () => savePdf(tab, url));
+    // a PDF by its URL: known at once
+    if (/\.pdf(?:$|[?#])|\/pdf\/|\/pdf$|pdfft/i.test(url) || isReaderUrl(url)) return button("⬇ Save this PDF to the library", true, () => savePdf(tab, url));
+    if (url.startsWith(base + "/")) return;  // BibGallery's own pages
+    // any other web page: the button shows at once; the page is read only when it is clicked
+    const page = button("＋ Add this page to the library", true, () => savePage(tab));
+    // meanwhile: is it a PDF after all (a quick HEAD request), or a page around one (embedded viewer,
+    // ACM / Wiley / T&F reader, citation_pdf_url)? Then saving the PDF comes first.
+    const pdfFirst = (label) => {
+      const b = button(label, true, () => savePdf(tab, url));
+      $("#actions").prepend(b);
+      page.classList.remove("primary");
+    };
+    if (await servesPdf(url)) { page.remove(); return pdfFirst("⬇ Save this PDF to the library"); }
     const info = await pdfInfoInTab(tab.id);
-    if (info.framed.length) button("⬇ Save the PDF shown on this page", true, () => savePdf(tab, url));
-    else if (info.meta) button("⬇ Save this article's PDF to the library", true, () => savePdf(tab, url));
+    if (info.framed.length) pdfFirst("⬇ Save the PDF shown on this page");
+    else if (info.meta) pdfFirst("⬇ Save this article's PDF to the library");
   }
 }
 
@@ -120,6 +132,15 @@ async function savePdf(tab, url) {
   msg("Downloading PDF…");
   const res = await send({ type: "save-pdf", url, title: tab.title, tabId: tab.id });
   if (!res.ok) throw new Error(res.error);
+  window.close();
+}
+
+async function savePage(tab) {
+  const meta = await pageMetaInTab(tab.id);
+  if (!meta) throw new Error("Could not read this page.");
+  const id = await uploadTmp(new Blob([JSON.stringify(meta)], { type: "application/json" }));
+  const q = new URLSearchParams({ page: id, url: meta.url, title: meta.title || tab.title || "" });
+  await chrome.tabs.create({ url: (await serverUrl()) + "/new?" + q.toString(), index: tab.index + 1, active: true });
   window.close();
 }
 

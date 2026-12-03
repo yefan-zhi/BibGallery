@@ -170,6 +170,22 @@ $("#catsel")?.addEventListener("change", (e) => {
 });
 $("#newentry")?.addEventListener("click", () => window.open("/new" + (CATEGORY ? "?category=" + encodeURIComponent(CATEGORY) : ""), "_blank"));
 
+// ---------------------------------------------------------------- unstar all (the starred entries the filters show)
+document.addEventListener("click", async (ev) => {
+  const b = ev.target.closest(".unstar-all");
+  if (!b) return;
+  ev.preventDefault();
+  const keys = [...new Set([...document.querySelectorAll(".starred-box .entry:not(.f-out)")].map((e) => e.dataset.key))];
+  if (!keys.length) return toast("No starred entry is shown");
+  const all = document.querySelectorAll(".starred-box .entry").length;
+  if (!confirm(`Unstar ${keys.length} ${keys.length === 1 ? "entry" : "entries"}`
+      + (keys.length < all ? ` (the ones shown now; ${all - keys.length} hidden by the filters stay starred)` : "") + "?")) return;
+  try {
+    const r = await post("entries/star", { keys, star: false });
+    toast(`☆ Unstarred ${r.changed.length} ${r.changed.length === 1 ? "entry" : "entries"}`); refresh();
+  } catch (e) { alert(e.message); }
+});
+
 // ---------------------------------------------------------------- theme stars
 document.addEventListener("click", async (ev) => {
   const b = ev.target.closest(".theme-star");

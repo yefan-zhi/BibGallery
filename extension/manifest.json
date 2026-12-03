@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BibGallery",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "description": "Save PDFs into the local BibGallery library, screenshot local PDFs, open category galleries.",
   "permissions": [
     "activeTab",

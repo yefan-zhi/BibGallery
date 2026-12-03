@@ -240,7 +240,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_file(p, cache="/pdfjs/" in path or "/fonts/" in path)
             if path == "/favicon.ico":
                 return self.send_file(config.ROOT / "extension/icons/icon32.png", cache=True)
-            if path in ("/new", "/crop"):
+            if path in ("/new", "/crop", "/import"):
                 return self.send_file(STATIC / (path[1:] + ".html"))
             if path.startswith("/tmp/"):
                 return self.send_file(st._tmp_path(path[5:]))
@@ -267,7 +267,7 @@ class Handler(BaseHTTPRequestHandler):
         with st.lock:
             if name == "status":
                 return self.send(200, {
-                    "ok": True, "host": config.HOSTNAME, "platform": config.PLATFORM,
+                    "ok": True, "host": config.HOSTNAME, "platform": config.PLATFORM, "machine": config.MACHINE_ID, "app_version": config.VERSION,
                     "writable": st.writable(), "lock": st.lock_info(), "version": st.version, "started": STARTED,
                     "library": str(st.root), "migrated": st.root != config.ROOT,
                     "categories": st.categories_summary(), "log": st.log[-30:]})
@@ -408,6 +408,11 @@ class Handler(BaseHTTPRequestHandler):
             a, y = metadata.key_parts(fields)
             return {"entry_type": e.entry_type.lower(), "fields": fields, "author_part": a, "year": y,
                     "duplicates": st.duplicates(fields.get("doi", ""), fields.get("title", ""))}
+        if name == "import/plan":  # {bibtex, category?, theme?, keep_keys?}: what importing a .bib file would do
+            return st.import_plan(body.get("bibtex", ""), body.get("category"), body.get("theme", ""), body.get("keep_keys", False))
+        if name == "import/all":  # {bibtex, category, theme?, keep_keys?, skip?: [index]}: import at once
+            return st.import_entries(body.get("bibtex", ""), body["category"], body.get("theme", ""),
+                                     body.get("keep_keys", False), body.get("skip") or [])
         if name == "tmp":
             return {"id": st.save_tmp(raw)}
         if name == "entry/create":
@@ -441,6 +446,8 @@ class Handler(BaseHTTPRequestHandler):
             return st.open_library_folder()
         if name == "entry/reveal":  # show the PDF in Finder / Explorer
             return st.reveal_pdf(body["key"])
+        if name == "entries/star":  # {keys: [...], star: bool}: several at once (Unstar all)
+            return st.set_star_many(body.get("keys", []), bool(body.get("star", True)))
         if name == "entry/star":
             return st.set_star(body["key"], bool(body.get("star", True)))
         if name == "entry/delete":
@@ -497,6 +504,8 @@ class Handler(BaseHTTPRequestHandler):
             return st.replace_image(qs["key"], qs["file"], raw)
         if name == "snapshot":
             return st.add_snapshot(qs["pdf"], raw, qs.get("ext", ".jpg"))
+        if name == "category/delete-empty":  # {category}: clean-up, refused unless empty
+            return st.delete_empty_category(body["category"])
         if name == "category/create":
             return {"name": st.create_category(body["name"])}
         if name == "rebuild":
@@ -505,6 +514,11 @@ class Handler(BaseHTTPRequestHandler):
             msgs = exports.export_all(st, force=True)
             APP.broadcast({"type": "change", "categories": list(st.categories), "version": st.version})
             return {"messages": msgs}
+        if name == "ai/add":  # {items: [{bibtex, category, theme}], allow_duplicates?}: papers added by an AI tool
+            return st.add_papers(body.get("items") or [], bool(body.get("allow_duplicates")))
+        if name == "ai/update":  # {key, fields?, theme?, category?, entry_type?, add_note?}
+            return st.update_paper(body["key"], body.get("fields"), body.get("theme"), body.get("category"),
+                                   body.get("entry_type"), body.get("add_note"))
         if name == "ai/setup":  # {app: "claude" | "chatgpt", install: bool}: add / remove the MCP server in that app
             import mcp_setup
             try:
@@ -513,6 +527,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise LibraryError(str(e))
             st.note("AI setup: " + "; ".join(msgs))
             return {"messages": msgs, "status": mcp_setup.status()}
+        if name == "pick":  # {kind: "folder" | "target"}: the system's file dialog; {path} or {path: null}
+            return {"path": pick_path(body.get("kind", "folder"), body.get("start", ""))}
         if name == "export":
             return {"messages": exports.export_all(st, force=True)}
         if name == "extract-keys":
@@ -525,10 +541,31 @@ class Handler(BaseHTTPRequestHandler):
                 if not n or re.search(r'[\\/:*?"<>|]', n) or n.startswith("."):
                     raise LibraryError("Bib name: not empty, no leading dot, none of / \\ : * ? \" < > |")
                 body["bib_name"] = n
+            if "exports" in body or "sync_roots" in body:
+                body["sync_roots"] = [{"name": str(r.get("name", "")).strip(),
+                                       "roots": {m: str(p).strip() for m, p in (r.get("roots") or {}).items() if str(p).strip()}}
+                                      for r in body.get("sync_roots", st.settings.get("sync_roots", []))]
+                names = [r["name"] for r in body["sync_roots"]]
+                if any(not n for n in names) or len(set(names)) != len(names):
+                    raise LibraryError("Each sync root needs a name of its own")
+                rules = {**st.settings, "sync_roots": body["sync_roots"]}
+                for t in body.get("exports", st.settings.get("exports", [])):
+                    t["target"] = str(t.get("target", "")).strip()
+                    if t.get("root") not in names:
+                        t["root"] = ""
+                    if not t["root"] and config.is_absolute(t["target"]):  # typed or picked under a root
+                        t["root"], t["target"] = config.to_rooted(t["target"], rules)
+            if "machines" in body:  # this computer always stays
+                body["machines"] = {**{m: n for m, n in body["machines"].items()}, config.MACHINE_ID: config.MACHINE_NAME}
+            if "complete_check" in body:
+                body["complete_check"] = {k: bool(v) for k, v in body["complete_check"].items() if k in config.DEFAULTS["complete_check"]}
             old_name = exports.bib_name(st.settings)
             new = {**st.settings, **{k: v for k, v in body.items() if k in allowed}}
             config.save(new)
             st.settings = config.load()
+            if "complete_check" in body:
+                with st.lock:
+                    st.dirty |= set(st.categories)  # every page shows the new incomplete marks
             exports.rename_exports(st, old_name)
             fulltext.request_sync()  # the indexed categories may have changed
             return st.settings
@@ -552,6 +589,8 @@ class Handler(BaseHTTPRequestHandler):
             return st.reveal_path(body["path"])
         if name == "cleanup/to-tmp":
             return {"id": st.path_to_tmp(body["path"])}
+        if name == "health/flatten-path":  # {key, file}: move the file next to the bib, link it by name
+            return st.flatten_path(body["key"], body["file"])
         if name == "health/restore":  # {key, file, trash}: a missing linked file, back from .trash
             return st.restore_from_trash(body["key"], body["file"], body["trash"])
         if name == "health/odd-chars":  # {key, field}
@@ -572,6 +611,8 @@ def _ai_api(name, qs):
         return mcp_setup.status()
     if name == "overview":
         return fulltext.overview(st)
+    if name == "structure":  # every category and theme (not only the indexed ones): where to file new papers
+        return st.structure()
     if name == "papers":
         return fulltext.papers(st, qs.get("category"), qs.get("theme"))
     if name == "paper":
@@ -585,6 +626,7 @@ def _ai_api(name, qs):
 
 def serve(port=None):
     global APP
+    config.register_machine()  # this computer joins the machines list (and old settings move to sync roots)
     APP = App()
     port = port or int(APP.store.settings.get("port", 8765))
     threading.Thread(target=APP.watch_loop, daemon=True).start()
@@ -605,6 +647,46 @@ def serve(port=None):
         httpd.serve_forever()
     except KeyboardInterrupt:
         pass
+
+
+def pick_path(kind: str, start: str = ""):
+    """Open the system's dialog on this computer. kind "folder": a folder; "target": a folder or a .bib file."""
+    import subprocess
+    start = start if start and os.path.isdir(start) else os.path.expanduser("~")
+    if config.PLATFORM == "mac":
+        js = """
+ObjC.import('AppKit');
+var app = $.NSApplication.sharedApplication;
+app.setActivationPolicy($.NSApplicationActivationPolicyAccessory);
+app.activateIgnoringOtherApps(true);
+var p = $.NSOpenPanel.openPanel;
+p.canChooseDirectories = true; p.canChooseFiles = %s; p.allowsMultipleSelection = false;
+p.canCreateDirectories = true;
+p.message = %s;
+p.directoryURL = $.NSURL.fileURLWithPath(%s);
+%s
+p.runModal == $.NSModalResponseOK ? ObjC.unwrap(p.URL.path) : "";
+""" % ("true" if kind == "target" else "false",
+       json.dumps("Choose a folder, or an existing .bib file" if kind == "target" else "Choose the folder"),
+       json.dumps(start), "p.allowedFileTypes = $(['bib']);" if kind == "target" else "")
+        r = subprocess.run(["osascript", "-l", "JavaScript", "-e", js], capture_output=True, text=True)
+        out = r.stdout.strip()
+        if r.returncode:
+            raise LibraryError("Could not open the dialog: " + (r.stderr.strip() or "osascript failed"))
+        return out or None
+    if config.PLATFORM == "win":
+        if kind == "target":  # a file dialog that also takes a folder: "Select this folder" as the name
+            ps = ("Add-Type -AssemblyName System.Windows.Forms;$d=New-Object System.Windows.Forms.OpenFileDialog;"
+                  "$d.Filter='BibTeX (*.bib)|*.bib|Folder|*.this-folder';$d.CheckFileExists=$false;$d.ValidateNames=$false;"
+                  "$d.FileName='Select this folder';$d.InitialDirectory=$env:BG_START;"
+                  "if($d.ShowDialog() -eq 'OK'){$f=$d.FileName;if((Split-Path $f -Leaf) -eq 'Select this folder'){Split-Path $f}else{$f}}")
+        else:
+            ps = ("Add-Type -AssemblyName System.Windows.Forms;$d=New-Object System.Windows.Forms.FolderBrowserDialog;"
+                  "$d.SelectedPath=$env:BG_START;if($d.ShowDialog() -eq 'OK'){$d.SelectedPath}")
+        r = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", ps], capture_output=True, text=True,
+                           env={**os.environ, "BG_START": start})
+        return r.stdout.strip() or None
+    raise LibraryError("No file dialog on this system: type the path")
 
 
 def restart():

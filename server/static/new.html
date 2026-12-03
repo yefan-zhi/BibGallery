@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<link rel="icon" type="image/svg+xml" href="/static/app-icon.svg">
+<link rel="icon" type="image/svg+xml" href="/static/new-icon.svg">
 <title>BibGallery · New entry</title>
 <style>
 @font-face{font-family:"Libertinus Sans";src:local("Libertinus Sans"),url("/static/fonts/LibertinusSans-Regular.otf") format("opentype");font-weight:400}
@@ -72,6 +72,10 @@
   details.sec[open] > summary { margin-bottom: 8px; }
   #newsec .fold-note { display: none; }
   #newsec.auto-folded:not([open]) .fold-note { display: inline; }
+  #importbar { background: #eef4ff; border: 1px solid #a9c1ea; padding: 8px 10px; border-radius: 4px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  #importbar[hidden] { display: none; }
+  #importbar .it { flex: 1; min-width: 200px; }
+  #importbar button { padding: 3px 10px; font-size: 13px; }
   #src { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 </style>
 <script src="/static/hidescroll.js" defer></script>
@@ -94,6 +98,8 @@
     <!-- 1. a new entry; folds away when the PDF looks like an entry already in the library (see 2.) -->
     <details class="card sec" id="newsec" open>
       <summary><h1>New entry</h1><span class="muted fold-note">Looks like an existing entry (below). Click to make a new one anyway.</span></summary>
+      <div id="importbar" class="msg" hidden></div>
+      <div class="muted" id="importlink">Have a .bib file? <a href="/import">Import BibTeX…</a></div>
       <div id="dflthint" class="msg warn" hidden>Yellow fields are defaults. Please check them.</div>
       <label>Category</label><input id="cat" readonly autocomplete="off">
       <div class="row keyparts">

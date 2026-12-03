@@ -32,7 +32,7 @@
   .cats a:hover { background: #f0f0f0; }
   .cats span { color: #888; }
   .muted { color: #777; font-size: 12px; }
-  #results { max-height: 300px; overflow-y: auto; margin: 4px 0; }
+  #results { max-height: 450px; overflow-y: auto; margin: 4px 0; }
   #results a { display: block; padding: 5px 6px; border-radius: 4px; color: #111; text-decoration: none; cursor: pointer; }
   #results a:hover { background: #f0f0f0; }
   #results a b { display: block; color: #b5121b; font-size: 12px; }
@@ -58,6 +58,7 @@
   <div class="qwrap"><input id="q" placeholder="Search all categories…" autocomplete="off"><button id="qclear" title="Clear search" hidden>×</button></div>
   <div id="results"></div>
   <button id="newentry">＋ New entry from DOI / arXiv / BibTeX</button>
+  <button id="importbib">＋ Import a .bib file…</button>
 </section>
 <script src="hidescroll.js"></script>
 <script src="common.js"></script>

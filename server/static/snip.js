@@ -1,6 +1,9 @@
 // Injected into the PDF.js viewer: region screenshot -> re-rendered at high DPI -> saved next to the PDF.
 const DPI = 200;
 const app = window.PDFViewerApplication;
+// shortcuts as this platform writes them: "Alt+S" -> ⌥S on a Mac; "Mod" is ⌘ on a Mac, Ctrl elsewhere
+const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const kb = (s) => IS_MAC ? s.replace(/Mod\+/g, "⌘").replace(/Alt\+/g, "⌥").replace(/Shift\+/g, "⇧") : s.replace(/Mod\+/g, "Ctrl+");
 const fileParam = new URLSearchParams(location.search).get("file") || "";
 const REL = decodeURIComponent(fileParam).replace(/^\/files\//, ""); // "<Category>/<file>.pdf"
 
@@ -18,7 +21,7 @@ const btn = document.createElement("button");
 // bottom right: icon-only round buttons in one row (Take note, Snip)
 const actions = document.createElement("div"); actions.id = "bg-actions";
 document.body.appendChild(actions);
-btn.id = "bg-snip"; btn.className = "bg-round"; btn.innerHTML = ICON("scissors"); btn.title = "Snip: screenshot a region into the library (Alt+S)";
+btn.id = "bg-snip"; btn.className = "bg-round"; btn.innerHTML = ICON("scissors"); btn.title = `Snip: screenshot a region into the library (${kb("Alt+S")})`;
 actions.appendChild(btn);
 
 // ---- star: hollow / solid star in front of the floating key (like the gallery cards)
@@ -27,7 +30,7 @@ function paintStar() {
   if (!starBtn) return;
   starBtn.textContent = starred ? "★" : "☆";
   starBtn.classList.toggle("on", starred);
-  starBtn.title = (starred ? "Unstar " : "Star ") + entryKey + " (Alt+D)";
+  starBtn.title = (starred ? "Unstar " : "Star ") + entryKey + ` (${kb("Alt+D")})`;
 }
 (async () => {
   try {
@@ -139,6 +142,11 @@ async function capture(sel) {
         toast(`Saved <b>${esc(j.file)}</b> with your marks`);
         loadStrip();
       },
+      onDelete: async () => {  // a snip not worth keeping: gone straight from the editor
+        await jpost("/api/entry/remove-file", { key, file: j.file });
+        toast("Image deleted");
+        await loadStrip();
+      },
     });
   };
 }
@@ -158,7 +166,7 @@ window.addEventListener("keydown", (e) => {
 
 // ---- metadata editor (side panel)
 const editBtn = document.createElement("button");
-editBtn.className = "bg-keybtn"; editBtn.innerHTML = ICON("edit"); editBtn.title = "Edit metadata (Alt+E)";
+editBtn.className = "bg-keybtn"; editBtn.innerHTML = ICON("edit"); editBtn.title = `Edit metadata (${kb("Alt+E")})`;
 editBtn.addEventListener("click", () => toggleEdit());
 let editPanel = null;
 const esc = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -169,7 +177,12 @@ const jpost = async (u, b) => {
 };
 function splitKey(k) { const m = k.match(/^(.*?)-(\d{4})-(.*?)(-\d+)?$/); return m ? { author: m[1], year: m[2], theme: m[3] } : { author: "", year: "", theme: "" }; }
 const setKeyIn = (bib, k) => bib.replace(/(@\w+\s*\{\s*)([^,\s]+)(\s*,)/, `$1${k}$3`);
-function closeEdit() { editPanel?.remove(); editPanel = null; editBtn.classList.remove("on"); }
+function closeEdit(force) {
+  if (!editPanel) return;
+  if (!force && editPanel.isDirty?.() && !confirm("Discard unsaved changes?")) return;
+  editPanel.remove(); editPanel = null; editBtn.classList.remove("on");
+}
+// The same editor as Edit in the gallery (gallery.js editEntry), as a side panel: same fields, same order
 async function toggleEdit() {
   if (notePanel) closeNotes();
   if (editPanel) return closeEdit();
@@ -177,29 +190,41 @@ async function toggleEdit() {
   const key = entryKey;
   const [v, cats] = await Promise.all([jget("/api/entry?key=" + encodeURIComponent(key)), jget("/api/categories")]);
   const p = splitKey(key);
+  // attachments: notes (white cards) before images; drag within each group, × removes at once
+  const attachHtml = (v) => [
+    ...(v.notes || []).map((n, i) => `<div class="bg-mnote" data-note="${i}" draggable="true" title="${esc(n)}"><span>${esc(n)}</span><button data-rmnote="${i}" title="Delete this note">×</button></div>`),
+    ...v.images.map((f) => `<div data-file="${esc(f)}" draggable="true"><img src="/files/${encodeURIComponent(v.category)}/${encodeURIComponent(f)}?v=${(v.image_ver || {})[f] || ""}"><button data-rm="${esc(f)}" title="Delete this image">×</button></div>`),
+  ].join("") || "<small>none</small>";
   editPanel = document.createElement("div");
   editPanel.id = "bg-panel";
   editPanel.innerHTML = `
-    <div class="bg-head"><b>Edit metadata</b><button class="bg-x" title="Close (Esc)">×</button></div>
+    <div class="bg-head"><b>Edit ${esc(key)}</b><button class="bg-x" title="Close (Esc)">×</button></div>
     <label>Category</label><select id="bg-cat">${cats.map((c) => `<option${c.name === v.category ? " selected" : ""} data-note="${c.entries} ${c.entries === 1 ? "entry" : "entries"}">${esc(c.name)}</option>`).join("")}</select>
     <div class="bg-row">
       <div><label>Author (key)</label><input id="bg-a" value="${esc(p.author)}"></div>
-      <div><label>Year</label><input id="bg-y" value="${esc(p.year)}"></div>
+      <div class="bg-yr"><label>Year</label><input id="bg-y" value="${esc(p.year)}"></div>
+      <div><label>Theme</label><input id="bg-t" list="bg-themes" value="${esc(p.theme)}"><datalist id="bg-themes"></datalist></div>
     </div>
-    <label>Theme</label><input id="bg-t" list="bg-themes" value="${esc(p.theme)}"><datalist id="bg-themes"></datalist>
-    <label>Key</label><div id="bg-newkey">${esc(key)}</div>
+    <label>New key: <b id="bg-newkey">${esc(key)}</b> &nbsp; <small>(changing the key or category renames / moves the PDF and images)</small></label>
     <label>BibTeX</label><textarea id="bg-bib" spellcheck="false">${esc(v.bibtex)}</textarea>
+    <div class="bg-doirow"><input id="bg-doiin" placeholder="DOI or doi.org link" value="${esc(v.doi || "")}"><button id="bg-bydoi" title="Replace the BibTeX above with the DOI's record (Crossref / doi.org). Notes, images, PDF, star and theme stay; review and Save.">Replace BibTeX with DOI</button></div>
+    <label>PDF</label><div class="bg-pdfrow"><span>${esc(v.pdf || "none")}</span>${v.pdf ? '<button id="bg-delpdf" title="Move this PDF to Library/.trash and unlink it (the entry stays)">Delete PDF</button>' : ""}</div>
+    <label>Attachments <small>(notes, then images; drag to reorder)</small></label><div class="bg-thumbs" id="bg-thumbs">${attachHtml(v)}</div>
     <div class="bg-err" id="bg-err"></div>
-    <div class="bg-btns"><button id="bg-doi" title="Add fields missing from this entry, looked up by DOI">Fill missing via DOI</button>
-      <span style="flex:1"></span><button class="bg-primary" id="bg-save">Save</button></div>
-    <div class="bg-danger"><span>PDF: ${esc(v.pdf || "none")}</span>
-      <button id="bg-delpdf" title="Move this PDF to Library/.trash and unlink it (the entry stays)">Delete PDF</button></div>
-    <div class="bg-hint">Changing author, year, theme or category renames / moves the PDF and its images.</div>`;
+    <div class="bg-btns">
+      <button id="bg-doi" title="Add fields missing from this entry, looked up by DOI">Fill missing fields via DOI</button>
+      <span style="flex:1"></span>
+      <button id="bg-cancel">Cancel</button><button class="bg-primary" id="bg-save">Save</button>
+    </div>`;
   document.body.appendChild(editPanel);
   editBtn.classList.add("on");
-  const $p = (s) => editPanel.querySelector(s);
+  const panel = editPanel, $p = (s) => panel.querySelector(s);
   const bib = $p("#bg-bib"), err = $p("#bg-err");
-  $p(".bg-x").onclick = closeEdit;
+  const bibStart = bib.value;
+  let order = null, dragEl = null, bibOrig = bib.value;
+  panel.isDirty = () => bib.value !== bibStart || order != null;
+  $p(".bg-x").onclick = () => closeEdit();
+  $p("#bg-cancel").onclick = () => closeEdit();
   const loadThemes = async () => {
     const ts = await jget("/api/themes?category=" + encodeURIComponent($p("#bg-cat").value));
     $p("#bg-themes").innerHTML = ts.map((t) => `<option value="${esc(t.theme)}" label="${t.count} ${t.count === 1 ? "entry" : "entries"}">`).join("");
@@ -219,39 +244,99 @@ async function toggleEdit() {
   ["#bg-a", "#bg-y", "#bg-t"].forEach((s) => $p(s).addEventListener("input", rekey));
   bib.addEventListener("input", () => { const m = bib.value.match(/@\w+\s*\{\s*([^,\s]+)\s*,/); $p("#bg-newkey").textContent = m ? m[1] : "?"; });
   // keep pdf.js shortcuts from firing while typing
-  editPanel.addEventListener("keydown", (e) => { if (e.key !== "Escape") e.stopPropagation(); });
+  panel.addEventListener("keydown", (e) => { if (e.key !== "Escape") e.stopPropagation(); });
   $p("#bg-doi").onclick = async () => {
     err.textContent = "";
     try {
       const r = await jpost("/api/entry/refresh", { key, bibtex: bib.value });
       const n = Object.keys(r.added).length;
       if (!n) return toast("Nothing missing");
-      bib.value = r.bibtex; toast(`Added ${Object.keys(r.added).join(", ")} — review and Save`);
+      bib.value = r.bibtex; toast(`Added ${n} field(s): ${Object.keys(r.added).join(", ")}. Review and Save.`);
     } catch (e) { err.textContent = e.message; }
   };
-  $p("#bg-delpdf").onclick = async () => {
-    if (!v.pdf) return;
+  const byDoi = async () => {
+    const b = $p("#bg-bydoi"), doi = $p("#bg-doiin").value.trim();
+    if (!doi) return $p("#bg-doiin").focus();
+    b.disabled = true; err.textContent = "";
+    try {
+      const r = await jpost("/api/entry/replace-doi", { bibtex: bib.value, doi });
+      bib.value = r.bibtex;
+      // the key follows the new record's first author and year (theme kept); shown above, applied on Save
+      if (r.author_part && r.year && (r.author_part !== $p("#bg-a").value || r.year !== $p("#bg-y").value)) {
+        $p("#bg-a").value = r.author_part; $p("#bg-y").value = r.year; rekey();
+      }
+      $p("#bg-save").classList.add("unsaved");
+      toast(`BibTeX replaced from ${esc(r.source || "DOI")}: not saved yet. Review, then Save.`, 4000);
+    } catch (e) { err.textContent = e.message; }
+    b.disabled = false;
+  };
+  $p("#bg-bydoi").onclick = byDoi;
+  $p("#bg-doiin").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); byDoi(); } });
+  $p("#bg-delpdf")?.addEventListener("click", async () => {
     if (!confirm(`Delete the PDF of ${key}?\n${v.pdf}\n\nIt moves to Library/.trash (recoverable). The entry, its BibTeX and images stay.`)) return;
     try {
       await jpost("/api/entry/remove-file", { key, file: v.pdf });
       location.replace("/c/" + encodeURIComponent(v.category) + "#" + encodeURIComponent(v.theme));
     } catch (e) { err.textContent = e.message; }
+  });
+  // attachments: delete (at once) + reorder (saved with Save)
+  const thumbsEl = $p("#bg-thumbs");
+  const reload = async () => {  // after a delete: fresh list, and the BibTeX without the deleted item
+    const fresh = await jget("/api/entry?key=" + encodeURIComponent(key));
+    thumbsEl.innerHTML = attachHtml(fresh); order = null;
+    if (bib.value === bibOrig) bib.value = bibOrig = fresh.bibtex;
+    else err.textContent = "Deleted. Your unsaved BibTeX edits still list it: Cancel and reopen Edit to start from the saved entry.";
+    loadStrip();
   };
+  thumbsEl.addEventListener("click", async (e) => {
+    const f = e.target.dataset?.rm, ni = e.target.dataset?.rmnote;
+    try {
+      if (f != null) {
+        if (!confirm("Delete image " + f + "?\n(moved to Library/.trash, recoverable)")) return;
+        await jpost("/api/entry/remove-file", { key, file: f }); await reload();
+      } else if (ni != null) {
+        const text = e.target.closest(".bg-mnote").querySelector("span").textContent;
+        if (!confirm(`Delete this note?\n\n“${text.slice(0, 120)}”\n\nThis cannot be undone.`)) return;
+        await jpost("/api/entry/note", { key, index: +ni, delete: true }); await reload();
+      }
+    } catch (x) { err.textContent = x.message; }
+  });
+  thumbsEl.addEventListener("dragstart", (e) => { dragEl = e.target.closest("[data-file], [data-note]"); });
+  thumbsEl.addEventListener("dragover", (e) => {
+    e.preventDefault(); const over = e.target.closest("[data-file], [data-note]");
+    if (!dragEl || !over || over === dragEl || ("note" in over.dataset) !== ("note" in dragEl.dataset)) return;  // notes stay before images
+    thumbsEl.insertBefore(dragEl, over.compareDocumentPosition(dragEl) & 4 ? over : over.nextSibling); order = true;
+  });
   $p("#bg-save").onclick = async () => {
     err.textContent = "";
     try {
-      const r = await jpost("/api/entry/update", { key, bibtex: bib.value, category: $p("#bg-cat").value });
+      let r = await jpost("/api/entry/update", { key, bibtex: bib.value, category: $p("#bg-cat").value });
+      // files are named '<key> <Title>.pdf' and '<key> <Title> N.jpg': offer the renames when they no longer match
+      const mv = r.renames || [];
+      if (mv.length) {
+        const list = mv.slice(0, 8).map((m) => `${m.from}\n   → ${m.to}${m.convert ? " (converted to JPEG)" : ""}`).join("\n")
+          + (mv.length > 8 ? `\n… and ${mv.length - 8} more` : "");
+        if (confirm(`Rename ${mv.length} file${mv.length === 1 ? "" : "s"} to match the entry?\n\n${list}`)) {
+          try { r = await jpost("/api/entry/fix-names", { key: r.key }); }
+          catch (e) { toast("Files not renamed: " + esc(e.message), 5000); }
+        }
+      }
+      if (order) {  // after the update, so the new key / category is used and the BibTeX does not undo it
+        const items = [...thumbsEl.querySelectorAll("[data-file], [data-note]")]
+          .map((d) => "note" in d.dataset ? { note: +d.dataset.note } : { image: d.dataset.file });
+        await jpost("/api/entry/arrange", { key: r.key, items });
+      }
       const newRel = r.pdf ? r.category + "/" + r.pdf : null;
-      if (newRel && newRel !== REL) {
-        const page = app.page || 1;
-        location.replace("/view/" + newRel.split("/").map(encodeURIComponent).join("/") + "#page=" + page);
+      if (newRel && newRel !== REL) {  // the PDF was renamed / moved: open it under its new name
+        location.replace("/view/" + newRel.split("/").map(encodeURIComponent).join("/") + "#page=" + (app.page || 1));
         return;
       }
       entryKey = r.key;
       document.getElementById("bg-key").textContent = r.key;
       paintStar();
-      closeEdit();
-      toast("Saved <b>" + esc(r.key) + "</b>");
+      closeEdit(true);
+      toast("Saved <b>" + esc(r.key) + "</b>" + (r.category !== v.category ? ` · moved to ${esc(r.category)}` : ""));
+      loadStrip();
     } catch (e) { err.textContent = e.message; }
   };
 }
@@ -259,7 +344,7 @@ async function toggleEdit() {
 // ---- copy BibTeX
 const copyBtn = document.createElement("button");
 copyBtn.className = "bg-keybtn"; copyBtn.innerHTML = ICON("copy");
-copyBtn.title = "Copy BibTeX (Alt+C). Shift-click: LaTeX-encoded";
+copyBtn.title = `Copy BibTeX (${kb("Alt+C")}). Shift-click: LaTeX-encoded`;
 copyBtn.addEventListener("click", (e) => copyBib(e.shiftKey));
 async function copyBib(latex) {
   if (!entryKey) return;
@@ -276,7 +361,7 @@ async function copyBib(latex) {
 // ---- jump to this entry in the gallery
 const galBtn = document.createElement("button");
 galBtn.className = "bg-keybtn"; galBtn.innerHTML = ICON("home");
-galBtn.title = "Go to gallery: show this entry there (Alt+G)";
+galBtn.title = `Go to gallery: show this entry there (${kb("Alt+G")})`;
 galBtn.addEventListener("click", () => goGallery());
 function goGallery() {
   if (!entryKey) return;
@@ -315,7 +400,7 @@ function goGallery() {
 // ---- notes (bib field `biji`), same notes as the cards in the gallery
 const noteBtn = document.createElement("button");
 noteBtn.id = "bg-note"; noteBtn.className = "bg-round"; noteBtn.innerHTML = ICON("note"); noteBtn.style.display = "none";
-noteBtn.title = "Take note: write a note on this paper; it shows on its gallery card (Alt+N)";
+noteBtn.title = `Take note: write a note on this paper; it shows on its gallery card (${kb("Alt+N")})`;
 actions.insertBefore(noteBtn, btn);
 noteBtn.addEventListener("click", () => toggleNotes());
 let notePanel = null;
@@ -336,7 +421,7 @@ async function openNotes() {
       <div class="bg-sub">${esc(entryKey)}</div>
       <div class="bg-notelist">${notes.length ? notes.map((n, i) => `<div class="bg-noteitem"><div>${esc(n)}</div><button class="bg-notedel" data-i="${i}" title="Delete this note">×</button></div>`).join("") : '<div class="bg-empty">No notes yet.</div>'}</div>
       <label>New note</label>
-      <textarea id="bg-newnote" placeholder="Write a note… (⌘/Ctrl+Enter to save)"></textarea>
+      <textarea id="bg-newnote" placeholder="Write a note… (${kb("Mod+Enter")} to save)"></textarea>
       <div class="bg-btns"><button id="bg-notesave" class="bg-primary">Save note</button></div>`;
     notePanel.querySelector(".bg-x").onclick = closeNotes;
     const ta = notePanel.querySelector("#bg-newnote"); setTimeout(() => ta.focus(), 30);
@@ -383,7 +468,7 @@ function cleanPdfText(s) {
 }
 const selBtn = document.createElement("button");
 selBtn.id = "bg-selnote"; selBtn.innerHTML = ICON("note") + "<span>Add as note</span>";
-selBtn.title = "Add the selected text to this paper's notes (Alt+Shift+N)";
+selBtn.title = `Add the selected text to this paper's notes (${kb("Alt+Shift+N")})`;
 selBtn.style.display = "none";
 document.body.appendChild(selBtn);
 function pdfSelection() {
@@ -581,7 +666,7 @@ async function deleteItem(it, ask = true) {
 function editNoteInLight(it) {
   const body = light.el.querySelector(".bg-light-body");
   body.innerHTML = `<textarea class="bg-light-ta" spellcheck="true"></textarea>
-    <div class="bg-btns"><button class="bg-danger bg-light-ndel">Delete</button><span style="flex:1"></span><button class="bg-light-cancel">Cancel</button><button class="bg-primary bg-light-save">Save (⌘/Ctrl+Enter)</button></div>`;
+    <div class="bg-btns"><button class="bg-danger bg-light-ndel">Delete</button><span style="flex:1"></span><button class="bg-light-cancel">Cancel</button><button class="bg-primary bg-light-save">Save (${kb("Mod+Enter")})</button></div>`;
   const ta = body.querySelector("textarea"); ta.value = it.text; setTimeout(() => ta.focus(), 20);
   light.editing = true;
   const save = async () => {

@@ -11,13 +11,17 @@
 ## 安装
 
 1. **获取代码**：`git clone` 这个 repo。之后更新只需 `git pull`，再点插件弹窗里的 **↻** 重启服务（插件本身在 `chrome://extensions` 里点刷新）。你的库和个人设置都不在 git 里，pull 不会覆盖。
-2. **Python**：conda 环境 `bibgallery`，需要 `bibtexparser` 2.x 和 `pypdfium2`（全文索引用：`pip install pypdfium2`）。
+2. **Python 依赖**：Python 3.10+，以及 `bibtexparser` 2.x（读写 bib）、`pypdfium2`（全文索引）、`Pillow`（图片转 JPEG）：
+
+   ```
+   pip install "bibtexparser>=2.0.0b1" pypdfium2 Pillow
+   ```
 3. **让服务常驻**（每台机器一次）
    - mac：运行 `server/install_autostart_mac.sh`。用 launchd 登录时启动，退出或崩溃后自动重启。日志在 `~/Library/Logs/bibgallery.log`。
    - win：`powershell -ExecutionPolicy Bypass -File server\install_autostart_win.ps1`。在“启动”文件夹放一个快捷方式，登录时在后台启动；加 `-Uninstall` 移除。
    - 临时手动运行：`server/start_mac.command` / `server\start_win.bat`。
    - 插件弹窗左上角的圆点显示服务是否连上；修改代码后点弹窗里的 **↻** 重启服务。
-4. **Chrome 插件**：`chrome://extensions` → 开启开发者模式 → “加载已解压的扩展程序”，选 `extension/`。在插件详情中开启 **允许访问文件网址**。`Alt+B` 打开弹窗。
+4. **Chrome 插件**：`chrome://extensions` → 开启开发者模式 → “加载已解压的扩展程序”，选 `extension/`。在插件详情中开启 **允许访问文件网址**。然后点工具栏的拼图图标，把 BibGallery **固定（pin）** 到工具栏，大部分操作都从它的弹窗开始（也可以按 `Alt+B` / `⌥B` 打开）。
 5. **多台机器**：把库放在共享位置（云盘同步文件夹或网络位置），多台机器就能共用。这时有 writer lock：同一时间只有一台写入，其他只读但实时显示更新；需要时在 Tools → **Take over writer lock** 接管。
 6. **向 AI 提问（可选）**：Tools → Settings → **Set up Claude** / **Set up ChatGPT**，见下文“向 AI 提问”。
 7. **个人设置**：在 Tools → Settings 里设置 bib 名字、你的名字（用于“我的作品”筛选）、export targets 等，保存在 `server/settings.json`。第一次保存时自动生成，不进 git。
@@ -27,22 +31,26 @@
 - **以 BibTeX 为准**：每个 category 一个 `<Category>.bib`，条目、PDF、图片和笔记都由 bib 记录（`file`、`biji` 等字段）。每次写入前自动备份旧 bib。
 - **Category**：大的研究领域，对应 `Library/` 下的一个文件夹，如 `Additive-Manufacturing`。
 - **Theme**：category 内的小主题，是 key 的第三段；画廊在每个 category 内按 theme 分组。
-- **Key**：`Author-Year-Theme[-n]`，如 `Smith-2020-Shell`，重名时加 `-2`、`-3`。改 key 时，PDF 和图片会一起重命名。
+- **Key**：`Author-Year-Theme[-n]`，如 `Smith-2020-Shell`，重名时加 `-2`、`-3`。中文作者直接用中文姓：`张三` / `张, 三` / `张 三` → `张-2024-…`，复姓 `欧阳修` → `欧阳-…`。改 key 时，PDF 和图片会一起重命名。
 - **文件命名**：PDF 为 `<key> <Title>.pdf`，截图为 `<key> <Title> 1.jpg`、`… 2.jpg`、`… 3.jpg`。每个条目只有一个 PDF。
+- **文件保存**：全部自动完成。导入的 PDF 和截图存进条目所在 category 的文件夹，新建 category 时自动建文件夹和 bib；改 category 时文件跟着移动，删除的内容进 `Library/.trash/`。
 - **Complete**：有 PDF 且至少有一张截图或一条笔记的条目算完整，否则卡片显示红色。`@misc`（网站、软件等）不计；也可手动标记为完整。
 
 ## 主要功能
 
+快捷键写作“win / mac”：win 的 `Alt` 在 mac 上是 Option 键（`⌥`）。
+
 | 功能 | 做法 |
 |---|---|
 | 保存在线 PDF | 在 Chrome 打开 PDF → 弹窗 → **Save this PDF**。自动读取 DOI / arXiv 补全 BibTeX，并建议 key；失败时粘贴 BibTeX。如已在库中，可关联到已有条目。 |
+| 导入 .bib 文件 | 弹窗 → **＋ Import a .bib file…**（或 New entry 页的 Import BibTeX…）。两种方式：**逐个确认**（推荐）：每条在 New entry 页打开，检查后保存或跳过，可顺便附 PDF，category 和 theme 沿用上一条；**一次性导入**：选一个 category 和 theme，重新生成 key 或保留文件里已是 Author-Year-Theme 格式的 key，像重复的条目默认不导入。 |
 | 新增 category / theme | 在保存页的 category 下拉菜单选 **＋ New category…**；theme 直接输入新名称，保存时确认创建。 |
-| 截图 | 在画廊点标题或图片，用内置阅读器打开 PDF，按 **✂ Snip**（`Alt+S`）框选，保存为 200 DPI 图片，画廊实时更新。 |
-| 笔记 | 卡片上的笔记图标，或阅读器中的 **✍ Take note**（`Alt+N`）。存在条目的 `biji` 字段。 |
-| 编辑条目 | 卡片上的 ✎，或阅读器中的 **✎ Edit**（`Alt+E`）。可改 category、作者、年份、theme 和 BibTeX。 |
-| 复制 BibTeX | 卡片上的 ⧉，或阅读器中的 `Alt+C`。Shift 点击复制 LaTeX 编码版本。 |
+| 截图 | 在画廊点标题或图片，用内置阅读器打开 PDF，按 **✂ Snip**（`Alt+S` / `⌥S`）框选，保存为 200 DPI 图片，画廊实时更新。 |
+| 笔记 | 卡片上的笔记图标，或阅读器中的 **✍ Take note**（`Alt+N` / `⌥N`）。存在条目的 `biji` 字段。 |
+| 编辑条目 | 卡片上的 ✎，或阅读器中的 **✎ Edit**（`Alt+E` / `⌥E`）。可改 category、作者、年份、theme 和 BibTeX。 |
+| 复制 BibTeX | 卡片上的 ⧉，或阅读器中的 `Alt+C` / `⌥C`。Shift 点击复制 LaTeX 编码版本。 |
 | 搜索与筛选 | 侧边栏搜索框；筛选开关可显示/隐藏不完整、我的作品、待定条目。 |
-| 整理 | Tools → **Library clean up…**：左边是各类问题（未被 bib 引用的文件、多个 PDF、文件名不规范、缺文件、没有 PDF、key 不规范等），右边逐项处理；打开页面时才检查。 |
+| 整理 | Tools → **Library clean up…**：左边是各类问题（未被 bib 引用的文件、多个 PDF、文件名不规范、缺文件、key 不规范等），右边逐项处理；打开页面时才检查。 |
 
 ## 向 AI 提问
 
@@ -71,6 +79,15 @@
 - 可以问单篇：“总结 Cheng-2024-Self-Morphing 的方法和实验”、“这篇第 5 页的图说明了什么？”。
 - 可以追问、比较、让它列表或写综述段落。中文问就用中文回答。
 - 第一次提问时，工具可能会请你允许使用 `bibgallery` 的工具，允许即可（可以选“总是允许”）。
+
+**让 AI 添加和整理文献**
+
+同一个接入也能写入文献库：
+
+- **批量归类导入**：把 .bib 文件（或一串 DOI、论文列表）交给 AI，说“把这些论文加进我的文献库，各自放到合适的 category 和 theme”。它会先看已有的 category 和 theme（每个附几个例题），尽量放进已有的；都不合适时才新建（名字和现有的一样用 Hyphenated-Title-Case）。批量添加或新建分类前，它会先列出方案（论文 → category / theme）等你确认。key 自动生成为 Author-Year-Theme；看起来库里已有的（DOI 或标题相同）会跳过并告诉你。不附 PDF。
+- **修改已有条目**：改 BibTeX 字段（空值即删除该字段）、换 theme（key 随之改变，文件一起改名；论文里引用了旧 key 要自己改）、移到别的 category（文件一起移动）、改类型、加一条笔记。`file`、`star`、笔记等 BibGallery 自己的字段不能当普通字段改。
+- BibTeX 按原样写入，不做清理；之后照常在 BibGallery 里清理。
+- 只有写入方那台机器能写；只读的机器上 AI 会收到“Read-only”的提示。
 
 **说明**
 

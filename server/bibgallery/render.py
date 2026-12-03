@@ -51,7 +51,7 @@ ICONS = {k: _SVG.format(d) for k, d in {
     "scissors": '<circle cx="4.5" cy="11.5" r="2"/><circle cx="11.5" cy="11.5" r="2"/><path d="M6 10.2L12.5 2.5M10 10.2L3.5 2.5"/>',
     "mark": '<path d="M4 12.5l1.5-3.5 5.5-5.5 2 2-5.5 5.5z"/><path d="M3 14.2h5"/>',
     "text": '<path d="M3.5 4.5V3h9v1.5M8 3v10M6 13h4"/>',
-    "list": '<path d="M2.5 4h1M2.5 8h1M2.5 12h1M6 4h7.5M6 8h7.5M6 12h7.5"/>',
+    "list": '<path d="M6 3.5h8M6 8h8M6 12.5h8"/><circle cx="2.6" cy="3.5" r=".9" fill="currentColor"/><circle cx="2.6" cy="8" r=".9" fill="currentColor"/><circle cx="2.6" cy="12.5" r=".9" fill="currentColor"/>',  # = static/list-icon.svg (the tab icon in list view)
     "reset": '<path d="M3.2 8.5a4.8 4.8 0 1 0 1.4-3.9"/><path d="M3.5 2.3v2.9h2.9"/>',
     "open": '<path d="M4 1.8h5.6L12.5 4.7v9.5H4z"/><path d="M9.6 1.8v2.9h2.9"/>'
             '<text x="8.2" y="11.6" text-anchor="middle" font-size="4.4" font-weight="800" letter-spacing="-.15" '
@@ -64,9 +64,19 @@ ICONS = {k: _SVG.format(d) for k, d in {
     "starfill": '<path fill="currentColor" d="M8 2.2l1.75 3.6 3.95.55-2.86 2.78.68 3.92L8 11.2l-3.52 1.85.68-3.92L2.3 6.35l3.95-.55z"/>',
     "home": '<path d="M2.5 7.5L8 3l5.5 4.5"/><path d="M4 6.5v6.5h3v-3.5h2v3.5h3V6.5"/>',
     "folder": '<path d="M2.5 4.5a1 1 0 0 1 1-1h3l1.5 1.5h4.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1z"/>',
-    "gallery": '<rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1"/><rect x="9" y="9" width="4.5" height="4.5" rx="1"/>',
+    "gallery": '<rect x="2" y="2" width="6" height="5" rx="1"/><rect x="10" y="2" width="4" height="5" rx="1"/><rect x="2" y="9" width="4" height="5" rx="1"/><rect x="8" y="9" width="6" height="5" rx="1"/>',  # = static/app-icon.svg (patchwork: two rows, blocks of different widths)
     "trash": '<path d="M3 4.5h10M6.5 4.5V3.3a.8.8 0 0 1 .8-.8h1.4a.8.8 0 0 1 .8.8v1.2M4.3 4.5l.6 8.2a1 1 0 0 0 1 .8h4.2a1 1 0 0 0 1-.8l.6-8.2"/><path d="M6.8 7v4M9.2 7v4"/>',
 }.items()}
+
+
+def _complete_btn(v: dict) -> str:
+    """Card and list toolbars: mark an incomplete entry complete, or undo that."""
+    if v.get("incomplete"):
+        return (f'<button data-act="complete" data-on="1" title="Mark as complete (blue like the other entries, not red, '
+                f'even without a PDF, screenshot or note)">{ICONS["check"]}</button>')
+    if v.get("manual_complete"):
+        return f'<button data-act="complete" data-on="0" title="Undo manual complete">{ICONS["undo"]}</button>'
+    return ""
 
 
 def card(v: dict, dynamic: bool, static_prefix="") -> str:
@@ -86,16 +96,11 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
     else:
         star = '<span class="star-badge on" title="Starred">★</span>' if v.get("star") else ""
     tags = (['<span class="tag pending">PENDING</span>'] if v.get("pending") else []) + \
-           (['<span class="tag misc">MISC</span>'] if v.get("misc") else
-            ['<span class="tag nopdf">NO PDF</span>'] if not v["pdf"] else []) + \
+           (['<span class="tag nopdf">NO PDF</span>'] if not v["pdf"] and not v.get("misc") and v.get("checked", True) else []) + \
            (['<span class="tag mine">my work</span>'] if v.get("mine") else [])
     mine = f'<div class="card-foot">{"".join(tags)}</div>' if tags else ""
     if dynamic:
-        complete_btn = ""
-        if v.get("incomplete"):
-            complete_btn = f'<button data-act="complete" data-on="1" title="Mark as complete (keeps it white even without a PDF, screenshot or note)">{ICONS["check"]}</button>'
-        elif v.get("manual_complete"):
-            complete_btn = f'<button data-act="complete" data-on="0" title="Undo manual complete">{ICONS["undo"]}</button>'
+        complete_btn = _complete_btn(v)
         pend = v.get("pending")
         tools = ('<div class="tools">' + complete_btn +
                  f'<button data-act="pending" data-on="{0 if pend else 1}" title="{"Remove from pending" if pend else "Mark as pending"}">{ICONS["play" if pend else "pause"]}</button>'
@@ -146,7 +151,8 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
 
 def _hay(v) -> str:
     return " ".join(str(x) for x in (v["key"], v["title"], v.get("author", ""), v.get("year", ""), v.get("doi", ""),
-                                     v.get("venue", ""), v.get("venue_q", ""), v["theme"], v["category"], *(v.get("notes") or [])) if x).lower()
+                                     v.get("venue", ""), v.get("venue_q", ""), v["theme"], v["category"], *(v.get("notes") or []),
+                                     v.get("type", ""), "@" + v["type"] if v.get("type") else "") if x).lower()
 
 
 def list_row(v: dict, dynamic: bool, static_prefix="", with_cat=False) -> str:
@@ -165,8 +171,7 @@ def list_row(v: dict, dynamic: bool, static_prefix="", with_cat=False) -> str:
     title = escape(v["title"])
     tlink = f'<a href="{pdf_href}">{title}</a>' if pdf_href else f'<span class="t">{title}</span>'
     tags = ("".join(t for t, on in (('<span class="tag pending">PENDING</span>', v.get("pending")),
-                                    ('<span class="tag misc">MISC</span>', v.get("misc")),
-                                    ('<span class="tag nopdf">NO PDF</span>', not v["pdf"] and not v.get("misc")),
+                                    ('<span class="tag nopdf">NO PDF</span>', not v["pdf"] and not v.get("misc") and v.get("checked", True)),
                                     ('<span class="tag mine">my work</span>', v.get("mine"))) if on))
     tag_html = f' <span class="card-foot ltags">{tags}</span>' if tags else ""
     # Attachments: notes and images in their one mixed order; a note is a thumbnail-sized card with
@@ -198,7 +203,7 @@ def list_row(v: dict, dynamic: bool, static_prefix="", with_cat=False) -> str:
     tools = ""
     if dynamic:
         pend = v.get("pending")
-        tools = ('<div class="tools">'
+        tools = ('<div class="tools">' + _complete_btn(v) +
                  f'<button data-act="pending" data-on="{0 if pend else 1}" title="{"Remove from pending" if pend else "Mark as pending"}">{ICONS["play" if pend else "pause"]}</button>'
                  f'<button data-act="note" title="Add a note">{ICONS["note"]}</button>'
                  f'<button data-act="copy" title="Copy BibTeX (Shift-click: LaTeX-encoded)">{ICONS["copy"]}</button>'
@@ -287,7 +292,9 @@ def category_body(store, name, dynamic=True, static_prefix=""):
     content.append('<div id="search-head" class="theme-box search-box" hidden><h2><span><span class="n">0</span> matching entries</span></h2></div>')
     starred = [v for theme in sorted(groups) for v in groups[theme] if v["star"]]
     if starred:
-        content.append(f'<span id="__starred"></span><div class="theme-box starred-box"><h2><span class="theme-star static">★</span>Starred<span class="tcount">{len(starred)}</span></h2>')
+        content.append(f'<span id="__starred"></span><div class="theme-box starred-box"><h2><span class="theme-star static">★</span>Starred<span class="tcount">{len(starred)}</span>'
+                       + ('<button class="unstar-all" title="Unstar every starred entry shown now (what the filters and search let through)">Unstar all</button>' if dynamic else "")
+                       + "</h2>")
         content += [card(v, dynamic, static_prefix) for v in starred]
         content.append("</div>")
         sidebar.append(f'<p class="starred-link {_has(starred)}"><a href="#__starred" target="_self">'
@@ -364,7 +371,11 @@ def _nav(store, current, dynamic):
             '<button id="newentry" class="wide" title="Add an entry from a PDF, DOI, arXiv ID or BibTeX">＋ New entry</button><hr>')
 
 
-FILTER_JS = """<script>
+FILTER_JS = """<style>html.bg-prefilter body { visibility: hidden; }</style><script>
+// The page stays invisible until the filters have been applied once (no flash of every entry first);
+// a safety timer shows it anyway should a script fail.
+document.documentElement.classList.add("bg-prefilter");
+setTimeout(function () { document.documentElement.classList.remove("bg-prefilter"); }, 3000);
 // Sidebar filters (static and live pages): Show / Hide / Only for incomplete, my work, pending.
 // Remembered per browser. Everything shown -- cards, theme boxes, sidebar themes and their counts,
 // home-page tiles -- follows the result.
@@ -456,7 +467,32 @@ FILTER_JS = """<script>
       setCount(t.querySelector(".cnt"), n + (n === 1 ? " entry" : " entries"));
       var bar = t.querySelector(".bar i"); if (bar) bar.style.width = (100 * n / most).toFixed(1) + "%";
     });
+    // the filters' own counts: entries with that flag that the other filters (and the search) let through,
+    // each entry once (a starred card also sits in its theme), so a count matches what "Only" would show
+    var others = function (f) { var o = {}; for (var g in s) if (g !== f) o[g] = s[g]; return o; };
+    document.querySelectorAll(".filter[data-f]").forEach(function (row) {
+      var f = row.dataset.f, o = others(f), seen = {}, n = 0;
+      var cards = document.querySelectorAll(".entry[data-key]");
+      if (cards.length) {
+        cards.forEach(function (e) {
+          var k = e.dataset.key;
+          if (seen[k] || !e.classList.contains(CLS[f]) || !matches(e)) return;
+          if (!pass(o, function (g) { return e.classList.contains(CLS[g]); })) return;
+          seen[k] = 1; n++;
+        });
+      } else {  // home page: from the tiles' flag digits
+        tiles.forEach(function (t) {
+          var d = t.dataset.flags;
+          for (var k = 0; k < d.length; k++) {
+            var x = +d[k];
+            if ((x & BIT[f]) && pass(o, function (g) { return (x & BIT[g]) !== 0; })) n++;
+          }
+        });
+      }
+      setCount(row.querySelector(".count"), n);
+    });
     if (window.bgFitCards) window.bgFitCards();
+    document.documentElement.classList.remove("bg-prefilter");
   };
   // why an entry is filtered out: ["Pending: hidden", "Only my work", "search"] (empty = it is shown)
   window.bgFilterReason = function (e) {
@@ -588,6 +624,9 @@ document.addEventListener("DOMContentLoaded", function () {
   document.documentElement.dataset.view = V;
   function paint() {
     document.querySelectorAll("button[data-view]").forEach(function (b) { b.classList.toggle("on", b.dataset.view === V); });
+    // the tab icon follows the view: patchwork (gallery) or bullet points (list), where there is a list
+    var ic = document.querySelector("link[rel=icon]");
+    if (ic) ic.href = ic.href.replace(/(app|list)-icon\.svg$/, V === "list" && document.querySelector(".list-view") ? "list-icon.svg" : "app-icon.svg");
     document.querySelectorAll(".ltable th[data-sort]").forEach(function (th) {
       th.classList.toggle("asc", !!SORT && SORT.col === th.dataset.col && SORT.dir > 0);
       th.classList.toggle("desc", !!SORT && SORT.col === th.dataset.col && SORT.dir < 0);

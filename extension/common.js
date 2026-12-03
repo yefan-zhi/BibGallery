@@ -135,6 +135,68 @@ async function pdfInfoInTab(tabId) {
   } catch { return none; }
 }
 
+// What a web page says about itself, for a new entry: Highwire/Google Scholar tags (citation_*), Dublin Core,
+// schema.org JSON-LD, Open Graph / article tags, then the page title and URL. The values are raw; the new-entry
+// page turns them into BibTeX.
+async function pageMetaInTab(tabId) {
+  const [res] = await chrome.scripting.executeScript({
+    target: { tabId },
+    func: () => {
+      const all = (sel) => [...document.querySelectorAll(sel)].map((m) => (m.content || "").trim()).filter(Boolean);
+      const one = (...names) => {
+        for (const n of names) {
+          const v = all(`meta[name="${n}" i], meta[property="${n}" i]`)[0];
+          if (v) return v;
+        }
+        return "";
+      };
+      // schema.org JSON-LD: the first Article-like object (also inside @graph)
+      let ld = null;
+      const kinds = /Article|Paper|Report|Thesis|Book|Chapter|BlogPosting|NewsArticle|WebPage|CreativeWork/i;
+      for (const sc of document.querySelectorAll('script[type="application/ld+json"]')) {
+        try {
+          const j = JSON.parse(sc.textContent);
+          const items = [j, ...(Array.isArray(j) ? j : []), ...(j["@graph"] || [])].filter((x) => x && typeof x === "object");
+          const type = (x) => [].concat(x["@type"] || []).join(" ");
+          const best = items.find((x) => kinds.test(type(x)) && !/WebPage/i.test(type(x)));
+          if (best) { ld = best; break; }  // an article-like object wins over a generic WebPage
+          ld = ld || items.find((x) => kinds.test(type(x))) || null;
+        } catch {}
+      }
+      const names = (v) => [].concat(v || []).map((a) => (typeof a === "string" ? a : a?.name || [a?.givenName, a?.familyName].filter(Boolean).join(" "))).filter(Boolean);
+      const ldPub = ld?.publisher ? (typeof ld.publisher === "string" ? ld.publisher : ld.publisher.name) : "";
+      let authors = all('meta[name="citation_author" i]');
+      if (!authors.length) authors = all('meta[name="dc.creator" i], meta[name="DC.creator" i]');
+      if (!authors.length) authors = names(ld?.author);
+      if (!authors.length) authors = all('meta[name="author" i], meta[property="article:author" i]').filter((a) => !/^https?:/.test(a));
+      const text = (document.body?.innerText || "").slice(0, 20000);
+      const doi = one("citation_doi", "dc.identifier", "prism.doi", "bepress_citation_doi")
+        || (text.match(/\b(?:doi\.org\/|doi:\s*)(10\.\d{4,9}\/[^\s"<>]+)/i) || [])[1] || "";
+      return {
+        url: location.href,
+        title: one("citation_title", "dc.title", "og:title", "twitter:title") || ld?.headline || ld?.name || document.title,
+        authors,
+        date: one("citation_publication_date", "citation_date", "citation_online_date", "dc.date", "prism.publicationDate",
+                  "article:published_time", "datePublished") || ld?.datePublished || ld?.dateCreated || "",
+        journal: one("citation_journal_title", "prism.publicationName"),
+        conference: one("citation_conference_title"),
+        book: one("citation_inbook_title", "citation_book_title"),
+        institution: one("citation_dissertation_institution", "citation_technical_report_institution"),
+        report: !!one("citation_technical_report_number", "citation_technical_report_institution"),
+        thesis: !!one("citation_dissertation_institution"),
+        volume: one("citation_volume", "prism.volume"), issue: one("citation_issue", "prism.number"),
+        firstpage: one("citation_firstpage", "prism.startingPage"), lastpage: one("citation_lastpage", "prism.endingPage"),
+        publisher: one("citation_publisher", "dc.publisher") || ldPub,
+        site: one("og:site_name", "application-name") || location.hostname.replace(/^www\./, ""),
+        doi, arxiv: one("citation_arxiv_id"),
+        abstract: one("citation_abstract", "dc.description", "description", "og:description") || ld?.description || "",
+        pdf: one("citation_pdf_url"),
+      };
+    },
+  });
+  return res?.result || null;
+}
+
 async function pdfCandidatesInTab(tabId) {
   const tab = await chrome.tabs.get(tabId).catch(() => null);
   const self = realPdfUrl(tab?.url || "");

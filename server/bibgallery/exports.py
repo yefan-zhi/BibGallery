@@ -75,15 +75,24 @@ def export_all(store, force=False) -> list:
 
 def copy_targets(settings, only_enabled=True) -> list:
     msgs = []
-    base = config.box_root(settings)
     joined, joined_latex = joined_names(settings)
     for t in settings.get("exports", []):
         if only_enabled and not t.get("enabled", True):
             continue
         src = config.ROOT / (joined_latex if is_latex_source(t.get("source", "bib")) else joined)
-        dst = Path(t["target"]) if Path(t["target"]).is_absolute() else base / t["target"]
+        label = t.get("name") or t.get("target")
+        try:
+            dst = config.resolve_target(t, settings)
+        except ValueError as e:
+            msgs.append(f"! skip {label}: {e}")
+            continue
+        if dst.is_dir():  # a folder: the file keeps the source's name
+            dst = dst / src.name
+        elif dst.suffix.lower() != ".bib":
+            msgs.append(f"! skip {label}: folder missing ({dst})")
+            continue
         if not dst.parent.is_dir():
-            msgs.append(f"! skip {t.get('name') or dst}: folder missing")
+            msgs.append(f"! skip {label}: folder missing ({dst.parent})")
             continue
         shutil.copy(src, dst)
         msgs.append(f"copied {src.name} -> {t.get('name') or dst}")

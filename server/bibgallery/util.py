@@ -2,11 +2,15 @@
 
 __author__ = "Yefan Zhi"
 
+import json
 import re
 import unicodedata
+from pathlib import Path
 
 import bibtexparser
 import bibtexparser.middlewares as bm
+
+from . import cn_names
 
 IMG_EXT = (".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp")
 
@@ -153,24 +157,35 @@ def ascii_letters(s: str) -> str:
 def key_author(name: str, keep_caps=False) -> str:
     """Author part of a key: ASCII letters, one word per name word, each capitalised, joined by
     hyphens ('van der Waals' -> 'Van-Der-Waals', 'Nguyen-Van', "People's" -> 'Peoples', 'McDonald'
-    stays). An ALL-CAPS word becomes 'Dritsas' unless keep_caps (organisations / acronyms: 'ICON')."""
+    stays). An ALL-CAPS word becomes 'Dritsas' unless keep_caps (organisations / acronyms: 'ICON').
+    Chinese characters stay as they are ('张', '欧阳')."""
     s = unicodedata.normalize("NFKD", strip_latex(name or ""))
-    # accents go; other non-ASCII letters (ø, ß...) and apostrophes are dropped; anything else separates words
-    s = "".join(c for c in s if not unicodedata.combining(c) and not (c.isalpha() and not c.isascii()) and c not in "'’`")
+    # accents go; other non-ASCII letters (ø, ß...) except Chinese characters, and apostrophes, are dropped;
+    # anything else separates words
+    s = "".join(c for c in s if not unicodedata.combining(c) and c not in "'’`"
+                and not (c.isalpha() and not c.isascii() and not cn_names.HAN_RUN.match(c)))
     out = []
-    for w in re.split(r"[^A-Za-z]+", s):
+    for w in re.split(f"[^A-Za-z{cn_names.HAN}]+", s):
         if w:
             out.append(w.capitalize() if len(w) > 1 and w.isupper() and not keep_caps else w[0].upper() + w[1:])
     return "-".join(out)
 
 
 def first_author_lastname(author: str) -> str:
-    """'Balkcom, Devin J. and Mason, M.' -> 'Balkcom';  'Toen Castle and ...' -> 'Castle'."""
+    """'Balkcom, Devin J. and Mason, M.' -> 'Balkcom';  'Toen Castle and ...' -> 'Castle'.
+    Chinese, surname first: '张三 and ...' / '张, 三' / '张 三' -> '张';  '欧阳修' -> '欧阳'."""
     if not author:
         return ""
     first = re.split(r"\s+and\s+", author.strip(), maxsplit=1)[0].strip()
+    first = first.replace("\uff0c", ",")  # full-width comma
     if "," in first:
         last = first.split(",", 1)[0]
+    elif cn_names.has_han(first) and not re.match(r"^\{.+\}$", first):
+        # a Chinese name: the surname comes first ('张 三'), or is the start of the name ('张三', '欧阳修')
+        ws = strip_latex(first).split()
+        i = next((i for i, w in enumerate(ws) if cn_names.has_han(w)), 0)
+        followed = i + 1 < len(ws) and cn_names.has_han(ws[i + 1])
+        last = ws[i] if followed else cn_names.surname_of(ws[i])
     else:
         # keep a braced group (e.g. {World Health Organization}) intact
         m = re.match(r"^\{(.+)\}$", first)
@@ -222,7 +237,9 @@ def safe_filename_title(title: str, max_len: int = 150) -> str:
 
 
 def norm_title(title: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", ascii_letters_digits(title).lower())
+    # Chinese characters kept, so a Chinese title is not normalised away to nothing
+    t = unicodedata.normalize("NFKD", strip_latex(re.sub(r"<[^>]+>", "", title or ""))).lower()
+    return re.sub(f"[^a-z0-9{cn_names.HAN}]", "", t)
 
 
 def ascii_letters_digits(s: str) -> str:
@@ -240,7 +257,9 @@ def norm_doi(doi: str) -> str:
 
 
 def _name_words(name: str) -> frozenset:
-    return frozenset(w.lower() for w in re.findall(r"[A-Za-z]+", ascii_letters_digits_spaces(name)))
+    # Latin words, plus each Chinese character (names written '张三', '张, 三' or '张 三' all match)
+    han = frozenset(c for run in cn_names.HAN_RUN.findall(strip_latex(name or "")) for c in run)
+    return frozenset(w.lower() for w in re.findall(r"[A-Za-z]+", ascii_letters_digits_spaces(name))) | han
 
 
 def ascii_letters_digits_spaces(s: str) -> str:
@@ -262,57 +281,32 @@ def author_matches(author: str, my_names) -> bool:
 
 
 _ORD = r"(?:\d+(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth)"
-_MEETING = r"(?i)conference|symposium|workshop|meeting|congress|colloquium|proceedings|\bproc\b|catalog"
-_JOURNALISH = r"(?i)journal|transactions|\btrans\b|letters|series|review|magazine|materials today|national academy|royal society"
-# well-known meetings whose bib entries rarely carry the acronym
-_CONF_ALIAS = [
-    (r"association for computer.aided design in architecture", "ACADIA"),
-    (r"computer.aided architectural design research in asia", "CAADRIA"),
-    (r"education and research in computer.aided architectural design in europe", "eCAADe"),
-    (r"computer graphics and interactive techniques", "SIGGRAPH"),
-    (r"robotic fabrication in architecture", "RobArch"),
-    (r"advances in architectural geometry", "AAG"),
-    (r"simulation for architecture and urban design", "SimAUD"),
-    (r"design modell?ing symposium", "DMS"),
-    (r"symposium on computational fabrication", "SCF"),
-    (r"symposium on solid modeling", "SM"),
-    (r"non.photorealistic animation and rendering", "NPAR"),
-    (r"solid freeform fabrication", "SFF"),
-    (r"symposium on biomedical imaging", "ISBI"),
-    (r"origami (?:in )?science", "OSME"),
-    (r"shell and spatial structures", "IASS"),
-    (r"^fabricate\b", "FABRICATE"),
-]
+# Venue tables (journal and conference short names, word lists) live in venues.json: edit that file to add one.
+_VENUES = json.loads((Path(__file__).with_name("venues.json")).read_text(encoding="utf-8"))
+_MEETING = "(?i)" + "|".join(_VENUES["meeting_words"])
+_JOURNALISH = "(?i)" + "|".join(_VENUES["journal_words"])
+_CONF_ALIAS = [tuple(x) for x in _VENUES["conferences"]]
+_JOURNAL_ALIAS = [tuple(x) for x in _VENUES["journals"]]
+_SMALL_WORDS = set(_VENUES["small_words"])
 
-# Journals: every spelling of one journal (full name, ISO-4 abbreviation "ACM Trans. Graph.", with or
-# without "(TOG)") -> one short name, the one the field uses. Patterns run on the cleaned name, any case.
-_JOURNAL_ALIAS = [
-    (r"^acm trans(?:actions|\.)? (?:on )?graph(?:ics|\.)?(?:\s*\(tog\))?$", "ACM TOG"),
-    (r"^ieee trans(?:actions|\.)? (?:on )?vis(?:ualization|\.)? (?:and |& )?comput(?:er|\.)? graph(?:ics|\.)?(?:\s*\(tvcg\))?$", "IEEE TVCG"),
-    (r"^acm trans(?:actions|\.)? (?:on )?comput(?:er|\.)?[- ]hum(?:an|\.)? interact(?:ion|\.)?(?:\s*\(tochi\))?$", "ACM TOCHI"),
-    (r"^acm trans(?:actions|\.)? (?:on )?math(?:ematical|\.)? softw(?:are|\.)?(?:\s*\(toms\))?$", "ACM TOMS"),
-    (r"^proc(?:eedings|\.)? (?:of )?(?:the )?acm (?:on )?comput(?:er|\.)? graph(?:ics|\.)? (?:and )?interact(?:ive|\.)? tech(?:niques|\.)?$", "PACMCGIT"),
-    (r"^ieee trans(?:actions|\.)? (?:on )?robot(?:ics|\.)?$", "IEEE T-RO"),
-    (r"^ieee robot(?:ics|\.)? (?:and |& )?autom(?:ation|\.)? lett(?:ers|\.)?$", "IEEE RA-L"),
-    (r"^(?:the )?int(?:ernational|\.)? j(?:ournal|\.)? (?:of )?robot(?:ics|\.)? res(?:earch|\.)?$", "IJRR"),
-    (r"^proc(?:eedings|\.)? (?:of )?(?:the )?nat(?:ional|\.)? acad(?:emy|\.)? (?:of )?sci(?:ences|\.)?(?: of the united states of america| u\.?s\.?a\.?)?$|^pnas$", "PNAS"),
-    (r"^j(?:ournal|\.)? (?:of )?(?:the )?int(?:ernational|\.)? assoc(?:iation|\.)? (?:for )?shell (?:and |& )?spat(?:ial|\.)? struct(?:ures|\.)?(?:\s*\(j\.? ?iass\))?$", "J. IASS"),
-    (r"^comput(?:er|\.)? graph(?:ics|\.)? forum$|^comput\. graph\. forum$", "Computer Graphics Forum"),
-    (r"^prog(?:ress|\.)? (?:in )?addit(?:ive|\.)? manuf(?:acturing|\.)?$", "Progress in Additive Manufacturing"),
-    (r"^addit(?:ive|\.)? manuf(?:acturing|\.)?$", "Additive Manufacturing"),
-    (r"^3d print(?:ing|\.)? (?:and |& )?addit(?:ive|\.)? manuf(?:acturing|\.)?$", "3D Printing and Additive Manufacturing"),
-    (r"^autom(?:ation|\.)? (?:in )?constr(?:uction|\.)?$", "Automation in Construction"),
-    (r"^comput(?:er|\.)?[- ]aided des(?:ign|\.)?$", "Computer-Aided Design"),
-    (r"^comput(?:er|\.)?[- ]aided geom(?:etric|\.)? des(?:ign|\.)?$", "Computer Aided Geometric Design"),
-    (r"^comput(?:ers|\.)? (?:and |& )?graph(?:ics|\.)?$", "Computers & Graphics"),
-    (r"^comput(?:er|\.)? methods (?:in )?appl(?:ied|\.)? mech(?:anics|\.)? (?:and )?eng(?:ineering|\.)?$", "Computer Methods in Applied Mechanics and Engineering"),
-    (r"^struct(?:ural|\.)? (?:and )?multidiscip(?:linary|\.)? optim(?:ization|\.)?$", "Structural and Multidisciplinary Optimization"),
-    (r"^virtual (?:and )?phys(?:ical|\.)? prototyp(?:ing|\.)?$", "Virtual and Physical Prototyping"),
-    (r"^nexus netw(?:ork|\.)? j(?:ournal|\.)?$", "Nexus Network Journal"),
-    (r"^commun(?:ications|\.)? (?:of )?(?:the )?acm$", "Communications of the ACM"),
-    (r"^discrete (?:and |& )?comput(?:ational|\.)? geom(?:etry|\.)?$", "Discrete & Computational Geometry"),
-]
-_SMALL_WORDS = {"a", "an", "and", "as", "at", "by", "for", "from", "in", "into", "of", "on", "or", "the", "to", "with", "via"}
+
+def _vnorm(name: str) -> str:
+    """A venue name for comparing spellings: lower case, '&' = 'and', no punctuation, no leading 'The',
+    no trailing '(ACRONYM)': 'The J. of Banking & Finance (JBF)' -> 'j of banking and finance'."""
+    s = re.sub(r"\([^)]*\)\s*$", " ", (name or "").lower().replace("&", " and "))
+    s = re.sub(r"[^\w]+", " ", s).strip()
+    return re.sub(r"^the ", "", s)
+
+
+# plain spellings (venues.json journal_names / conference_names): normalized name -> short name
+_JOURNAL_NAMES = {_vnorm(n): j["short"] for j in _VENUES.get("journal_names", []) for n in [*j["names"], j["short"]]}
+_CONF_NAMES = [(_vnorm(n), c["short"]) for c in _VENUES.get("conference_names", []) for n in c["names"]]
+
+
+def _conf_name(name: str) -> str:
+    """A meeting named in plain words anywhere in name (venues.json conference_names)."""
+    t = f" {_vnorm(name)} "
+    return next((short for n, short in _CONF_NAMES if f" {n} " in t), "")
 _ROMAN = re.compile(r"^(?=[MDCLXVI])M*(C[MD]|D?C{0,3})(X[CL]|L?X{0,3})(I[XV]|V?I{0,3})$")
 
 
@@ -342,7 +336,7 @@ def journal_alias(name: str) -> str:
     for pat, short in _JOURNAL_ALIAS:
         if re.search(pat, key):
             return short
-    return ""
+    return _JOURNAL_NAMES.get(_vnorm(name), "")
 
 
 def conference_alias(name: str) -> str:
@@ -351,8 +345,8 @@ def conference_alias(name: str) -> str:
     for pat, short in _CONF_ALIAS:
         if re.search(pat, t, re.I):
             return short
-    return ""
-_NOT_ACRO = {"IEEE", "ACM", "SPIE", "IFIP", "AAAI", "SIAM", "THE", "AND", "OF", "ON", "IN"}
+    return _conf_name(t)
+_NOT_ACRO = set(_VENUES["not_acronyms"])
 
 
 def _drop_year(s: str) -> str:
@@ -360,7 +354,7 @@ def _drop_year(s: str) -> str:
     return re.sub(r"\s*\b(?:19|20)\d\d\b", "", s).strip(" -–:,")
 
 
-_ORG_WORDS = {"ieee", "acm", "siam", "spie", "ifip", "aaai", "asme", "asce", "eurographics", "usenix"}
+_ORG_WORDS = set(_VENUES["organisations"])
 _FILLER_WORDS = _SMALL_WORDS | {"proceedings", "proc", "annual"}
 
 
@@ -393,12 +387,17 @@ def short_venue(s: str, conference: bool | None = None) -> str:
         return ""
     if re.match(r"(?i)arxiv\b", s):
         return "arXiv"
+    known = _JOURNAL_NAMES.get(_vnorm(_drop_year(s)))  # a journal spelled as listed: whatever words it has
+    if known:
+        return known
     if conference is None:
         conference = bool(re.search(_MEETING, s)) and not re.search(_JOURNALISH, s)
     if not conference:
         t = _drop_year(s)
         return journal_alias(t) or title_case(t)
 
+    if _conf_name(s):  # a meeting listed in venues.json: its short name, whatever the entry calls it
+        return _conf_name(s)
     # 1) explicit acronym: "... (ACADIA)", "... - SIGGRAPH '98", "ROBARCH 2018 - ..."
     m = re.search(r"\(([A-Za-z][A-Za-z0-9&'’ -]{1,20})\)\s*$", s)
     if m and sum(c.isupper() for c in m.group(1)) >= 2:
@@ -414,7 +413,7 @@ def short_venue(s: str, conference: bool | None = None) -> str:
                r"(?:\s+(?:of|from))?(?:\s+the)?\s*", "", s)
     t = _drop_year(re.sub(r"(?i)^the\s+", "", t.split(":")[0].split(" - ")[0]))
     t = re.sub(rf"(?i)\b{_ORD}\s+|\bannual\s+", "", t).strip()
-    # 3) an all-caps name inside it (IASS, RILEM, FABRICATE, ROBARCH...)
+    # 3) an all-caps name inside it (IASS, FABRICATE, ROBARCH...)
     for w in re.findall(r"\b[A-Z][A-Z0-9]{2,}\b", t):
         if w not in _NOT_ACRO and not _ROMAN.match(w):  # not a volume number like "XIII"
             return w

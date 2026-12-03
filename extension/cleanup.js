@@ -44,6 +44,11 @@ const TYPES = [
       return items.filter((it) => it.kind === "badname" && keys.has(it.key)); },
     item: namesItem,
     bulk: (open) => [[`Rename all ${open.length}`, () => fixAll("badname", (x) => apiPost("entry/fix-names", { key: x.key }), (x) => `Renamed ${x.renames.length} file(s).`)]] },
+  { id: "bad_paths", label: "File paths not next to the bib", desc: "A linked file must be a plain name, in the same folder as its category's bib.",
+    fix: "<b>Move it next to the bib</b> (from a subfolder or from anywhere on disk) and link it by name, or <b>unlink</b> it.",
+    item: badPathItem,
+    bulk: (open) => { const ok = open.filter((x) => x.found && !x.taken);
+      return ok.length ? [[`Move all ${ok.length}`, () => fixAll("bad_paths", (x) => apiPost("health/flatten-path", { key: x.key, file: x.file }), () => "Moved next to the bib.", (x) => x.found && !x.taken)]] : []; } },
   { id: "missing_files", label: "Linked files missing on disk", desc: "The bib links a file that is not in the folder.",
     fix: "<b>Restore</b> it from <code>.trash</code> when a copy is there, <b>choose the file</b> again, or <b>unlink</b> it from the entry.",
     item: missingItem },
@@ -56,12 +61,13 @@ const TYPES = [
   { id: "odd_chars", label: "Odd invisible characters", desc: "No-break / zero-width spaces, BOM, ✅ in a field.",
     fix: "<b>Clean</b> the field: no-break spaces become plain spaces, the rest is removed.",
     item: oddItem, bulk: (open) => [[`Clean all ${open.length}`, () => fixAll("odd_chars", (x) => apiPost("health/odd-chars", { key: x.key, field: x.field }), () => "Cleaned.")]] },
-  { id: "no_pdf", label: "Entries without a PDF", desc: "Not marked “no PDF needed” (Temp and @misc: see Rules below).",
-    fix: "<b>Choose the PDF</b> (or drop it on the entry), <b>open its DOI</b> to download it first, or mark <b>no PDF needed</b> (it then counts as complete).",
-    item: noPdfItem },
+  { id: "empty_categories", label: "Empty categories", desc: "No entries in the bib, no file besides it (Temp is kept).",
+    fix: "<b>Delete</b> the category: its folder moves to <code>.trash</code>, so it can be restored.",
+    item: emptyCatItem,
+    bulk: (open) => [[`Delete all ${open.length}`, () => fixAll("empty_categories", (x) => apiPost("category/delete-empty", { category: x.category }), () => "Deleted.")]] },
   // not a problem: a list to manage (not counted in the totals or the toolbar badge)
   { id: "manual_complete", manage: true, label: "Marked complete by hand", desc: "Entries marked “no PDF needed”.",
-    fix: "<b>Undo</b> one to make it automatic again: it is complete only with a PDF and at least one screenshot or note (without a PDF it is listed under Entries without a PDF).",
+    fix: "<b>Undo</b> one to make it automatic again: it is complete only with a PDF and at least one screenshot or note.",
     item: manualItem },
 ];
 // key(x, i): an item's identity in `state`: a cleanup item by its path, a health item by "h:<kind>:<index>"
@@ -156,6 +162,15 @@ function missingItem(x) {
       ${x.trash ? "" : '<span class="muted">No copy in .trash.</span>'}</div>`;
 }
 
+function badPathItem(x) {
+  const why = !x.found ? '<span class="muted">Not on disk.</span>'
+    : x.taken ? `<span class="muted">A different ${esc(x.name)} is already in ${esc(x.category)}.</span>` : "";
+  return head(x) + `<div class="f">${esc(x.file)}</div>
+    <div class="acts">
+      ${x.found && !x.taken ? `<button class="primary" data-act="flatten">Move next to the bib as “${esc(x.name)}”</button>` : ""}
+      <button class="danger" data-act="unlink">Unlink from the entry</button> ${why}</div>`;
+}
+
 function keyRow(author, year, theme, cat) {
   return `<div class="keyrow">Author <input type="text" data-k="author" value="${esc(author)}">
     Year <input type="text" data-k="year" value="${esc(year)}" style="width:60px">
@@ -182,15 +197,9 @@ function oddItem(x) {
     <div class="acts"><button class="primary" data-act="odd">Clean ${esc(x.field)}</button></div>`;
 }
 
-function noPdfItem(x) {
-  const link = x.doi ? "https://doi.org/" + x.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, "") : x.url;
-  const scholar = "https://scholar.google.com/scholar?q=" + encodeURIComponent(x.title);
-  return head(x) + `<div class="acts">
-    <button class="primary" data-act="choose" data-accept=".pdf">Choose the PDF…</button>
-    ${link ? `<a href="${esc(link)}" target="_blank"><button class="ro">Open ${x.doi ? "DOI" : "link"} ↗</button></a>` : ""}
-    <a href="${esc(scholar)}" target="_blank"><button class="ro">Search Scholar ↗</button></a>
-    <button data-act="nopdf" title="Mark complete: this entry has no PDF to attach">No PDF needed</button>
-    <span class="muted">or drop a PDF here</span></div>`;
+function emptyCatItem(x) {
+  return `<div class="h"><span class="k">${esc(x.category)}</span><span class="muted">${esc(x.bib)} only</span></div>
+    <div class="acts"><button class="primary" data-act="delcat">Delete ${esc(x.category)}</button></div>`;
 }
 
 function manualItem(x) {
@@ -222,10 +231,10 @@ async function run(btn, fn) {
   btn.disabled = true; btn.textContent = "Working…";
   try { await fn(); } finally { if (document.contains(btn)) { btn.textContent = old; btn.disabled = false; } }
 }
-async function fixAll(type, call, text) {
+async function fixAll(type, call, text, only = () => true) {  // only(x): the items a bulk fix may touch
   const t = T(type), list = t.list();
   for (let i = 0; i < list.length; i++) {
-    if (isDone(t.key(list[i], i))) continue;
+    if (isDone(t.key(list[i], i)) || !only(list[i])) continue;
     try { await call(list[i]); fixed(i, text(list[i])); } catch (e) { failed(i, e); }
   }
 }
@@ -236,6 +245,9 @@ async function act(i, what, btn) {
     if (what === "restore") {
       await apiPost("health/restore", { key: x.key, file: x.file, trash: x.trash });
       fixed(i, "Restored from .trash.");
+    } else if (what === "flatten") {
+      await apiPost("health/flatten-path", { key: x.key, file: x.file });
+      fixed(i, `Moved next to the bib as “${x.name}”.`);
     } else if (what === "unlink") {
       if (!confirm(`Unlink “${x.file}” from ${x.key}?`)) return;
       await apiPost("entry/remove-file", { key: x.key, file: x.file });
@@ -258,12 +270,12 @@ async function act(i, what, btn) {
     } else if (what === "odd") {
       await apiPost("health/odd-chars", { key: x.key, field: x.field });
       fixed(i, "Cleaned.");
+    } else if (what === "delcat") {
+      await apiPost("category/delete-empty", { category: x.category });
+      fixed(i, "Deleted. Its folder is in .trash.");
     } else if (what === "undocomplete") {
       await apiPost("entry/complete", { key: x.key, complete: false });
       fixed(i, x.pdf ? "Back to automatic." : "Back to automatic: it needs a PDF again.", "undone");
-    } else if (what === "nopdf") {
-      await apiPost("entry/complete", { key: x.key, complete: true });
-      fixed(i, "Marked: no PDF needed.");
     }
   } catch (e) { failed(i, e); }
 }
@@ -548,21 +560,6 @@ document.addEventListener("change", async (e) => {
 document.addEventListener("input", (e) => {
   const el = e.target.closest(".item");
   if (el && e.target.dataset.k) { clearTimeout(typing); typing = setTimeout(() => suggest(el), 200); }
-});
-
-// drop a PDF on an entry without one
-document.addEventListener("dragover", (e) => {
-  const el = e.target.closest(".item");
-  if (curType !== "no_pdf" || !el || el.classList.contains("done")) return;
-  e.preventDefault(); el.classList.add("drop");
-});
-document.addEventListener("dragleave", (e) => e.target.closest?.(".item")?.classList.remove("drop"));
-document.addEventListener("drop", async (e) => {
-  const el = e.target.closest(".item");
-  if (curType !== "no_pdf" || !el) return;
-  e.preventDefault(); el.classList.remove("drop");
-  const f = e.dataTransfer.files[0], i = +el.dataset.i;
-  if (f && writable) upload(i, T("no_pdf").list()[i], f).catch((err) => failed(i, err));
 });
 
 // keys for the step kinds

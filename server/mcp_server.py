@@ -15,9 +15,12 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-VERSION = "0.1.0"
 PROTOCOL = "2025-06-18"
 HERE = Path(__file__).resolve().parent
+try:  # the one BibGallery version: extension/manifest.json
+    VERSION = json.loads((HERE.parent / "extension" / "manifest.json").read_text(encoding="utf-8"))["version"]
+except (OSError, ValueError, KeyError):
+    VERSION = "0"
 
 
 def base_url() -> str:
@@ -46,7 +49,19 @@ How to answer well:
 5. Answer by synthesising across papers. Cite every claim as [Key, p. N] and give the link to that page.
    Mention the user's notes where relevant. Say plainly when the library does not cover something,
    rather than filling in from general knowledge without saying so.
-Answer in the language of the user's question."""
+Answer in the language of the user's question.
+
+Adding and editing papers (only when the user asks to):
+- library_structure first: every category and its themes, with example titles. File each paper where the user
+  would: reuse an existing category and theme when one fits (by meaning; the themes are the user's own grouping),
+  and make a new theme (or, rarely, a new category) only when none does. Names are Hyphenated-Title-Case in
+  English, like the existing ones (e.g. Origami-Tessellation); a theme is a few words, never a single paper's topic.
+- add_papers takes the BibTeX as the user gave it (or as you found it); do not clean it up or rewrite fields:
+  BibGallery's own clean-up does that. Keys are made Author-Year-Theme by the library.
+- Before adding many papers or making new categories / themes, show the user the plan (paper -> category /
+  theme) and wait for a yes, unless they said to go ahead.
+- update_paper changes fields, theme (this changes the citation key, which the user's LaTeX may cite: say so),
+  category, type, or adds a note. Tell the user afterwards what was added / changed / skipped."""
 
 TOOLS = [
     {"name": "library_overview",
@@ -70,6 +85,29 @@ TOOLS = [
          "key": {"type": "string", "description": "The paper's citation key, e.g. Zhi-2026-Multi-Material-3DP."},
          "from_page": {"type": "integer"}, "to_page": {"type": "integer"}},
          "required": ["key"]}},
+    {"name": "library_structure",
+     "description": "Every category of the library (also those not in the full-text index) with its themes, how many papers each has, and a few example titles. Use it to decide where new papers go.",
+     "inputSchema": {"type": "object", "properties": {}}},
+    {"name": "add_papers",
+     "description": "Add papers to the library. Each item is BibTeX (one or more entries, taken as is, no clean-up needed) with the category and theme to file it under. An existing category / theme is matched ignoring case; a new name creates a new category / theme. Keys become Author-Year-Theme. Papers that look already in the library (same DOI or title) are skipped unless allow_duplicates. No PDF is attached.",
+     "inputSchema": {"type": "object", "properties": {
+         "items": {"type": "array", "items": {"type": "object", "properties": {
+             "bibtex": {"type": "string", "description": "One or more BibTeX entries, all for this category and theme."},
+             "category": {"type": "string", "description": "An existing category from library_structure, or a new one (Hyphenated-Title-Case)."},
+             "theme": {"type": "string", "description": "An existing theme, or a new one (Hyphenated-Title-Case, a few words)."}},
+             "required": ["bibtex", "category", "theme"]}},
+         "allow_duplicates": {"type": "boolean", "description": "Add papers even if they look already in the library (default false)."}},
+         "required": ["items"]}},
+    {"name": "update_paper",
+     "description": "Change an existing paper: BibTeX fields (an empty string removes a field), its theme (changes its key to Author-Year-<theme>; files are renamed along), its category (moved along with its files; a new name creates the category), its entry type, and/or add a note. BibGallery's own fields (file, star, notes) cannot be set as fields.",
+     "inputSchema": {"type": "object", "properties": {
+         "key": {"type": "string", "description": "The paper's current citation key."},
+         "fields": {"type": "object", "additionalProperties": {"type": "string"},
+                    "description": "BibTeX fields to set, e.g. {\"journal\": \"Nature\", \"note\": \"\"}."},
+         "theme": {"type": "string"}, "category": {"type": "string"},
+         "entry_type": {"type": "string", "description": "e.g. article, inproceedings, misc."},
+         "add_note": {"type": "string", "description": "A note to add to the paper (the user's notes; keep it short)."}},
+         "required": ["key"]}},
     {"name": "get_paper",
      "description": "Full details of one paper: authors, venue, DOI, the full abstract and keywords, the user's notes, its page count and a link to open its PDF.",
      "inputSchema": {"type": "object", "properties": {"key": {"type": "string"}}, "required": ["key"]}},
@@ -80,11 +118,14 @@ class ServiceError(Exception):
     pass
 
 
-def api(path: str, **params):
+def api(path: str, _body=None, **params):
+    """GET /api/ai/<path>?params, or with _body a POST of it as JSON."""
     q = urllib.parse.urlencode({k: v for k, v in params.items() if v not in (None, "")})
     url = f"{base_url()}/api/ai/{path}" + (f"?{q}" if q else "")
+    req = url if _body is None else urllib.request.Request(
+        url, data=json.dumps(_body).encode("utf-8"), headers={"Content-Type": "application/json"}, method="POST")
     try:
-        with urllib.request.urlopen(url, timeout=60) as r:
+        with urllib.request.urlopen(req, timeout=120) as r:
             return json.loads(r.read().decode("utf-8"))
     except urllib.error.HTTPError as e:
         try:
@@ -164,7 +205,46 @@ def t_paper(a):
     return "\n".join(out)
 
 
-HANDLERS = {"library_overview": t_overview, "list_papers": t_list, "search_fulltext": t_search,
+def t_structure(_):
+    cats = api("structure")
+    if not cats:
+        return "The library has no categories yet."
+    out = []
+    for c in cats:
+        out.append(f"## {c['category']} ({c['entries']} papers)")
+        for t in c["themes"]:
+            ex = "; ".join(x[:90] for x in t["examples"])
+            out.append(f"- {t['theme']} ({t['entries']}): e.g. {ex}")
+    return "\n".join(out)
+
+
+def t_add(a):
+    r = api("add", {"items": a.get("items") or [], "allow_duplicates": bool(a.get("allow_duplicates"))})
+    added = [x for x in r["results"] if x.get("key")]
+    out = [f"Added {len(added)} paper(s)."]
+    if r["new_categories"]:
+        out.append("New categories: " + ", ".join(r["new_categories"]))
+    for x in r["results"]:
+        if x.get("key"):
+            out.append(f"+ {x['key']} -> {x['category']} / {x['theme']}" + (" (new theme)" if x["new_theme"] else "")
+                       + f": {x['title']}")
+        elif x.get("skipped"):
+            out.append(f"- skipped (item {x['item']}) {x['title']}: {x['skipped']}")
+        else:
+            out.append(f"! item {x['item']}: {x['error']}")
+    return "\n".join(out)
+
+
+def t_update(a):
+    body = {k: a[k] for k in ("key", "fields", "theme", "category", "entry_type", "add_note") if a.get(k) not in (None, "")}
+    if "fields" in a and a["fields"]:
+        body["fields"] = a["fields"]  # empty values remove fields: keep them
+    p = api("update", body)
+    head = f"Updated: {p['key']}" + (f" (was {a['key']})" if p["key"] != a["key"] else "")
+    return f"{head} · {p['category']} / {p['theme']}\n\n{p['bibtex']}"
+
+
+HANDLERS = {"library_structure": t_structure, "add_papers": t_add, "update_paper": t_update,"library_overview": t_overview, "list_papers": t_list, "search_fulltext": t_search,
             "read_paper": t_read, "get_paper": t_paper}
 
 

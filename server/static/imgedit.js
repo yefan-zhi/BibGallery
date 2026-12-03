@@ -2,6 +2,9 @@
 // Used by the gallery (✎ on an image) and the PDF reader (Snip & mark).
 //   bgEditImage(src, { title, onSave: async (blob) => {...}, type: "image/jpeg" | "image/png" })
 (function () {
+  // shortcuts as this platform writes them: "Alt+S" -> ⌥S on a Mac; "Mod" is ⌘ on a Mac, Ctrl elsewhere
+  const IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  const kb = (s) => IS_MAC ? s.replace(/Mod\+/g, "⌘").replace(/Alt\+/g, "⌥").replace(/Shift\+/g, "⇧") : s.replace(/Mod\+/g, "Ctrl+");
   const COLORS = [["#d0121b", "Red"], ["#1f1d1a", "Black"], ["#1f5fbf", "Blue"], ["#1f8a3a", "Green"], ["#f2c200", "Yellow"]];
   const HL_COLORS = { "#d0121b": "#ff6b6b", "#1f1d1a": "#9a9a9a", "#1f5fbf": "#7fb2ff", "#1f8a3a": "#7ddc8f", "#f2c200": "#ffe14d" };
 
@@ -26,7 +29,7 @@
           `<button data-sz="${i}" title="${n}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="${r}" fill="currentColor"/></svg></button>`).join("")}
         </span>
         <span class="bgie-group">
-          <button data-act="undo" title="Undo (⌘Z / Ctrl+Z)">${I("undo")}</button>
+          <button data-act="undo" title="Undo (${kb("Mod+Z")})">${I("undo")}</button>
         </span>
         <span class="bgie-group">
           <button data-zoom="-1" title="Zoom out (−, or the mouse wheel)">${I("minus")}</button>
@@ -36,7 +39,7 @@
         <span class="bgie-spacer"></span>
         ${opts.onDelete ? `<button class="bgie-btn danger" data-act="delete" title="Delete this image (moved to Library/.trash, recoverable)">Delete</button>` : ""}
         <button class="bgie-btn" data-act="cancel" title="Close without saving (Esc)">Cancel</button>
-        <button class="bgie-btn primary" data-act="save" title="Save and overwrite the image (⌘S / Ctrl+S)">Save</button>
+        <button class="bgie-btn primary" data-act="save" title="Save and overwrite the image (${kb("Mod+S")})">Save</button>
       </div>
       <div class="bgie-stage"><div class="bgie-wrap"><canvas class="bgie-base"></canvas><canvas class="bgie-live"></canvas></div></div>`;
     document.body.appendChild(ui);

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>BibGallery · Library clean up</title>
+<link rel="icon" type="image/svg+xml" href="icons/cleanup-icon.svg">
 <style>
   :root { --red: #D0121B; --line: #ddd; --soft: #f4f4f4; }
   * { box-sizing: border-box; }
@@ -55,7 +56,6 @@
 
   /* list kinds: every item open, each with its fix */
   .item { border: 1px solid var(--line); border-radius: 7px; padding: 10px 12px; margin-bottom: 8px; }
-  .item.drop { border-color: var(--red); background: #fdf2f2; }
   .item.done { opacity: .55; }
   .item .h { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
   .item .k { font-weight: 600; }
@@ -132,8 +132,6 @@
     <div class="box" id="rules">
       <div class="rh">Rules</div>
       <label><input type="checkbox" data-rule="check_temp_strict"> Keys and file names in <b>Temp</b> must be strict</label>
-      <label><input type="checkbox" data-rule="check_temp_needs_pdf"> Entries in <b>Temp</b> need a PDF</label>
-      <label><input type="checkbox" data-rule="check_misc_needs_pdf"> <b>@misc</b> entries need a PDF</label>
     </div>
     <details class="box" id="kept"><summary>Kept items (not asked again)</summary><div id="keptlist" class="muted">…</div></details>
   </aside>

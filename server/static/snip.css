@@ -43,6 +43,26 @@
 #bg-panel .bg-btns .bg-primary { background: #b5121b; border-color: #b5121b; color: #fff; }
 #bg-panel .bg-err { color: #b5121b; white-space: pre-wrap; margin-top: 6px; }
 #bg-panel .bg-hint { margin-top: 10px; font-size: 12px; color: #8a857c; }
+/* the same pieces as the gallery's Edit (gallery.css .modal): year narrow, DOI row, PDF row, attachments */
+#bg-panel .bg-row > .bg-yr { flex: 0 0 62px; }
+#bg-panel label small { color: #a8a399; }
+#bg-panel textarea#bg-bib { min-height: 300px; }
+#bg-panel .bg-doirow, #bg-panel .bg-pdfrow { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 13px; }
+#bg-panel .bg-doirow input { flex: 1; min-width: 0; }
+#bg-panel .bg-pdfrow span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#bg-panel .bg-doirow button, #bg-panel .bg-pdfrow button { flex: none; font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 6px; cursor: pointer;
+  color: #b5121b; background: #fff; border: 1px solid #e3b8b8; }
+#bg-panel .bg-doirow button:hover:not(:disabled), #bg-panel .bg-pdfrow button:hover { color: #fff; background: #b5121b; border-color: #b5121b; }
+#bg-panel .bg-thumbs { display: flex; flex-wrap: wrap; gap: 6px; }
+#bg-panel .bg-thumbs > div { position: relative; }
+#bg-panel .bg-thumbs img { height: 70px; border-radius: 4px; border: 1px solid #e6e1d8; cursor: grab; display: block; }
+#bg-panel .bg-thumbs button { position: absolute; top: 2px; right: 2px; padding: 0 5px; font-size: 11px; border: 1px solid #e6e1d8; border-radius: 4px; background: #fff; cursor: pointer; }
+#bg-panel .bg-thumbs .bg-mnote { width: 110px; height: 70px; box-sizing: border-box; padding: 5px 7px; border: 1px solid #e6e1d8; border-radius: 4px;
+  background: #fff; font-size: 11px; line-height: 1.35; cursor: grab; }
+#bg-panel .bg-thumbs .bg-mnote span { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+#bg-panel .bg-thumbs small { color: #8a857c; }
+#bg-panel .bg-btns .unsaved { animation: bg-unsaved 1.2s ease-in-out 3; }
+@keyframes bg-unsaved { 50% { box-shadow: 0 0 0 4px rgba(181, 18, 27, .3); } }
 #bg-panel .bg-danger { display: flex; align-items: center; gap: 8px; margin-top: 18px; padding-top: 12px; border-top: 1px solid #e6e1d8; font-size: 12px; color: #8a857c; }
 #bg-panel .bg-danger span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #bg-panel .bg-danger button { flex: none; font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 6px; cursor: pointer;

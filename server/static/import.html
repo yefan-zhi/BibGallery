@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/svg+xml" href="/static/import-icon.svg">
+<title>BibGallery · Import BibTeX</title>
+<style>
+@font-face{font-family:"Libertinus Sans";src:local("Libertinus Sans"),url("/static/fonts/LibertinusSans-Regular.otf") format("opentype");font-weight:400}
+@font-face{font-family:"Libertinus Sans";src:local("Libertinus Sans"),url("/static/fonts/LibertinusSans-Bold.otf") format("opentype");font-weight:700}
+</style>
+<link rel="stylesheet" href="/static/gallery.css">
+<style>
+  html, body { height: auto; }
+  .wrap { max-width: 980px; margin: 24px auto; padding: 0 16px; }
+  .card { background: #f3f3f3; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0 0 8px; color: #D0121B; }
+  label { display: block; margin: 10px 0 3px; font-size: 12px; color: #555; }
+  input[type=text], select { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
+  button { font: inherit; padding: 6px 14px; border-radius: 4px; border: 1px solid #bbb; background: #fff; cursor: pointer; }
+  button.primary { background: #D0121B; border-color: #D0121B; color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .muted { color: #777; font-size: 12px; }
+  .msg { font-size: 13px; margin: 8px 0; white-space: pre-wrap; }
+  .warn { background: #fff4d6; border: 1px solid #e9c46a; padding: 8px; border-radius: 4px; }
+  .ok { background: #e3f5e6; border: 1px solid #7cc58a; padding: 8px; border-radius: 4px; }
+  .mode { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; margin: 8px 0; background: #fff; border: 1px solid #ddd; border-radius: 6px; cursor: pointer; }
+  .mode:has(input:checked) { border-color: #D0121B; }
+  .mode input { margin-top: 3px; }
+  .mode b { display: block; font-size: 14px; }
+  .mode .rec { color: #D0121B; font-weight: 400; font-size: 12px; margin-left: 6px; }
+  .row { display: flex; gap: 12px; } .row > * { flex: 1; }
+  .radio { display: flex; gap: 8px; align-items: baseline; margin: 6px 0; font-size: 14px; cursor: pointer; color: inherit; }
+  .summary { font-size: 14px; margin: 14px 0 6px; }
+  .summary b { font-weight: 700; }
+  details.grp { background: #fff; border: 1px solid #ddd; border-radius: 6px; margin: 6px 0; }
+  details.grp > summary { cursor: pointer; padding: 7px 10px; font-size: 14px; display: flex; gap: 8px; align-items: center; list-style: none; }
+  details.grp > summary::-webkit-details-marker { display: none; }
+  details.grp > summary::before { content: "▸"; color: #999; width: 10px; }
+  details.grp[open] > summary::before { content: "▾"; }
+  details.grp > summary .muted { margin-left: auto; }
+  details.grp > summary .all { font-size: 12px; color: #555; text-decoration: underline; cursor: pointer; }
+  details.grp.dup > summary b { color: #a86a00; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+  td { padding: 2px 8px; border-top: 1px solid #f0f0f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
+  td.c { width: 22px; padding-right: 0; }
+  td.k { width: 240px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  td.t .muted { margin-left: 6px; }
+  td.t .note { color: #a86a00; font-size: 12px; margin-left: 6px; }
+  tr.off td:not(.c) { color: #aaa; }
+  .tip { background: #fff; border: 1px solid #ddd; border-left: 3px solid #D0121B; border-radius: 6px; padding: 8px 12px; margin-top: 12px; font-size: 13px; line-height: 1.45; }
+  .tip code { font-size: 12px; background: #f3f3f3; padding: 0 3px; border-radius: 3px; }
+  .actions { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>Import BibTeX</h1>
+    <div class="muted">Add every entry of a .bib file (from JabRef, Zotero, Google Scholar, another BibGallery…) to the library.</div>
+    <label>BibTeX file</label>
+    <input type="file" id="file" accept=".bib,.bibtex,.txt,text/plain">
+    <div class="msg" id="filemsg"></div>
+    <div class="tip"><b>Many papers to sort into categories and themes?</b> An AI app can do it for you. Connect BibGallery to Claude or ChatGPT (Codex) once (Tools → Settings → <i>Ask AI about your library</i>), then give it the .bib file and ask, e.g. <i>“add these papers to my library, each in the right category and theme”</i>. It reuses your categories and themes, proposes new ones where none fits, and shows you the plan before adding. It can also edit entries you already have. The BibTeX goes in as it is; tidy it afterwards in BibGallery as usual.</div>
+  </div>
+
+  <div class="card" id="modes" hidden>
+    <h1>How</h1>
+    <label class="mode"><input type="radio" name="mode" value="one" checked>
+      <span><b>One by one<span class="rec">Recommended</span></b>
+      <span class="muted">Each entry opens on the New entry page: check it, pick its category and theme, attach a PDF if you have one, then save (or skip). Category and theme carry over from the previous entry.</span></span></label>
+    <label class="mode"><input type="radio" name="mode" value="all">
+      <span><b>All at once</b>
+      <span class="muted">All entries go into one category in one step, with one theme. No PDFs; attach them later.</span></span></label>
+    <div class="actions"><button class="primary" id="start">Start</button></div>
+  </div>
+
+  <div class="card" id="allcard" hidden>
+    <h1>All at once <button id="back" style="float:right;font-size:13px;font-weight:400;color:#333;padding:3px 10px">← Change mode</button></h1>
+    <div class="row">
+      <div><label>Category</label><select id="cat"></select></div>
+      <div><label>Theme (for the keys; empty: Temp)</label><input type="text" id="theme" list="themes" placeholder="e.g. Origami-Tessellation" autocomplete="off"><datalist id="themes"></datalist></div>
+    </div>
+    <label>Keys</label>
+    <label class="radio"><input type="radio" name="keys" value="new" checked> New keys from author, year and the theme (Author-Year-Theme)</label>
+    <label class="radio"><input type="radio" name="keys" value="keep"> Keep the file’s own keys where they are already Author-Year-Theme (the others get new keys as above)</label>
+    <div id="plan"></div>
+    <div class="actions"><button class="primary" id="importall" disabled>Import</button><span class="msg" id="allmsg"></span></div>
+  </div>
+</div>
+<script src="/static/hidescroll.js" defer></script>
+<script type="module" src="/static/import.js"></script>
+</body>
+</html>

@@ -23,6 +23,7 @@ import bibtexparser
 from bibtexparser.model import Entry, ExplicitComment, Field
 
 from . import config
+from .cn_names import has_han
 from .util import (
     IMG_EXT,
     author_matches,
@@ -38,6 +39,7 @@ from .util import (
     venue_acronyms,
     norm_title,
     safe_filename_title,
+    strip_latex,
     to_jpeg,
 )
 
@@ -124,6 +126,7 @@ def is_starred(entry: Entry) -> bool:
 
 
 LAYOUT_FIELD = "shunxu"  # retired: notes and images used to interleave; the field is dropped on load
+RETIRED_FIELDS = {LAYOUT_FIELD, "theme", "zuozhe"}  # dropped on load: theme / author come from the key (JabRef used them)
 
 
 def _images_of(entry: Entry) -> list:
@@ -317,64 +320,13 @@ class Store:
         cat.mtime = time.time()
 
     def _normalize(self, cat: Category, entry: Entry) -> bool:
-        """Absolute -> relative file paths; derive theme/zuozhe from the key."""
+        """Drop retired fields. Author and theme come from the key alone (Author-Year-Theme); file paths
+        are checked in the clean-up, not rewritten here."""
         changed = False
-        files = split_files(field_str(entry, "file"))
-        new_files = []
-        for a, b, c in files:
-            b2 = b.replace("\\:", ":")
-            rel = None
-            if b2.startswith("/") or (len(b2) > 1 and b2[1] == ":"):
-                p = b2.replace("\\", "/")
-                for base in (cat.dir, *self._platform_cat_dirs(cat.name)):
-                    base = str(base).replace("\\", "/").rstrip("/") + "/"
-                    if p.lower().startswith(base.lower()):
-                        rel = p[len(base):]
-                        break
-                if rel is None:
-                    self.note(f"! {entry.key}: file outside category folder: {b2}")
-            new_files.append((a, rel if rel is not None else b, c))
-        if files and new_files != files:
-            set_field(entry, "file", join_files(new_files))
-            changed = True
-        if LAYOUT_FIELD in entry.fields_dict:  # retired interleaving order
-            entry.pop(LAYOUT_FIELD)
-            changed = True
-        author, _, theme, _ = BibUtils.analyse_citation_key(entry.key)
-        theme = theme or "Temp"
-        author = author or "N/A"
-        if field_str(entry, "theme") != theme:
-            set_field(entry, "theme", theme)
-            changed = True
-        if field_str(entry, "zuozhe") != author:
-            set_field(entry, "zuozhe", author)
+        for k in [k for k in entry.fields_dict if k.lower() in RETIRED_FIELDS]:
+            entry.pop(k)
             changed = True
         return changed
-
-    def _platform_cat_dirs(self, name):
-        rel = self.root.relative_to(config.box_root(self.settings)) if self._under_box() else None
-        out = []
-        try:  # legacy layout (before the Library/ move): category folders right in the repository folder
-            rel_repo = config.ROOT.relative_to(config.box_root(self.settings)) if self._under_box() else None
-        except ValueError:
-            rel_repo = None
-        for plat, base in (self.settings.get("box_root") or {}).items():
-            if not base:
-                continue
-            if rel is not None:
-                out.append(pathlib.PurePath(base) / rel / name)
-            if rel_repo is not None:
-                out.append(pathlib.PurePath(base) / rel_repo / name)
-        return out
-
-    def _under_box(self):
-        if not str(config.box_root(self.settings)).strip(". "):
-            return False
-        try:
-            self.root.relative_to(config.box_root(self.settings))
-            return True
-        except ValueError:
-            return False
 
     def _write(self, cat: Category, backup=True):
         if backup and cat.bib_path.exists():
@@ -451,9 +403,10 @@ class Store:
             # attachments: notes (in `biji` order) always before images (in `file` order)
             "layout": "N" * len(get_notes(entry)) + "I" * len(_images_of(entry)),
             "misc": entry.entry_type.lower() == "misc",
-            # complete: a PDF and at least one screenshot or note. @misc (websites, software, datasets...) is
-            # never "incomplete"; an entry can also be marked complete by hand
-            "incomplete": (entry.entry_type.lower() != "misc" and not is_flag(entry, "complete")
+            # complete: a PDF and at least one screenshot or note. Only the types checked in Settings →
+            # Completeness (by default not @book, @misc, other types) can be incomplete; also marked by hand
+            "checked": config.checks_complete(self.settings, entry.entry_type),
+            "incomplete": (config.checks_complete(self.settings, entry.entry_type) and not is_flag(entry, "complete")
                            and (not pdf or not (images or get_notes(entry)))),
             "pdf": pdf,
             "renames": self.expected_renames(entry),  # files not named '<key> <Title>.pdf' / '… N.jpg'
@@ -529,7 +482,7 @@ class Store:
                 terms += [raw, short_venue(raw), conference_alias(raw), *sorted(venue_acronyms(raw))]
         return " ".join(dict.fromkeys(t for t in terms if t)).lower()
 
-    INTERNAL_FIELDS = {"file", "theme", "zuozhe", "star", "complete", "pending", "biji", LAYOUT_FIELD}
+    INTERNAL_FIELDS = {"file", "star", "complete", "pending", "biji", LAYOUT_FIELD}
 
     def citation_bibtex(self, key: str, latex=False) -> str:
         """Clean BibTeX for citing: BibGallery bookkeeping fields removed."""
@@ -571,8 +524,9 @@ class Store:
         res = []
         for cat, e in self.all_entries():
             hay = " ".join([e.key, field_str(e, "title"), field_str(e, "author"),
-                            field_str(e, "year"), field_str(e, "doi"), field_str(e, "theme"),
-                            field_str(e, "biji"), cat.name, self._venue(e), self._venue_q(e)]).lower()
+                            field_str(e, "year"), field_str(e, "doi"),
+                            field_str(e, "biji"), cat.name, self._venue(e), self._venue_q(e),
+                            e.entry_type, "@" + e.entry_type]).lower()  # the type too: "article", "@misc"
             if all(t in hay for t in terms):
                 res.append(self.entry_view(cat, e))
                 if len(res) >= limit:
@@ -611,7 +565,7 @@ class Store:
         token = re.split(r"\s", os.path.basename(name.replace("\\", "/")).strip(), maxsplit=1)[0]
         token = unicodedata.normalize("NFC", re.sub(r"\.pdf$", "", token, flags=re.I))
         author, year, theme, suffix = BibUtils.analyse_citation_key(token)
-        if not author or not theme or not author[0].isupper() or not re.fullmatch(r"[^\W\d_][\w'’-]*", author):
+        if not author or not theme or not (author[0].isupper() or has_han(author[0])) or not re.fullmatch(r"[^\W\d_][\w'’-]*", author):
             return None
         with self.lock:
             low = token.casefold()  # the disk ignores case, so "…-Manipulation" is "…-manipulation"
@@ -720,11 +674,29 @@ class Store:
             self.note(f"~ category {old} -> {new}")
             return new
 
-    def _drop_if_empty(self, cat: Category):
-        """A category whose last entry was deleted or moved away goes too: its folder (bib and any
-        leftover files) moves to .trash/<time>-category-<name>/, so it can be restored."""
-        if cat.lib.entries or cat.name not in self.categories:
-            return
+    KEEP_WHEN_EMPTY = {"temp"}  # the inbox: often empty, never removed on its own
+
+    def _is_empty(self, cat: Category) -> bool:
+        """Empty = no entries in the bib and no file in the folder but the bib (hidden files,
+        such as .DS_Store, do not count)."""
+        if cat.lib.entries:
+            return False
+        bib = cat.bib_path.resolve()
+        for p in cat.dir.rglob("*"):
+            rel = p.relative_to(cat.dir).parts
+            if p.is_file() and not any(part.startswith(".") for part in rel) and p.resolve() != bib \
+                    and not p.name.endswith(".bib.tmp"):
+                return False
+        return True
+
+    def empty_categories(self) -> list:
+        with self.lock:
+            return [c for c in self.categories.values()
+                    if c.name.lower() not in self.KEEP_WHEN_EMPTY and self._is_empty(c)]
+
+    def _remove_category(self, cat: Category, why: str):
+        """The folder (bib and hidden leftovers) moves to .trash/<time>-category-<name>/, so it
+        can be restored."""
         trash = self._trash_dir(f"category-{cat.name}")
         shutil.move(str(cat.dir), trash / cat.dir.name)
         del self.categories[cat.name]
@@ -732,7 +704,59 @@ class Store:
             self._save_theme_stars()
         self.dirty.add(cat.name)
         self.version += 1
-        self.note(f"- category {cat.name} (empty; folder moved to {TRASH_NAME})")
+        self.note(f"- category {cat.name} ({why}; folder moved to {TRASH_NAME})")
+
+    def _drop_if_empty(self, cat: Category):
+        """A category left empty by deleting or moving its last entry goes too (Temp stays)."""
+        if cat.name in self.categories and cat.name.lower() not in self.KEEP_WHEN_EMPTY and self._is_empty(cat):
+            self._remove_category(cat, "empty")
+
+    def delete_empty_category(self, name: str) -> dict:
+        """Clean-up: remove an empty category. Refused when it has entries or files."""
+        self.require_writable()
+        with self.lock:
+            cat = self._cat(name)
+            if not self._is_empty(cat):
+                raise LibraryError(f"{name} is not empty: it has entries or files besides {cat.bib_path.name}")
+            self._remove_category(cat, "empty, removed in clean-up")
+            return {"ok": True}
+
+    def _bad_path_source(self, cat: Category, p: str):
+        """Where a linked file with a bad path actually is: the path itself, else a file of that
+        name already in the category folder; None when neither exists."""
+        src = Path(p.replace("\\", "/")) if is_absolute_path(p) else cat.dir / p.replace("\\", "/")
+        if src.is_file():
+            return src
+        flat = cat.dir / _plain(p)
+        return flat if flat.is_file() else None
+
+    def flatten_path(self, key: str, file: str) -> dict:
+        """Clean-up: a linked file must be a plain name in its category folder. Moves the file
+        there (from a subfolder or from anywhere on disk) and links it by its name alone."""
+        self.require_writable()
+        with self.lock:
+            cat, entry = self.find(key)
+            files = split_files(field_str(entry, "file"))
+            same = lambda b: b.replace("\\:", ":") == file
+            if not any(same(b) for _, b, _ in files):
+                raise LibraryError(f"{key} does not link {file}")
+            src = self._bad_path_source(cat, file)
+            if src is None:
+                raise LibraryError(f"{file} is not on disk: unlink it, or choose the file again")
+            name = _plain(file)
+            dst = cat.dir / name
+            if dst.exists() and not _same_file(src, dst):
+                raise LibraryError(f"A different file named {name} is already in {cat.name}")
+            if not _same_file(src, dst):
+                old_dir = src.parent
+                shutil.move(str(src), dst)
+                while old_dir != cat.dir and _inside(old_dir, cat.dir) and not any(old_dir.iterdir()):
+                    old_dir.rmdir()  # a subfolder of the category left empty
+                    old_dir = old_dir.parent
+            set_field(entry, "file", join_files([(a, name if same(b) else b, c) for a, b, c in files]))
+            self._write(cat)
+            self.note(f"~ {key}: {file} -> {name}")
+            return self.entry_view(cat, entry, full=True)
 
     def _rekey(self, cat: Category, e: Entry, key: str, moves: list):
         """Give entry `e` the key `key`: files named after the old key are renamed with it
@@ -992,7 +1016,7 @@ class Store:
                     raise LibraryError("Duplicate of " + ", ".join(d["key"] for d in dups))
             entry = Entry(entry_type or "article", key, [])
             for k, v in fields.items():
-                if v not in (None, "") and k not in ("file", "theme", "zuozhe"):
+                if v not in (None, "") and k.lower() != "file" and k.lower() not in RETIRED_FIELDS:
                     entry.set_field(Field(k, str(v)))
             if pdf_tmp:
                 src = self._tmp_path(pdf_tmp)
@@ -1005,6 +1029,91 @@ class Store:
             self._write(cat)
             self.note(f"+ {key} -> {category}")
             return self.entry_view(cat, entry, full=True)
+
+    # ---------------------------------------------------------------- importing a .bib file
+    @staticmethod
+    def parse_bib_file(text: str) -> tuple:
+        """Every entry of a .bib file (@string macros resolved) -> ([(entry_type, key, fields)], number of blocks
+        that could not be read)."""
+        lib = bibtexparser.parse_string(text or "")
+        out = [(e.entry_type.lower(), e.key, {k: str(f.value) for k, f in e.fields_dict.items()}) for e in lib.entries]
+        return out, len(lib.failed_blocks)
+
+    @staticmethod
+    def entry_text(entry_type: str, key: str, fields: dict) -> str:
+        """One entry as BibTeX (for the new-entry page, one at a time)."""
+        lib = bibtexparser.Library([Entry(entry_type, key, [Field(k, v) for k, v in fields.items()])])
+        return bibtexparser.write_string(lib).strip() + "\n"
+
+    def import_plan(self, text: str, category: str = None, theme: str = "", keep_keys=False) -> dict:
+        """What importing every entry of a .bib file into one category would do, entry by entry: its key
+        (Author-Year-<theme>, or the file's own key when keep_keys and it is already of that form; a key taken
+        gets the next free -n), and whether it looks like an entry already in the library or earlier in the file."""
+        from .metadata import key_parts
+        items, failed = self.parse_bib_file(text)
+        theme = clean_theme(theme or "") or "Temp"
+        with self.lock:
+            taken = {k.casefold() for k in self.all_keys()}
+            seen_doi, seen_title, plan = {}, {}, []
+            for i, (etype, okey, fields) in enumerate(items):
+                low = {k.lower(): v for k, v in fields.items() if v}
+                author, year = key_parts(low)
+                a, y, t, _ = BibUtils.analyse_citation_key(okey or "")
+                kept = bool(keep_keys and a and y and t and (a[0].isupper() or has_han(a[0])))
+                if kept:
+                    base = self.proper_key(okey, low)
+                    a, y, t, sfx = BibUtils.analyse_citation_key(base)
+                    base = f"{a}-{y}-{t}"
+                else:
+                    base = f"{key_author(author, keep_caps=True) or 'Anon'}-{(year or '0000')[:4]}-{theme}"
+                key, n = base, 2
+                if kept and okey and okey.casefold() not in taken and self.proper_key(okey, low) == okey:
+                    key = okey  # the file's key, exactly, when it is free and well-formed
+                while key.casefold() in taken:
+                    key, n = f"{base}-{n}", n + 1
+                taken.add(key.casefold())
+                d, tt = norm_doi(low.get("doi", "")), norm_title(low.get("title", ""))
+                in_file = seen_doi.get(d) if d else None
+                if in_file is None and tt and len(tt) > 12:
+                    in_file = seen_title.get(tt)
+                if d:
+                    seen_doi.setdefault(d, i)
+                if tt:
+                    seen_title.setdefault(tt, i)
+                dups = [x["key"] for x in self.duplicates(low.get("doi", ""), low.get("title", ""))]
+                plan.append({"i": i, "type": etype, "orig_key": okey, "key": key, "kept": key == okey,
+                             "title": strip_latex(low.get("title", "")), "author": strip_latex(low.get("author") or low.get("editor") or ""),
+                             "year": year, "duplicates": dups, "dup_in_file": in_file,
+                             "bibtex": self.entry_text(etype, key, fields)})
+            themes = {t for t, _ in self.themes(category)} if category in self.categories else set()
+        uses = any(not x["kept"] for x in plan)  # the theme makes at least one key
+        return {"entries": plan, "failed": failed, "theme": theme, "new_theme": uses and theme not in themes}
+
+    def import_entries(self, text: str, category: str, theme: str = "", keep_keys=False, skip=()) -> dict:
+        """Import every entry of a .bib file into one category at once (one write of its bib), except the
+        indexes in skip. Same as creating each on the new-entry page, without a PDF; new entries start starred."""
+        self.require_writable()
+        with self.lock:
+            cat = self._cat(category)
+            plan = self.import_plan(text, category, theme, keep_keys)
+            items, _ = self.parse_bib_file(text)
+            skip, added = set(skip or ()), []
+            for p in plan["entries"]:
+                if p["i"] in skip:
+                    continue
+                etype, _, fields = items[p["i"]]
+                entry = Entry(etype or "article", p["key"], [])
+                for k, v in fields.items():
+                    if v not in (None, "") and k.lower() != "file" and k.lower() not in RETIRED_FIELDS:
+                        entry.set_field(Field(k, str(v)))
+                set_field(entry, "star", "true")
+                self._normalize(cat, entry)
+                cat.lib.add(entry)
+                added.append(p["key"])
+            if added:
+                self._write(cat)
+                self.note(f"+ {len(added)} entries imported -> {category}")
+            return {"added": added, "skipped": len(plan["entries"]) - len(added), "category": category}
 
     def update_entry(self, key: str, bibtex: str, category: str = None) -> dict:
         """Replace an entry with edited BibTeX. A key or category change renames/moves its files."""
@@ -1056,6 +1165,120 @@ class Store:
             self.note(f"~ {key}" + (f" -> {new.key}" if new.key != key else "")
                       + (f" ({old_cat.name} -> {new_cat.name})" if new_cat is not old_cat else ""))
             return self.entry_view(new_cat, new, full=True)
+
+    # ---------------------------------------------------------------- for an AI tool (mcp_server.py)
+    def structure(self) -> list:
+        """Every category with its themes (most papers first), their sizes and a few example titles:
+        what an AI tool needs to file new papers where the user would."""
+        with self.lock:
+            out = []
+            for name, cat in sorted(self.categories.items(), key=lambda kv: kv[0].lower()):
+                themes = {}
+                for e in cat.lib.entries:
+                    t = BibUtils.analyse_citation_key(e.key)[2] or "Temp"
+                    themes.setdefault(t, []).append(display_text(field_str(e, "title")))
+                out.append({"category": name, "entries": len(cat.lib.entries),
+                            "themes": [{"theme": t, "entries": len(ts), "examples": ts[:3]}
+                                       for t, ts in sorted(themes.items(), key=lambda kv: (-len(kv[1]), kv[0].lower()))]})
+            return out
+
+    def _match_category(self, name: str) -> str:
+        """An existing category spelt another way (case, spaces) is that category; else the cleaned new name."""
+        clean = clean_theme(name or "")
+        return next((c for c in self.categories if c.casefold() == clean.casefold()), self._title_words(clean))
+
+    @staticmethod
+    def _title_words(name: str) -> str:
+        """A new name the way the library writes them: 'origami-robots' -> 'Origami-Robots' ('3D' stays)."""
+        return "-".join(w[:1].upper() + w[1:] for w in name.split("-"))
+
+    def _match_theme(self, theme: str, category: str = None) -> str:
+        """An existing theme spelt another way is that theme (in the category first, then anywhere)."""
+        clean = clean_theme(theme or "")
+        for cat in ([category] if category in self.categories else []) + [None]:
+            hit = next((t for t, _ in self.themes(cat) if t.casefold() == clean.casefold()), None)
+            if hit:
+                return hit
+        return self._title_words(clean)
+
+    def add_papers(self, items: list, allow_duplicates=False) -> dict:
+        """items: [{bibtex, category, theme}] (one bibtex may hold several entries, all filed together).
+        Keys are made Author-Year-Theme; a category that does not exist yet is created. Entries that look
+        like papers already in the library are skipped unless allow_duplicates. The BibTeX is taken as it
+        is: tidying it is the clean-up's job (browser extension)."""
+        self.require_writable()
+        out, created = [], []
+        with self.lock:
+            for n, it in enumerate(items or []):
+                category = self._match_category(it.get("category", ""))
+                theme = self._match_theme(it.get("theme", ""), category)
+                if not category or not theme:
+                    out.append({"item": n, "error": "Needs a category and a theme"})
+                    continue
+                text = it.get("bibtex", "")
+                plan = self.import_plan(text, category, theme)
+                if plan["failed"]:
+                    out.append({"item": n, "error": f"{plan['failed']} BibTeX block(s) could not be read (check braces)"})
+                if not plan["entries"]:
+                    if not plan["failed"]:
+                        out.append({"item": n, "error": "No BibTeX entry found"})
+                    continue
+                skip = []
+                for p in plan["entries"]:
+                    why = ("already in the library: " + ", ".join(p["duplicates"]) if p["duplicates"]
+                           else "repeated earlier in the same bibtex" if p["dup_in_file"] is not None else "")
+                    if why and not allow_duplicates:
+                        skip.append(p["i"])
+                        out.append({"item": n, "title": p["title"], "skipped": why})
+                if len(skip) == len(plan["entries"]):
+                    continue
+                if category not in self.categories:
+                    self.create_category(category)
+                    created.append(category)
+                new_theme = theme not in {t for t, _ in self.themes()}
+                added = set(self.import_entries(text, category, theme, False, skip)["added"])
+                for p in plan["entries"]:
+                    if p["key"] in added:
+                        out.append({"item": n, "key": p["key"], "title": p["title"], "category": category,
+                                    "theme": theme, "new_theme": new_theme})
+        return {"results": out, "new_categories": created}
+
+    def update_paper(self, key: str, fields: dict = None, theme: str = None, category: str = None,
+                     entry_type: str = None, add_note: str = None) -> dict:
+        """Change an entry's BibTeX fields (an empty value removes the field), its theme (which changes
+        its key: Author-Year-<theme>, files renamed along), its category (created if new; files move along),
+        its type, and/or add a note. BibGallery's own fields (file, star, notes...) are not set here."""
+        self.require_writable()
+        with self.lock:
+            cat, old = self.find(key)
+            new = Entry((entry_type or old.entry_type).lower().lstrip("@"), old.key,
+                        [Field(f.key, f.value) for f in old.fields])
+            for k, v in (fields or {}).items():
+                kl = k.lower()
+                if kl in self.INTERNAL_FIELDS or kl in RETIRED_FIELDS:
+                    raise LibraryError(f"The field {k!r} is BibGallery's own and cannot be set here")
+                have = next((f.key for f in new.fields if f.key.lower() == kl), None)
+                if v in (None, ""):
+                    if have:
+                        new.pop(have)
+                else:
+                    set_field(new, have or kl, str(v))
+            target = self._match_category(category) if category else cat.name
+            if not target:
+                raise LibraryError("Empty category name")
+            if theme is not None:
+                a, y, t, _ = BibUtils.analyse_citation_key(key)
+                t2 = self._match_theme(theme, target)
+                if not t2:
+                    raise LibraryError("Empty theme")
+                if t2 != t:
+                    new.key = self.suggest_key(a, y, t2, exclude_key=key)
+            if target not in self.categories:
+                self.create_category(target)
+            self.update_entry(key, self.entry_bibtex(new), target)
+            if add_note and add_note.strip():
+                self.set_note(new.key, None, add_note)
+            return self.entry_view(*self.find(new.key), full=True)
 
     def delete_entry(self, key: str):
         self.require_writable()
@@ -1175,7 +1398,7 @@ class Store:
             files = [f for f in split_files(field_str(entry, "file")) if f[1].replace("\\:", ":") != filename]
             set_field(entry, "file", join_files(files))
             src = cat.dir / filename
-            if src.exists():
+            if src.exists() and _inside(src, cat.dir):  # a bad path pointing elsewhere: only unlinked
                 trash = self.root / TRASH_NAME / f"{datetime.now():%Y%m%d-%H%M%S}-{key}-file"
                 trash.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(src), trash / src.name)
@@ -1339,6 +1562,27 @@ class Store:
     def set_star(self, key: str, on: bool) -> dict:
         return self.set_flag(key, "star", on)
 
+    def set_star_many(self, keys: list, on: bool) -> dict:
+        """Star / unstar several entries at once: one write per category touched."""
+        self.require_writable()
+        with self.lock:
+            touched, done = {}, []
+            for key in dict.fromkeys(keys or []):
+                cat, entry = self.find(key)
+                if on:
+                    set_field(entry, "star", "true")
+                elif "star" in entry.fields_dict:
+                    entry.pop("star")
+                else:
+                    continue
+                touched[cat.name] = cat
+                done.append(key)
+            for cat in touched.values():
+                self._write(cat)
+            if done:
+                self.note(f"star={'on' if on else 'off'} {len(done)} entries: {', '.join(done)}")
+            return {"changed": done}
+
     # --------------------------------------------------------------- uploads
     def save_tmp(self, data: bytes) -> str:
         TMP_DIR.mkdir(parents=True, exist_ok=True)
@@ -1362,8 +1606,8 @@ class Store:
 
     def health(self) -> dict:
         """Library check: every kind of problem, each item with what its fix needs."""
-        report = {"multiple_pdfs": [], "no_pdf": [], "missing_files": [], "unlinked_files": [], "bad_keys": [],
-                  "odd_chars": [], "duplicate_keys": [], "bad_names": [],
+        report = {"multiple_pdfs": [], "missing_files": [], "unlinked_files": [], "bad_keys": [],
+                  "odd_chars": [], "duplicate_keys": [], "bad_names": [], "empty_categories": [], "bad_paths": [],
                   "manual_complete": []}  # not a problem: the entries marked complete by hand, to review / undo
         rule = lambda k: bool(self.settings.get(k, config.DEFAULTS[k]))  # the switches on the check page
         seen = {}
@@ -1382,18 +1626,20 @@ class Store:
                         from .metadata import key_parts
                         author, year = key_parts({k: f.value for k, f in e.fields_dict.items()})
                         report["bad_keys"].append({**base, "author": key_author(author or "", keep_caps=True),
-                                                   "year": year, "theme": field_str(e, "theme") or "Temp"})
-                    needs_pdf = (rule("check_misc_needs_pdf") if v["misc"] else True) and (rule("check_temp_needs_pdf") if temp else True)
+                                                   "year": year, "theme": "Temp"})
                     if v["manual_complete"]:
                         report["manual_complete"].append({**base, "pdf": bool(v["pdf"]), "year": v["year"]})
-                    if not v["pdf"] and needs_pdf and not v["manual_complete"]:
-                        report["no_pdf"].append({**base, "doi": v["doi"], "url": field_str(e, "url"), "year": v["year"]})
                     pdfs = [f for f in v["files"] if f.lower().endswith(".pdf")]
                     if len(pdfs) > 1:
                         report["multiple_pdfs"].append({**base, "files": pdfs})
                     for p in v["files"]:
                         linked.add(unicodedata.normalize("NFC", p))
-                        if not (cat.dir / p).exists():
+                        if not is_plain_name(p):
+                            src = self._bad_path_source(cat, p)
+                            report["bad_paths"].append({**base, "file": p, "name": _plain(p),
+                                                        "found": bool(src), "taken": bool(src) and (cat.dir / _plain(p)).exists()
+                                                        and not _same_file(src, cat.dir / _plain(p))})
+                        elif not (cat.dir / p).exists():
                             report["missing_files"].append({**base, "file": p,
                                                             "trash": trash.get(_nfc(os.path.basename(p)).lower())})
                     for k, f in e.fields_dict.items():
@@ -1408,6 +1654,8 @@ class Store:
                         owner = next((k for k in keys if nm.startswith(unicodedata.normalize("NFC", k) + " ")
                                       or nm.startswith(unicodedata.normalize("NFC", k) + ".")), None)
                         report["unlinked_files"].append({"category": cat.name, "file": nm, "key": owner})
+                if cat.name.lower() not in self.KEEP_WHEN_EMPTY and self._is_empty(cat):
+                    report["empty_categories"].append({"category": cat.name, "bib": cat.bib_path.name})
         return report
 
     def _trash_index(self) -> dict:
@@ -1735,6 +1983,27 @@ class Store:
         if not p.is_file():
             raise LibraryError("not a file")
         return self.save_tmp(p.read_bytes())
+
+
+def is_absolute_path(p: str) -> bool:
+    return p.startswith(("/", "\\")) or (len(p) > 1 and p[1] == ":")
+
+
+def is_plain_name(p: str) -> bool:
+    """The rule for a linked file: a bare name, in the same folder as the category's bib."""
+    return bool(p) and "/" not in p and "\\" not in p and not is_absolute_path(p) and p not in (".", "..")
+
+
+def _plain(p: str) -> str:
+    return p.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+
+
+def _inside(p: Path, d: Path) -> bool:
+    try:
+        p.resolve().relative_to(d.resolve())
+        return True
+    except ValueError:
+        return False
 
 
 def _nfc(s: str) -> str:
