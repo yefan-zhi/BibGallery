@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <style>
+  html, body { overflow: hidden; }  /* the popup itself never scrolls; only a too-long category list does */
   body { width: 320px; margin: 0; font: 13px -apple-system, "Segoe UI", system-ui, sans-serif; color: #111; }
   header { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #D0121B; color: #fff; }
   header b { font-size: 14px; flex: 1; }
@@ -26,13 +27,14 @@
   #landing:hover { background: #f6f6f6; }
   #pages { border-bottom: 1px solid #eee; padding-bottom: 4px; margin-bottom: 4px; }
   #pages b { font-weight: 600; }
-  /* every category at once (Chrome caps the popup at 600px; past that the whole popup scrolls) */
-  #cats { max-height: none; }
+  /* Chrome caps the popup at 600px: the category list scrolls on its own so the rest stays in view
+     (its height is fitted in popup.js) */
+  #cats { overflow-y: auto; }
   .cats a { display: flex; justify-content: space-between; padding: 3px 6px; border-radius: 4px; color: #111; text-decoration: none; cursor: pointer; }
   .cats a:hover { background: #f0f0f0; }
   .cats span { color: #888; }
   .muted { color: #777; font-size: 12px; }
-  #results { max-height: 450px; overflow-y: auto; margin: 4px 0; }
+  #results { max-height: 260px; overflow-y: auto; margin: 4px 0; }
   #results a { display: block; padding: 5px 6px; border-radius: 4px; color: #111; text-decoration: none; cursor: pointer; }
   #results a:hover { background: #f0f0f0; }
   #results a b { display: block; color: #b5121b; font-size: 12px; }
@@ -58,7 +60,6 @@
   <div class="qwrap"><input id="q" placeholder="Search all categories…" autocomplete="off"><button id="qclear" title="Clear search" hidden>×</button></div>
   <div id="results"></div>
   <button id="newentry">＋ New entry from DOI / arXiv / BibTeX</button>
-  <button id="importbib">＋ Import a .bib file…</button>
 </section>
 <script src="hidescroll.js"></script>
 <script src="common.js"></script>

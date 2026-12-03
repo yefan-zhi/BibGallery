@@ -207,7 +207,7 @@ async function toggleEdit() {
     </div>
     <label>New key: <b id="bg-newkey">${esc(key)}</b> &nbsp; <small>(changing the key or category renames / moves the PDF and images)</small></label>
     <label>BibTeX</label><textarea id="bg-bib" spellcheck="false">${esc(v.bibtex)}</textarea>
-    <div class="bg-doirow"><input id="bg-doiin" placeholder="DOI or doi.org link" value="${esc(v.doi || "")}"><button id="bg-bydoi" title="Replace the BibTeX above with the DOI's record (Crossref / doi.org). Notes, images, PDF, star and theme stay; review and Save.">Replace BibTeX with DOI</button></div>
+    <div class="bg-doirow"><input id="bg-doiin" placeholder="DOI or doi.org link" value="${esc(v.doi || "")}"><button id="bg-bydoi" title="Replace the BibTeX above with the DOI's record (Crossref / doi.org). Notes, images, PDF, star and theme stay; review and Save.">Replace BibTeX with DOI</button><button id="bg-publisher" title="Open the DOI's page (the publisher's) in a new tab">Publisher’s page ↗</button></div>
     <label>PDF</label><div class="bg-pdfrow"><span>${esc(v.pdf || "none")}</span>${v.pdf ? '<button id="bg-delpdf" title="Move this PDF to Library/.trash and unlink it (the entry stays)">Delete PDF</button>' : ""}</div>
     <label>Attachments <small>(notes, then images; drag to reorder)</small></label><div class="bg-thumbs" id="bg-thumbs">${attachHtml(v)}</div>
     <div class="bg-err" id="bg-err"></div>
@@ -271,6 +271,13 @@ async function toggleEdit() {
     b.disabled = false;
   };
   $p("#bg-bydoi").onclick = byDoi;
+  {  // the publisher's page: the DOI in the box (as typed, or a doi.org link)
+    const doiUrl = (d) => { d = String(d || "").trim().replace(/^(https?:\/\/)?(dx\.)?doi\.org\//i, "").replace(/^doi:\s*/i, "");
+      return /^10\.\d{4,9}\//.test(d) ? "https://doi.org/" + d.split("/").map(encodeURIComponent).join("/") : ""; };
+    const b = $p("#bg-publisher"), sync = () => { b.disabled = !doiUrl($p("#bg-doiin").value); };
+    sync(); $p("#bg-doiin").addEventListener("input", sync);
+    b.onclick = () => window.open(doiUrl($p("#bg-doiin").value), "_blank");
+  }
   $p("#bg-doiin").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); byDoi(); } });
   $p("#bg-delpdf")?.addEventListener("click", async () => {
     if (!confirm(`Delete the PDF of ${key}?\n${v.pdf}\n\nIt moves to Library/.trash (recoverable). The entry, its BibTeX and images stay.`)) return;

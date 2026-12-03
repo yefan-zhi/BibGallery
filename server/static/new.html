@@ -25,8 +25,17 @@
   input, select, textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
   textarea { font-family: ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, monospace; font-size: 12px; line-height: 1.45; min-height: 260px; font-variant-ligatures: none; font-feature-settings: normal; }  /* BibTeX: sans-serif monospace */
   .row { display: flex; gap: 8px; } .row > * { flex: 1; }
-  button { font: inherit; padding: 6px 14px; border-radius: 4px; border: 1px solid #bbb; background: #fff; cursor: pointer; }
+  /* buttons: one look on every page (also the file picker's "Choose File") */
+  button, input[type=file]::file-selector-button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 6px;
+    border: 1px solid #bbb; background: #fff; color: #111; cursor: pointer; }
+  button:hover:not(:disabled), input[type=file]:hover::file-selector-button { border-color: #888; }
   button.primary { background: #D0121B; border-color: #D0121B; color: #fff; }
+  button.primary:hover:not(:disabled) { background: #b50f17; border-color: #b50f17; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.small { font-size: 12px; padding: 3px 10px; }
+  input[type=file] { font: inherit; font-size: 13px; color: #555; }
+  input[type=file]::file-selector-button { margin-right: 10px; }
+  input[type=file] { border: 0; padding: 0; background: none; box-shadow: none; }  /* not boxed like the text inputs */
   h1 { font-size: 20px; margin: 0 0 8px; color: #D0121B; }
   .msg { font-size: 13px; margin: 8px 0; white-space: pre-wrap; }
   .warn { background: #fff4d6; border: 1px solid #e9c46a; padding: 8px; border-radius: 4px; }
@@ -74,8 +83,23 @@
   #newsec.auto-folded:not([open]) .fold-note { display: inline; }
   #importbar { background: #eef4ff; border: 1px solid #a9c1ea; padding: 8px 10px; border-radius: 4px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   #importbar[hidden] { display: none; }
+  /* right of the "New entry" heading, before the fold arrow */
+  #importlink { margin-left: auto; align-self: center; padding: 3px 10px; font-size: 13px; }
+  #importlink[hidden] { display: none; }
+  #findpdf { background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
+  #findpdf[hidden] { display: none; }
+  #doisugg .msg { background: #eef4ff; border: 1px solid #a9c1ea; padding: 8px 10px; border-radius: 4px; margin: 6px 0; }
+  #doisugg button { padding: 3px 10px; font-size: 12px; margin: 6px 6px 0 0; }
+  #doisugg pre { white-space: pre-wrap; font-size: 12px; margin: 6px 0 0; background: #fff; padding: 6px; border-radius: 4px; }
+  #findhelp { font-size: 12px; color: #666; margin: 6px 0 4px; }
+  #findhelp summary { cursor: pointer; color: #555; }
+  #findhelp ol { margin: 4px 0 0; padding-left: 18px; line-height: 1.45; }
+  #findhelp li { margin: 2px 0; }
+  #findpdf button { padding: 3px 10px; font-size: 12px; margin: 6px 6px 0 0; }
+  #newsec > summary::after { margin-left: 0; }
+  #newsec > summary:has(#importlink[hidden])::after { margin-left: auto; }
   #importbar .it { flex: 1; min-width: 200px; }
-  #importbar button { padding: 3px 10px; font-size: 13px; }
+  #importbar button { padding: 3px 10px; font-size: 12px; }
   #src { overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 </style>
 <script src="/static/hidescroll.js" defer></script>
@@ -89,6 +113,14 @@
       <div class="muted" id="src"></div>
       <div id="preview"></div>
       <div id="pickpdf"><!-- only while there is no PDF yet -->
+        <!-- an open-access copy is looked for by itself; the user's own access (the extension) on a click -->
+        <div id="findpdf" class="msg" hidden></div>
+        <details id="findhelp" open><summary>How BibGallery finds the PDF</summary>
+          <ol>
+            <li><b>By itself, as soon as the paper is known</b> (a DOI or arXiv ID looked up, BibTeX pasted, an entry of an imported .bib): it looks for a free, legal copy on arXiv, Semantic Scholar, Unpaywall and OpenAlex. A BibTeX without a DOI is found by its exact title. A copy found is shown here and saved with the entry.</li>
+            <li><b>If none can be downloaded</b>: a button opens the publisher’s page in a new tab (and the free link, when one was found but the site blocks automatic downloads). Sign in there if needed (e.g. your university’s access), then click the BibGallery extension and its red <i>⬇ Save … PDF</i> button: it opens a new New entry page with the PDF and its record (DOI, BibTeX) already looked up. Or download the PDF and pick the file below.</li>
+          </ol>
+        </details>
         <label>PDF file (optional)</label>
         <input type="file" id="pdffile" accept="application/pdf">
       </div>
@@ -97,9 +129,8 @@
   <div>
     <!-- 1. a new entry; folds away when the PDF looks like an entry already in the library (see 2.) -->
     <details class="card sec" id="newsec" open>
-      <summary><h1>New entry</h1><span class="muted fold-note">Looks like an existing entry (below). Click to make a new one anyway.</span></summary>
+      <summary><h1>New entry</h1><span class="muted fold-note">Looks like an existing entry (below). Click to make a new one anyway.</span><button type="button" id="importlink" title="Several entries at once: every entry of a .bib file, or several PDFs">＋ Import multiple entries (.bib file or PDFs)…</button></summary>
       <div id="importbar" class="msg" hidden></div>
-      <div class="muted" id="importlink">Have a .bib file? <a href="/import">Import BibTeX…</a></div>
       <div id="dflthint" class="msg warn" hidden>Yellow fields are defaults. Please check them.</div>
       <label>Category</label><input id="cat" readonly autocomplete="off">
       <div class="row keyparts">
@@ -113,6 +144,7 @@
       <div id="dups"></div>
       <label>BibTeX (edit or paste here; DOI, author and year follow it, and it follows them)</label>
       <textarea id="bib" placeholder="@article{…}"></textarea>
+      <div id="doisugg"></div><!-- a BibTeX without DOI whose DOI was found from the title: use that record? -->
       <!-- the DOI is filled in from the PDF / source; type one only when that did not work -->
       <label>DOI / arXiv ID / URL</label>
       <div class="row"><input id="ident" placeholder="10.1016/… or 2101.00001"><button id="lookup" style="flex:0 0 auto">Look up</button></div>

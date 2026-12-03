@@ -43,7 +43,9 @@
 | 功能 | 做法 |
 |---|---|
 | 保存在线 PDF | 在 Chrome 打开 PDF → 弹窗 → **Save this PDF**。自动读取 DOI / arXiv 补全 BibTeX，并建议 key；失败时粘贴 BibTeX。如已在库中，可关联到已有条目。 |
-| 导入 .bib 文件 | 弹窗 → **＋ Import a .bib file…**（或 New entry 页的 Import BibTeX…）。两种方式：**逐个确认**（推荐）：每条在 New entry 页打开，检查后保存或跳过，可顺便附 PDF，category 和 theme 沿用上一条；**一次性导入**：选一个 category 和 theme，重新生成 key 或保留文件里已是 Author-Year-Theme 格式的 key，像重复的条目默认不导入。 |
+| 导入 .bib 文件 | 弹窗 → ＋ New entry → **＋ Import multiple entries from a .bib file…**。两种方式：**逐个确认**（推荐）：每条在 New entry 页打开，检查后保存或跳过，可顺便附 PDF，category 和 theme 沿用上一条；**一次性导入**：选一个 category 和 theme，重新生成 key 或保留文件里已是 Author-Year-Theme 格式的 key，像重复的条目默认不导入。 |
+| 导入多篇 PDF | 弹窗 → ＋ New entry → **＋ Import multiple entries (.bib file or PDFs)…** → **Import PDFs**，在文件浏览器里一次选多篇 PDF。它们依次在 New entry 页打开：从 PDF 读出 DOI 或标题并查好元数据，你确认、选 category 和 theme 后保存；也可以关联到库里已有的条目，或跳过。 |
+| 自动找 PDF | 没有 PDF 的条目（逐个导入 .bib、按 DOI 新建）在 New entry 页自动找**开放获取版本**（arXiv、Semantic Scholar、Unpaywall、OpenAlex），找到就直接用。BibTeX 没有 DOI 时按完全一致的标题查出 DOI，并在 BibTeX 框下提示是否换成该 DOI 的完整记录（或只加 DOI）。找不到能下载的版本时，点 **Open the publisher’s page**（或 **Open the free PDF**：有免费链接但网站拦了自动下载）在新标签页打开。在那里用你自己的权限登录后，点插件里红色的 **⬇ Save … PDF** 按钮，会打开一个新的 New entry 页，PDF 和 DOI、BibTeX 都已带上（逐个导入时，回原页面 Skip 这一条）；也可以自己下载后在下面选这个文件。出版社基本都有人机验证，所以不做自动下载。一次性导入时可勾选「导入后找开放获取 PDF」，逐篇补上（页面要开着）。Unpaywall 需要在 Settings 里填 Crossref email。 |
 | 新增 category / theme | 在保存页的 category 下拉菜单选 **＋ New category…**；theme 直接输入新名称，保存时确认创建。 |
 | 截图 | 在画廊点标题或图片，用内置阅读器打开 PDF，按 **✂ Snip**（`Alt+S` / `⌥S`）框选，保存为 200 DPI 图片，画廊实时更新。 |
 | 笔记 | 卡片上的笔记图标，或阅读器中的 **✍ Take note**（`Alt+N` / `⌥N`）。存在条目的 `biji` 字段。 |
@@ -84,7 +86,9 @@
 
 同一个接入也能写入文献库：
 
-- **批量归类导入**：把 .bib 文件（或一串 DOI、论文列表）交给 AI，说“把这些论文加进我的文献库，各自放到合适的 category 和 theme”。它会先看已有的 category 和 theme（每个附几个例题），尽量放进已有的；都不合适时才新建（名字和现有的一样用 Hyphenated-Title-Case）。批量添加或新建分类前，它会先列出方案（论文 → category / theme）等你确认。key 自动生成为 Author-Year-Theme；看起来库里已有的（DOI 或标题相同）会跳过并告诉你。不附 PDF。
+- **批量归类导入**：把 .bib 文件（或一串 DOI、论文列表）交给 AI，说“把这些论文加进我的文献库，各自放到合适的 category 和 theme”。它会先看已有的 category 和 theme（每个附几个例题），尽量放进已有的；都不合适时才新建（名字和现有的一样用 Hyphenated-Title-Case）。批量添加或新建分类前，它会先列出方案（论文 → category / theme）等你确认。key 自动生成为 Author-Year-Theme；看起来库里已有的（DOI 或标题相同）会跳过并告诉你。
+- **找开放获取 PDF**：没 PDF 的条目，AI 可以让它自己去找免费版本（arXiv、Semantic Scholar、Unpaywall、OpenAlex）并挂上。
+- **挂 PDF**：给本机文件路径（如 `~/Downloads/xxx.pdf`，复制进库，原文件不动）或直接下载链接（如 arXiv 的 `https://arxiv.org/pdf/<id>`）。按 `<key> <Title>.pdf` 存进条目所在 category 的文件夹，全文索引自动跟上。已有 PDF 的条目默认不替换，你要求时才替换（旧的进 `.trash`）。付费墙的链接下载不到，AI 会请你先在浏览器下载再给路径。
 - **修改已有条目**：改 BibTeX 字段（空值即删除该字段）、换 theme（key 随之改变，文件一起改名；论文里引用了旧 key 要自己改）、移到别的 category（文件一起移动）、改类型、加一条笔记。`file`、`star`、笔记等 BibGallery 自己的字段不能当普通字段改。
 - BibTeX 按原样写入，不做清理；之后照常在 BibGallery 里清理。
 - 只有写入方那台机器能写；只读的机器上 AI 会收到“Read-only”的提示。

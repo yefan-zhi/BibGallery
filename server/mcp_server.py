@@ -61,7 +61,12 @@ Adding and editing papers (only when the user asks to):
 - Before adding many papers or making new categories / themes, show the user the plan (paper -> category /
   theme) and wait for a yes, unless they said to go ahead.
 - update_paper changes fields, theme (this changes the citation key, which the user's LaTeX may cite: say so),
-  category, type, or adds a note. Tell the user afterwards what was added / changed / skipped."""
+  category, type, or adds a note. Tell the user afterwards what was added / changed / skipped.
+- attach_pdf gives a paper its PDF, from a file on this computer (e.g. ~/Downloads/x.pdf) or a URL (an open-access
+  link, e.g. arXiv's https://arxiv.org/pdf/<id>); its text is then indexed by itself. Only replace a PDF the
+  paper already has when the user asks. A paywalled URL fails: ask the user to download it and give the path.
+- find_open_access_pdf looks a free copy up by itself (arXiv, OpenAlex, Unpaywall) for papers without a PDF:
+  use it after add_papers when the user wants PDFs and gave none."""
 
 TOOLS = [
     {"name": "library_overview",
@@ -108,6 +113,17 @@ TOOLS = [
          "entry_type": {"type": "string", "description": "e.g. article, inproceedings, misc."},
          "add_note": {"type": "string", "description": "A note to add to the paper (the user's notes; keep it short)."}},
          "required": ["key"]}},
+    {"name": "attach_pdf",
+     "description": "Give a paper its PDF: from a file on this computer (copied into the library; the original stays) or from a URL (downloaded; must be a direct, open link to the PDF). Saved as '<key> <Title>.pdf' in the paper's category folder; its full text is indexed automatically within a minute or so. A paper that already has a PDF keeps it unless replace is true (the old one then goes to .trash).",
+     "inputSchema": {"type": "object", "properties": {
+         "key": {"type": "string", "description": "The paper's citation key (e.g. from add_papers)."},
+         "path": {"type": "string", "description": "A PDF on this computer: absolute path or ~/..."},
+         "url": {"type": "string", "description": "A direct link to the PDF, e.g. https://arxiv.org/pdf/2101.00001"},
+         "replace": {"type": "boolean", "description": "Replace the paper's current PDF (default false)."}},
+         "required": ["key"]}},
+    {"name": "find_open_access_pdf",
+     "description": "For a paper without a PDF: find a free, legal copy (arXiv, OpenAlex, Unpaywall) and attach it. Says where it came from, or that none was found (then the user can download it with their own access and use attach_pdf).",
+     "inputSchema": {"type": "object", "properties": {"key": {"type": "string"}}, "required": ["key"]}},
     {"name": "get_paper",
      "description": "Full details of one paper: authors, venue, DOI, the full abstract and keywords, the user's notes, its page count and a link to open its PDF.",
      "inputSchema": {"type": "object", "properties": {"key": {"type": "string"}}, "required": ["key"]}},
@@ -244,7 +260,21 @@ def t_update(a):
     return f"{head} · {p['category']} / {p['theme']}\n\n{p['bibtex']}"
 
 
-HANDLERS = {"library_structure": t_structure, "add_papers": t_add, "update_paper": t_update,"library_overview": t_overview, "list_papers": t_list, "search_fulltext": t_search,
+def t_attach(a):
+    body = {k: a[k] for k in ("key", "path", "url", "replace") if a.get(k) not in (None, "")}
+    p = api("attach", body)
+    return f"PDF attached to {p['key']}: {p['category']}/{p['pdf']}. Its text will be indexed in the background."
+
+
+def t_find_oa(a):
+    r = api("find-oa", {"key": a["key"]})
+    if r["found"]:
+        return f"{a['key']}: open-access PDF attached from {r['source']} ({r['url']}) as {r['category']}/{r['pdf']}."
+    return f"{a['key']}: {r['why']}."
+
+
+HANDLERS = {"library_structure": t_structure, "attach_pdf": t_attach, "add_papers": t_add, "update_paper": t_update,
+            "library_overview": t_overview, "list_papers": t_list, "search_fulltext": t_search,
             "read_paper": t_read, "get_paper": t_paper}
 
 

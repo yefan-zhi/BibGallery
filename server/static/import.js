@@ -167,10 +167,55 @@ $("#importall").onclick = async () => {
     const keep = document.querySelector("input[name=keys]:checked").value === "keep";
     const r = await post("import/all", { bibtex: text, category: cat, theme: $("#theme").value, keep_keys: keep, skip: [...off] });
     $("#allmsg").innerHTML = `<span class="ok">✓ Imported ${r.added.length} into ${esc(r.category)}${r.skipped ? `, ${r.skipped} left out` : ""}. <a href="/c/${encodeURIComponent(r.category)}">Open the gallery</a></span>`;
+    if ($("#findoa").checked && r.added.length) await findOpenAccess(r.added, r.category);
   } catch (e) {
     $("#allmsg").innerHTML = `<span class="warn">${esc(e.message)}</span>`;
     $("#importall").disabled = false;
   }
+};
+
+// After "all at once": an open-access PDF for each imported entry, one at a time (the page must stay open)
+async function findOpenAccess(keys, category) {
+  let found = 0, done = 0;
+  const line = document.createElement("div");
+  line.className = "msg";
+  $("#allmsg").after(line);
+  const show = (end) => (line.innerHTML = end
+    ? `<span class="ok">✓ Open-access PDFs: ${found} of ${keys.length} found.</span>${found < keys.length ? " The others: attach their PDFs in the gallery." : ""}`
+    : `Looking for open-access PDFs: ${done} of ${keys.length} (${found} found)… keep this page open.`);
+  show();
+  for (const key of keys) {
+    try { if ((await post("entry/find-oa", { key })).found) found++; } catch {}
+    done++; show();
+  }
+  show(true);
+}
+
+// ---- several PDFs: uploaded, then one by one on the New entry page (the same queue as one-by-one BibTeX)
+$("#pdfs").onchange = () => {
+  const n = $("#pdfs").files.length;
+  $("#pdfstart").disabled = !n;
+  $("#pdfmsg").textContent = n ? `${n} PDF${n === 1 ? "" : "s"} picked.` : "";
+};
+$("#pdfstart").onclick = async () => {
+  const files = [...$("#pdfs").files].filter((f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
+  if (!files.length) return;
+  $("#pdfstart").disabled = true;
+  const items = [];
+  try {
+    for (const [i, f] of files.entries()) {
+      $("#pdfmsg").textContent = `Uploading ${i + 1} of ${files.length}: ${f.name}`;
+      items.push({ tmp: (await api("tmp", { method: "POST", body: await f.arrayBuffer() })).id, name: f.name, title: f.name });
+    }
+  } catch (e) {
+    $("#pdfmsg").innerHTML = `<span class="warn">${esc(e.message)}</span>`;
+    $("#pdfstart").disabled = false;
+    return;
+  }
+  sessionStorage.setItem("bg-import", JSON.stringify({
+    file: `${items.length} PDF${items.length === 1 ? "" : "s"}`, i: 0, added: 0, skipped: 0, cat: null, theme: null, items,
+  }));
+  location.href = "/new?import=1";
 };
 
 loadCats();

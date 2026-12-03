@@ -29,7 +29,6 @@ async function init() {
     catch (e) { $("#status").innerHTML = `<span class="bad">${esc(e.message)}</span>`; }
   };
   $("#newentry").onclick = () => openServer("/new");
-  $("#importbib").onclick = () => openServer("/import");
   $("#q").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.value.trim()) openServer("/search?q=" + encodeURIComponent(e.target.value.trim())); });
   let timer, seq = 0;
   const syncClear = () => ($("#qclear").hidden = !$("#q").value);
@@ -105,14 +104,13 @@ async function init() {
     // a PDF by its URL: known at once
     if (/\.pdf(?:$|[?#])|\/pdf\/|\/pdf$|pdfft/i.test(url) || isReaderUrl(url)) return button("⬇ Save this PDF to the library", true, () => savePdf(tab, url));
     if (url.startsWith(base + "/")) return;  // BibGallery's own pages
-    // any other web page: the button shows at once; the page is read only when it is clicked
-    const page = button("＋ Add this page to the library", true, () => savePage(tab));
+    // any other web page: the button shows at once (white: red is for a PDF); the page is read only when it is clicked
+    const page = button("＋ Add this page to the library", false, () => savePage(tab));
     // meanwhile: is it a PDF after all (a quick HEAD request), or a page around one (embedded viewer,
     // ACM / Wiley / T&F reader, citation_pdf_url)? Then saving the PDF comes first.
     const pdfFirst = (label) => {
       const b = button(label, true, () => savePdf(tab, url));
       $("#actions").prepend(b);
-      page.classList.remove("primary");
     };
     if (await servesPdf(url)) { page.remove(); return pdfFirst("⬇ Save this PDF to the library"); }
     const info = await pdfInfoInTab(tab.id);
@@ -143,5 +141,19 @@ async function savePage(tab) {
   await chrome.tabs.create({ url: (await serverUrl()) + "/new?" + q.toString(), index: tab.index + 1, active: true });
   window.close();
 }
+
+// Chrome caps the popup at 600px tall. The category list takes what is left, and scrolls on its own,
+// so the search box and the buttons below it always stay in view. Refitted whenever the content changes.
+const POPUP_MAX = 600;
+function fitCats() {
+  const cats = $("#cats");
+  cats.style.maxHeight = "none";
+  const total = Math.ceil(document.body.getBoundingClientRect().height);
+  if (total <= POPUP_MAX) return;  // everything fits: no cap, so the list never scrolls by a rounding pixel
+  const others = total - Math.floor(cats.getBoundingClientRect().height);
+  cats.style.maxHeight = Math.max(60, POPUP_MAX - others) + "px";
+}
+new MutationObserver(() => requestAnimationFrame(fitCats))  // style changes (ours) are not watched: no loop
+  .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
 
 init();

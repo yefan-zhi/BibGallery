@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <link rel="icon" type="image/svg+xml" href="/static/import-icon.svg">
-<title>BibGallery · Import BibTeX</title>
+<title>BibGallery · Import</title>
 <style>
 @font-face{font-family:"Libertinus Sans";src:local("Libertinus Sans"),url("/static/fonts/LibertinusSans-Regular.otf") format("opentype");font-weight:400}
 @font-face{font-family:"Libertinus Sans";src:local("Libertinus Sans"),url("/static/fonts/LibertinusSans-Bold.otf") format("opentype");font-weight:700}
@@ -16,9 +16,16 @@
   h1 { font-size: 20px; margin: 0 0 8px; color: #D0121B; }
   label { display: block; margin: 10px 0 3px; font-size: 12px; color: #555; }
   input[type=text], select { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 6px; border: 1px solid #bbb; border-radius: 4px; background: #fff; }
-  button { font: inherit; padding: 6px 14px; border-radius: 4px; border: 1px solid #bbb; background: #fff; cursor: pointer; }
+  /* buttons: one look on every page (also the file picker's "Choose File") */
+  button, input[type=file]::file-selector-button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 6px;
+    border: 1px solid #bbb; background: #fff; color: #111; cursor: pointer; }
+  button:hover:not(:disabled), input[type=file]:hover::file-selector-button { border-color: #888; }
   button.primary { background: #D0121B; border-color: #D0121B; color: #fff; }
+  button.primary:hover:not(:disabled) { background: #b50f17; border-color: #b50f17; }
   button:disabled { opacity: .5; cursor: default; }
+  button.small { font-size: 12px; padding: 3px 10px; }
+  input[type=file] { font: inherit; font-size: 13px; color: #555; }
+  input[type=file]::file-selector-button { margin-right: 10px; }
   .muted { color: #777; font-size: 12px; }
   .msg { font-size: 13px; margin: 8px 0; white-space: pre-wrap; }
   .warn { background: #fff4d6; border: 1px solid #e9c46a; padding: 8px; border-radius: 4px; }
@@ -75,7 +82,7 @@
   </div>
 
   <div class="card" id="allcard" hidden>
-    <h1>All at once <button id="back" style="float:right;font-size:13px;font-weight:400;color:#333;padding:3px 10px">← Change mode</button></h1>
+    <h1>All at once <button id="back" class="small" style="float:right">← Change mode</button></h1>
     <div class="row">
       <div><label>Category</label><select id="cat"></select></div>
       <div><label>Theme (for the keys; empty: Temp)</label><input type="text" id="theme" list="themes" placeholder="e.g. Origami-Tessellation" autocomplete="off"><datalist id="themes"></datalist></div>
@@ -84,7 +91,15 @@
     <label class="radio"><input type="radio" name="keys" value="new" checked> New keys from author, year and the theme (Author-Year-Theme)</label>
     <label class="radio"><input type="radio" name="keys" value="keep"> Keep the file’s own keys where they are already Author-Year-Theme (the others get new keys as above)</label>
     <div id="plan"></div>
+    <label class="radio"><input type="checkbox" id="findoa" checked> Then look for open-access PDFs of the imported entries (arXiv, Semantic Scholar, Unpaywall, OpenAlex)</label>
     <div class="actions"><button class="primary" id="importall" disabled>Import</button><span class="msg" id="allmsg"></span></div>
+  </div>
+  <div class="card" id="pdfcard">
+    <h1>Import PDFs</h1>
+    <div class="muted">Pick several PDFs at once. They open one by one on the New entry page: the DOI or title is read from each PDF and looked up; you check it, pick its category and theme, and save it (or link it to an entry already in the library, or skip it).</div>
+    <label>PDF files</label>
+    <input type="file" id="pdfs" accept="application/pdf,.pdf" multiple>
+    <div class="actions"><button class="primary" id="pdfstart" disabled>Start</button><span class="msg" id="pdfmsg"></span></div>
   </div>
 </div>
 <script src="/static/hidescroll.js" defer></script>

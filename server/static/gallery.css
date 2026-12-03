@@ -237,8 +237,11 @@ body:not(:has(.list-view)) .viewsw { display: none; }  /* landing page: no entri
 .modal .btns .danger { color: #b5121b; }
 .modal .btns .danger:hover { color: #fff; background: #b5121b; border-color: #b5121b; }
 .modal .btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
-.modal button { font: inherit; padding: 7px 15px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; }
+.modal button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; }
+.modal button:hover:not(:disabled) { border-color: var(--muted); }
+.modal button:disabled { opacity: .45; cursor: default; }
 .modal button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.modal button.primary:hover:not(:disabled) { background: #9a0f17; border-color: #9a0f17; }
 .modal .err { color: var(--accent); white-space: pre-wrap; }
 .modal .thumbs { display: flex; flex-wrap: wrap; gap: 6px; }
 .modal .thumbs div { position: relative; }
@@ -258,6 +261,9 @@ body:not(:has(.list-view)) .viewsw { display: none; }  /* landing page: no entri
 @keyframes unsaved { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent); } }
 .modal .doirow { display: flex; gap: 8px; margin-top: 6px; }
 .modal .doirow input { flex: 1; min-width: 0; }
+.modal .findmsg { font-size: 12px; color: #555; margin-top: 4px; line-height: 1.45; }
+.modal .findmsg:empty { display: none; }
+.modal .findmsg .ok { color: #1a7f37; }
 .modal .doirow button { flex: none; padding: 4px 10px; font-size: 13px; color: var(--accent); background: #fff; border-color: var(--incomplete-line); }
 .modal .doirow button:hover:not(:disabled) { color: #fff; background: var(--accent); border-color: var(--accent); }
 .modal .pdfrow { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); }

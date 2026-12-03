@@ -249,12 +249,13 @@ async function doLookup() {
       if (!raw && r.result.fields?.doi) $("#ident").value = r.result.fields.doi;
       $("#lookmsg").innerHTML = `<span class="ok">✓ Found via ${esc(r.result.source)}</span>`;
       applyResult(r.result);
+      autoFindPdf();
     } else if (r.candidates.length) {
       candTitles = r.candidates.slice(0, 5).map((c) => ({ title: c.fields.title, doi: c.fields.doi }));
       suggestLinks(fields);
       $("#lookmsg").textContent = "No identifier found; pick the matching record above (or paste BibTeX):";
       $("#cands").innerHTML = r.candidates.map((c, i) => `<div class="cand" data-i="${i}"><b>${esc(c.fields.title)}</b><br><span class="muted">${esc(c.fields.author || "")} · ${esc(c.fields.year || "")} · ${esc(c.fields.journal || c.fields.booktitle || "")} · ${esc(c.fields.doi || "")}</span></div>`).join("");
-      $("#cands").onclick = (e) => { const el = e.target.closest(".cand"); if (el) { applyResult(r.candidates[+el.dataset.i]); $("#lookmsg").innerHTML = '<span class="ok">✓ Using selected record</span>'; } };
+      $("#cands").onclick = (e) => { const el = e.target.closest(".cand"); if (el) { applyResult(r.candidates[+el.dataset.i]); $("#lookmsg").innerHTML = '<span class="ok">✓ Using selected record</span>'; autoFindPdf(); } };
     } else {
       $("#lookmsg").innerHTML = `<span class="warn">Lookup failed: ${esc(r.errors.join("; "))}\nPaste BibTeX into the box above, or fill it by hand.</span>`;
     }
@@ -319,6 +320,7 @@ function syncFromBib(delay = 400) {
     derived = { author: r.author_part || "", year: r.year || "" };
     showDups(r.duplicates);
     updateKey();  // once author, year and theme are known, the box always carries that key (e.g. after a paste)
+    autoFindPdf();  // pasted or typed BibTeX: its PDF too
   }, delay);
 }
 $("#bib").addEventListener("input", () => syncFromBib());
@@ -572,6 +574,7 @@ async function linkTo(key, btn) {
     if (!pdfTmp) throw new Error("No PDF on this page to link.");
     const r = await postWithPdf("entry/attach-tmp", { key });
     pdfTmp = null;
+    if (importQ) { markRecent(r.key); return importNext(true, themeOfKey(r.key)); }
     if (openStored(r)) return;
     const view = `/view/${encodeURIComponent(r.category)}/${encodeURIComponent(r.pdf)}`;
     const html = `<div class="ok">✓ Linked to <b>${esc(r.key)}</b> as “${esc(r.pdf)}”.\n<a href="${view}">open in reader (screenshots)</a> · <a href="/c/${encodeURIComponent(r.category)}#${encodeURIComponent(r.theme)}">open gallery</a></div>`;
@@ -601,7 +604,82 @@ async function initLinks() {
 }
 initLinks();
 
+// ------------------------------------------------------------ finding the PDF of an entry that has none
+// An open-access copy (the service asks arXiv, Semantic Scholar, Unpaywall, OpenAlex), by itself; when there is
+// none it can download, the publisher's page to open (publishers check for bots: no automatic download there).
+let findSig = "", oaLeft = [], foundDoi = "";  // foundDoi: what the service found from the title (no DOI in the BibTeX)
+const bibDoi = () => ($("#bib").value.match(/\bdoi\s*=\s*[{"]\s*([^}"]+?)\s*[}"]/i) || [])[1] || "";
+const bibTitle = () => ($("#bib").value.match(/\btitle\s*=\s*[{"](.+?)[}"]\s*,?\s*$/im) || [])[1] || "";
+function findBox(html) { $("#findpdf").innerHTML = html; $("#findpdf").hidden = false; }
+async function usePdfTmp(tmp, label) {
+  pdfTmp = tmp;
+  const buf = await (await fetch("/tmp/" + tmp)).arrayBuffer();
+  pdfBytes = buf.slice(0);
+  $("#src").textContent = label;
+  $("#findpdf").hidden = true;
+  readPdf(new Uint8Array(buf)).catch(() => {});  // the preview; the BibTeX is already there
+  showDups(dupList);  // its "link this PDF" buttons
+}
+async function autoFindPdf() {
+  if (pdfTmp) return;
+  await new Promise((r) => setTimeout(r, 50));  // the BibTeX box has been filled
+  const sig = bibDoi() || bibTitle();
+  if (!sig || sig === findSig) return;
+  findSig = sig;
+  $("#doisugg").innerHTML = "";
+  findBox("Looking for an open-access PDF…");
+  let r;
+  try { r = await post("pdf/find-oa", { bibtex: $("#bib").value }); }
+  catch (e) { return findOffer(`Could not look for a PDF: ${esc(e.message)}`); }
+  if (sig !== findSig || pdfTmp) return;  // the page moved on meanwhile
+  if (r.doi && !bibDoi()) offerDoi(r.doi);
+  if (r.tmp) return usePdfTmp(r.tmp, `Open-access PDF (${r.source}): ${r.url}`);
+  oaLeft = (r.tried || []).map((x) => x.url);
+  foundDoi = bibDoi() ? "" : (r.doi || "");
+  findOffer(oaLeft.length ? `Open-access links found, but none could be downloaded here (${oaLeft.length}).` : "No open-access PDF found.");
+}
+// The BibTeX had no DOI and the service found it from the exact title: offer that DOI's full record
+// (same key; the DOI's fields in place of the pasted ones), or only the DOI, or nothing.
+async function offerDoi(doi) {
+  const placeholder = /@(\w+)\s*\{\s*—\s*,/.test($("#bib").value);
+  let r;
+  try { r = await post("entry/replace-doi", { bibtex: $("#bib").value.replace(/@(\w+)\s*\{\s*—?\s*,/, "@$1{tmp,"), doi }); }
+  catch { return; }
+  if (bibDoi()) return;  // a DOI was typed meanwhile
+  const bib = placeholder ? r.bibtex.replace(/^(@\w+\{)tmp,/, "$1—,") : r.bibtex;
+  const get = (k) => (bib.match(new RegExp(`\\b${k}\\s*=\\s*[{"](.+?)[}"]\\s*,?\\s*$`, "im")) || [])[1] || "";
+  const where = [get("journal") || get("booktitle") || get("publisher"), get("year")].filter(Boolean).join(", ");
+  $("#doisugg").innerHTML = `<div class="msg">Found this paper’s DOI from its title: <b>${esc(doi)}</b>${where ? ` (${esc(where)})` : ""}.
+Replace the BibTeX with the DOI’s record (${esc(r.source || "Crossref")})? The key stays.
+<button id="doiuse">Replace the BibTeX</button><button id="doiadd">Only add the DOI</button><button id="doino">No</button>
+<details><summary>Show the DOI’s record</summary><pre>${esc(bib)}</pre></details></div>`;
+  const apply = (text) => {
+    findSig = doi;  // the same paper: no new search
+    $("#bib").value = text;
+    $("#ident").value = doi;
+    $("#doisugg").innerHTML = "";
+    syncFromBib(0);
+  };
+  $("#doiuse").onclick = () => apply(bib);
+  $("#doiadd").onclick = () => { findSig = doi; setBibField("doi", doi); $("#ident").value = doi; $("#doisugg").innerHTML = ""; syncFromBib(0); };
+  $("#doino").onclick = () => ($("#doisugg").innerHTML = "");
+}
+// Nothing the service could download: the publisher's page (and a free link the publisher's bot check kept from
+// the service) open in a new tab; there the user downloads the PDF with their own access and picks it below.
+function findOffer(text) {
+  const doi = bibDoi() || foundDoi;
+  if (foundDoi && !bibDoi()) text += ` <span class="muted">(DOI from the title: ${esc(foundDoi)})</span>`;
+  const btns = [
+    doi ? `<button data-open="https://doi.org/${esc(doi.split("/").map(encodeURIComponent).join("/"))}" title="Opens in a new tab: sign in there if needed (e.g. your university's access) and download the PDF">Open the publisher’s page</button>` : "",
+    oaLeft[0] ? `<button data-open="${esc(oaLeft[0])}" title="A free copy the service could not download (the site checks for bots): it opens in your browser">Open the free PDF</button>` : "",
+  ].join("");
+  const how = `There, click the BibGallery extension and its red <b>⬇ Save … PDF</b> button: a new New entry page opens with the PDF and its record (DOI, BibTeX)${importQ ? "; then Skip this entry here" : "; this page can be closed"}. Or download the PDF and pick it below.`;
+  findBox(`${text}${btns ? `<br>${btns}<br><span class="muted">${how}</span>` : ""}`);
+  $("#findpdf").querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => window.open(b.dataset.open, "_blank")));
+}
+
 // ------------------------------------------------------------ importing a .bib file, one entry at a time
+$("#importlink").onclick = (e) => { e.preventDefault(); e.stopPropagation(); location.href = "/import"; };  // in the summary: no fold
 function importBar(html) { $("#importbar").innerHTML = html; $("#importbar").hidden = false; $("#importlink").hidden = true; }
 async function startImportEntry() {
   const q = importQ, it = q.items[q.i];
@@ -615,8 +693,23 @@ async function startImportEntry() {
     if (q.theme) $("#theme").value = q.theme;
     confirmPick();
   } else applyDefaults();
+  if (it.tmp) return startImportPdf(it);
   $("#bib").value = it.bibtex;
   syncFromBib(0);
+  autoFindPdf();
+}
+// one of several PDFs picked on the import page: as if it had been picked here
+async function startImportPdf(it) {
+  pdfTmp = it.tmp;
+  $("#src").textContent = it.name;
+  $("#pickpdf").hidden = true;
+  $("#linkcard").style.display = "";
+  let buf;
+  try { buf = await (await fetch("/tmp/" + it.tmp)).arrayBuffer(); }
+  catch { return importBar(`<span class="it warn">${esc(it.name)}: the uploaded copy is gone (older than a day?). Skip it and pick it again.</span><button id="imskip">Skip</button>`), ($("#imskip").onclick = () => importNext(false)); }
+  pdfBytes = buf.slice(0);
+  await detectFileKey([it.name]);
+  await analyse(new Uint8Array(buf));
 }
 function importNext(saved, theme) {
   const q = importQ;

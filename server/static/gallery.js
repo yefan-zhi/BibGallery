@@ -449,8 +449,9 @@ async function editEntry(key) {
     </div>
     <label>New key: <b id="m-key">${esc(key)}</b> &nbsp; <small>(changing the key or category renames / moves the PDF and images)</small></label>
     <label>BibTeX</label><textarea id="m-bib">${esc(v.bibtex)}</textarea>
-    <div class="doirow"><input id="m-doi" placeholder="DOI or doi.org link" value="${esc(v.doi || "")}"><button id="m-bydoi" title="Replace the BibTeX above with the DOI's record (Crossref / doi.org). Notes, images, PDF, star and theme stay; review and Save.">Replace BibTeX with DOI</button></div>
-    <label>PDF</label><div class="pdfrow"><span>${esc(v.pdf || "none")}</span>${v.pdf ? '<button id="m-delpdf" title="Move this PDF to Library/.trash and unlink it (the entry stays)">Delete PDF</button>' : ""}</div>
+    <div class="doirow"><input id="m-doi" placeholder="DOI or doi.org link" value="${esc(v.doi || "")}"><button id="m-bydoi" title="Replace the BibTeX above with the DOI's record (Crossref / doi.org). Notes, images, PDF, star and theme stay; review and Save.">Replace BibTeX with DOI</button><button id="m-publisher" title="Open the DOI's page (the publisher's) in a new tab">Publisher’s page ↗</button></div>
+    <label>PDF</label><div class="pdfrow"><span id="m-pdfname">${esc(v.pdf || "none")}</span>${v.pdf ? '<button id="m-delpdf" title="Move this PDF to Library/.trash and unlink it (the entry stays)">Delete PDF</button>' : '<button id="m-findpdf" title="Look for a free, legal copy (arXiv, Semantic Scholar, Unpaywall, OpenAlex) by the saved entry\'s DOI or title, and attach it">Find PDF</button>'}</div>
+    <div class="findmsg" id="m-findmsg"></div>
     <label>Attachments <small>(notes, then images; drag to reorder)</small></label><div class="thumbs" id="m-thumbs">${attachHtml(v)}</div>
     <div class="err" id="m-err"></div>
     <div class="btns">
@@ -513,6 +514,31 @@ async function editEntry(key) {
     b.disabled = false;
   };
   $("#m-bydoi", bg).onclick = byDoi;
+  // the publisher's page: the DOI in the box (as typed, or a doi.org link)
+  const doiUrl = (d) => { d = String(d || "").trim().replace(/^(https?:\/\/)?(dx\.)?doi\.org\//i, "").replace(/^doi:\s*/i, "");
+    return /^10\.\d{4,9}\//.test(d) ? "https://doi.org/" + d.split("/").map(encodeURIComponent).join("/") : ""; };
+  const pubBtn = $("#m-publisher", bg), syncPub = () => { pubBtn.disabled = !doiUrl($("#m-doi", bg).value); };
+  syncPub(); $("#m-doi", bg).addEventListener("input", syncPub);
+  pubBtn.onclick = () => window.open(doiUrl($("#m-doi", bg).value), "_blank");
+  // no PDF yet: an open-access copy, attached at once (the BibTeX box then shows its file link)
+  $("#m-findpdf", bg)?.addEventListener("click", async (e) => {
+    const b = e.target, out = $("#m-findmsg", bg);
+    b.disabled = true; out.textContent = "Looking for an open-access PDF…";
+    try {
+      const r = await post("entry/find-oa", { key });
+      if (r.found) {
+        $("#m-pdfname", bg).textContent = r.pdf; b.remove();
+        out.innerHTML = `<span class="ok">✓ Attached from ${esc(r.source)}.</span>`;
+        await reload();
+        return;
+      }
+      if (r.doi && !$("#m-doi", bg).value.trim()) { $("#m-doi", bg).value = r.doi; syncPub(); }  // found from the title
+      out.innerHTML = `No open-access PDF found${r.doi && r.doi !== norm(v.doi) ? ` (DOI from the title: ${esc(r.doi)})` : ""}.`
+        + (doiUrl($("#m-doi", bg).value) ? ` Open the <b>Publisher’s page ↗</b>; there, the BibGallery extension’s red <b>⬇ Save … PDF</b> button opens a New entry page with the PDF, where <b>Link this PDF to it</b> attaches it to this entry.` : "");
+      b.disabled = false;
+    } catch (x) { out.textContent = x.message; b.disabled = false; }
+  });
+  const norm = (d) => String(d || "").trim().toLowerCase();
   $("#m-doi", bg).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); byDoi(); } });
   // attachments: delete (at once) + reorder (saved with Save)
   const thumbsEl = $("#m-thumbs", bg);

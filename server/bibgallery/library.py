@@ -1280,6 +1280,63 @@ class Store:
                 self.set_note(new.key, None, add_note)
             return self.entry_view(*self.find(new.key), full=True)
 
+    def attach_pdf_from(self, key: str, path: str = "", url: str = "", replace=False) -> dict:
+        """The entry's PDF from a file on this computer (copied; the original stays where it is) or from a
+        URL (downloaded). A file already inside the library folder (a stray PDF) is moved in instead, as the
+        clean-up does. Named '<key> <Title>.pdf' in the entry's folder; a PDF it already has is kept unless
+        replace (then it goes to .trash). The full-text index picks the new PDF up by itself."""
+        self.require_writable()
+        if bool(path) == bool(url):
+            raise LibraryError("Give either a path or a url")
+        cat, entry = self.find(key)
+        have = self.entry_view(cat, entry)["pdf"]
+        if have and not replace:
+            raise LibraryError(f"{key} already has a PDF ({have}); pass replace to swap it (the old one goes to .trash)")
+        if path:
+            src = Path(os.path.expanduser(path.strip().strip('"'))).resolve()
+            if not src.is_file():
+                raise LibraryError(f"No such file: {src}")
+            with open(src, "rb") as f:
+                if f.read(1024).find(b"%PDF") < 0:
+                    raise LibraryError(f"Not a PDF: {src.name}")
+            if _inside(src, self.root.resolve()):  # a stray PDF of the library: move it, like the clean-up
+                return self.adopt_file(src.relative_to(self.root.resolve()).as_posix(), key, replace_pdf=True)
+            if src.stat().st_size > 200 * 1024 * 1024:
+                raise LibraryError("The PDF is larger than 200 MB")
+            data = src.read_bytes()
+        else:
+            from . import pdffind
+            if not re.match(r"https?://", url.strip(), re.I):
+                raise LibraryError("The url must start with http:// or https://")
+            try:
+                data = pdffind.download(url.strip(), timeout=90)
+            except pdffind.NotAPdf as e:
+                raise LibraryError(f"The url did not give a PDF ({e}). Download it in the browser and give its path instead.")
+            except Exception as e:
+                raise LibraryError(f"Could not download the PDF: {e}")
+        with self.lock:
+            cat, entry = self.find(key)
+            return self._replace_pdf(cat, entry, data)
+
+    def find_oa_pdf(self, key: str) -> dict:
+        """An entry without a PDF gets the first open-access copy found (arXiv, OpenAlex, Unpaywall).
+        {found, source, url, pdf} or {found: False, why}."""
+        from . import pdffind
+        self.require_writable()
+        cat, entry = self.find(key)
+        if self.entry_view(cat, entry)["pdf"]:
+            return {"found": False, "why": "has a PDF already"}
+        fields = {k: f.value for k, f in entry.fields_dict.items()}
+        r = pdffind.find(fields, self.settings.get("crossref_email", ""))
+        if not r["data"]:  # doi: also one found from the title, for the publisher's page
+            return {"found": False, "why": "no open-access PDF found" if not r["tried"] else
+                    f"{len(r['tried'])} link(s) tried, none gave a PDF", "tried": r["tried"], "doi": r["doi"]}
+        with self.lock:
+            cat, entry = self.find(key)
+            v = self._replace_pdf(cat, entry, r["data"])
+        return {"found": True, "source": r["source"], "url": r["url"], "pdf": v["pdf"], "category": v["category"],
+                "doi": r["doi"]}
+
     def delete_entry(self, key: str):
         self.require_writable()
         with self.lock:
@@ -1325,11 +1382,11 @@ class Store:
         old_stem = os.path.splitext(old_pdfs[0])[0] if old_pdfs else None
         # retire the old PDF(s)
         trash = None
-        for old in old_pdfs:
-            src = cat.dir / old
-            if src.exists():
+        for old in old_pdfs:  # (not `src`: that is the new PDF's file)
+            prev = cat.dir / old
+            if prev.exists():
                 trash = trash or self._trash_dir(f"{key}-old-pdf")
-                shutil.move(str(src), trash / src.name)
+                shutil.move(str(prev), trash / prev.name)
         name = self._pdf_name(key, title, cat.dir)
         if src is not None:
             shutil.move(str(src), cat.dir / name)

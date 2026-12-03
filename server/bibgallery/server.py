@@ -519,6 +519,20 @@ class Handler(BaseHTTPRequestHandler):
         if name == "ai/update":  # {key, fields?, theme?, category?, entry_type?, add_note?}
             return st.update_paper(body["key"], body.get("fields"), body.get("theme"), body.get("category"),
                                    body.get("entry_type"), body.get("add_note"))
+        if name == "pdf/find-oa":  # {bibtex}: an open-access PDF for a paper not saved yet -> {tmp, url, source} | {tmp: null}
+            import bibtexparser
+            from . import pdffind
+            lib = bibtexparser.parse_string(body.get("bibtex", ""))
+            if not lib.entries:
+                raise LibraryError("No BibTeX entry found")
+            r = pdffind.find({k: f.value for k, f in lib.entries[0].fields_dict.items()}, email)
+            if not r["data"]:
+                return {"tmp": None, "tried": r["tried"], "doi": r["doi"]}
+            return {"tmp": st.save_tmp(r["data"]), "url": r["url"], "source": r["source"], "doi": r["doi"]}
+        if name in ("entry/find-oa", "ai/find-oa"):  # {key}: an entry without a PDF gets an open-access one
+            return st.find_oa_pdf(body["key"])
+        if name == "ai/attach":  # {key, path? | url?, replace?}: the entry's PDF, from this computer or the web
+            return st.attach_pdf_from(body["key"], body.get("path", ""), body.get("url", ""), bool(body.get("replace")))
         if name == "ai/setup":  # {app: "claude" | "chatgpt", install: bool}: add / remove the MCP server in that app
             import mcp_setup
             try:

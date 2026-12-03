@@ -16,10 +16,17 @@
   .row .muted { margin: 0; }
   .field { margin-top: 10px; } .field > label { display: block; margin-bottom: 4px; }
   .field .row { margin-top: 0; }
-  button { font: inherit; padding: 6px 12px; border-radius: 5px; border: 1px solid #bbb; background: #fff; cursor: pointer; margin: 0; }
-  button:hover:not(:disabled) { border-color: #888; }
+  /* buttons: one look on every page (also the file picker's "Choose File") */
+  button, input[type=file]::file-selector-button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 6px;
+    border: 1px solid #bbb; background: #fff; color: #111; cursor: pointer; }
+  button:hover:not(:disabled), input[type=file]:hover::file-selector-button { border-color: #888; }
   button.primary { background: #D0121B; border-color: #D0121B; color: #fff; }
-  button.primary:hover:not(:disabled) { background: #b50f17; }
+  button.primary:hover:not(:disabled) { background: #b50f17; border-color: #b50f17; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.small { font-size: 12px; padding: 3px 10px; }
+  input[type=file] { font: inherit; font-size: 13px; color: #555; }
+  input[type=file]::file-selector-button { margin-right: 10px; }
+  button { margin: 0; }
   input[type=text], select { font: inherit; padding: 5px 7px; border: 1px solid #bbb; border-radius: 4px; box-sizing: border-box; }
   label:has(input[type=checkbox]) { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
   input[type=checkbox] { margin: 0; }

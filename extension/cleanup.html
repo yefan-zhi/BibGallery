@@ -15,11 +15,17 @@
   .muted { color: #666; font-size: 12px; }
   .bad { color: var(--red); } .good { color: #2a9d3f; }
   a { color: var(--red); }
-  button { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 5px; border: 1px solid #bbb; background: #fff; cursor: pointer; }
-  button:hover:not(:disabled) { border-color: #888; }
-  button.primary { background: var(--red); border-color: var(--red); color: #fff; }
+  /* buttons: one look on every page (also the file picker's "Choose File") */
+  button, input[type=file]::file-selector-button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 6px;
+    border: 1px solid #bbb; background: #fff; color: #111; cursor: pointer; }
+  button:hover:not(:disabled), input[type=file]:hover::file-selector-button { border-color: #888; }
+  button.primary { background: #D0121B; border-color: #D0121B; color: #fff; }
+  button.primary:hover:not(:disabled) { background: #b50f17; border-color: #b50f17; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.small { font-size: 12px; padding: 3px 10px; }
+  input[type=file] { font: inherit; font-size: 13px; color: #555; }
+  input[type=file]::file-selector-button { margin-right: 10px; }
   button.danger { color: var(--red); border-color: #e0a0a3; }
-  button:disabled { opacity: .45; cursor: default; }
   input[type=text] { font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid #bbb; border-radius: 4px; }
   kbd { font: 11px ui-monospace, Menlo, Consolas, monospace; border: 1px solid #ccc; border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; color: #555; background: #fafafa; }
   .banner:empty { display: none; } .banner { background: #fff4d6; color: #7a5600; padding: 8px 20px; font-size: 13px; }
@@ -45,7 +51,7 @@
   #kept summary { cursor: pointer; font-weight: 600; }
   #kept .krow { display: flex; gap: 6px; align-items: center; padding: 2px 0; }
   #kept .krow span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-  #kept button { padding: 1px 8px; font-size: 12px; }
+  #kept button { padding: 3px 10px; font-size: 12px; }
 
   /* right: the items of the chosen kind */
   #main { overflow: auto; padding: 16px 22px 40px; }
@@ -89,7 +95,7 @@
   .step { border: 1px solid #e7a3a6; border-radius: 8px; padding: 12px 16px 14px; margin: 4px 0 12px; }
   .step .nav { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
   .step .nav .pos { flex: 1; color: #555; font-size: 13px; }
-  .step .nav button { padding: 2px 10px; }
+  .step .nav button { padding: 3px 10px; font-size: 12px; }
   .path { font-size: 12px; color: #666; word-break: break-all; }
   .fname { font-size: 16px; font-weight: 600; margin: 2px 0 4px; word-break: break-word; }
   .preview { background: var(--soft); border-radius: 8px; margin: 12px 0; display: flex; justify-content: center; align-items: center; min-height: 120px; overflow: hidden; }
