@@ -337,6 +337,7 @@ def _paper(store, cat, e, doc, detail=True, page1=None) -> dict:
         out["abstract"] = _first(str(f.get("abstract", "")), 4000)
         out["keywords"] = str(f.get("keywords", ""))
         out["doi"] = v["doi"]
+        out["key_check"] = store.key_check(e)
         out["pdf_link"] = _viewer(store, cat.name, v["pdf"]) if v["pdf"] else None
     else:
         out["abstract"] = _first(str(f.get("abstract", "")), 500)

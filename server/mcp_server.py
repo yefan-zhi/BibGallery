@@ -60,8 +60,25 @@ Adding and editing papers (only when the user asks to):
   BibGallery's own clean-up does that. Keys are made Author-Year-Theme by the library.
 - Before adding many papers or making new categories / themes, show the user the plan (paper -> category /
   theme) and wait for a yes, unless they said to go ahead.
-- update_paper changes fields, theme (this changes the citation key, which the user's LaTeX may cite: say so),
-  category, type, or adds a note. Tell the user afterwards what was added / changed / skipped.
+- update_paper changes fields, theme, the key itself (new_key), category, type, and the notes: add_note adds
+  one, edit_notes rewrites or deletes existing ones by their number (get_paper lists them numbered). Notes are
+  the user's own writing: rewrite or delete one only when the user asks, and show them the new text. Tell the
+  user afterwards what was added / changed / skipped.
+
+Citation keys (the library's rule):
+- Author-Year-Theme[-n], e.g. Smith-2020-Origami-Robots, Van-Der-Waals-2019-Shell, 张-2024-Knitting-2.
+- Author: the first author's last name (the editor's when there is no author), ASCII letters only (accents
+  dropped: Fernández -> Fernandez), one capitalised word per name word joined by hyphens (van der Waals ->
+  Van-Der-Waals, O'Brien -> OBrien); "McDonald" keeps its capitals; an organisation keeps its acronym (ICON);
+  Chinese names use the Chinese surname (张三 -> 张, 欧阳修 -> 欧阳). Year: 4 digits, from year (or date).
+  Theme: the paper's theme, Hyphenated-Title-Case. -2, -3 ... only when the key is otherwise taken.
+- Keys are unique ignoring case. The paper's PDF and images are named after the key ('<key> <Title>.pdf') and
+  are renamed along when the key changes.
+- get_paper and update_paper show a key check: whether the key matches the rule for the paper's bib (e.g. after
+  the author or year was corrected). A key that differs on purpose (a shortened name, an acronym) is fine:
+  only fix keys when the user asks, or propose it.
+- To change a key: update_paper with theme (gives Author-Year-<theme>, the next free -n) or with new_key (the
+  exact key). Changing a key breaks \cite{old key} in the user's LaTeX / Typst: always tell them old -> new.
 - attach_pdf gives a paper its PDF, from a file on this computer (e.g. ~/Downloads/x.pdf) or a URL (an open-access
   link, e.g. arXiv's https://arxiv.org/pdf/<id>); its text is then indexed by itself. Only replace a PDF the
   paper already has when the user asks. A paywalled URL fails: ask the user to download it and give the path.
@@ -104,14 +121,21 @@ TOOLS = [
          "allow_duplicates": {"type": "boolean", "description": "Add papers even if they look already in the library (default false)."}},
          "required": ["items"]}},
     {"name": "update_paper",
-     "description": "Change an existing paper: BibTeX fields (an empty string removes a field), its theme (changes its key to Author-Year-<theme>; files are renamed along), its category (moved along with its files; a new name creates the category), its entry type, and/or add a note. BibGallery's own fields (file, star, notes) cannot be set as fields.",
+     "description": "Change an existing paper: BibTeX fields (an empty string removes a field), its theme (changes its key to Author-Year-<theme>; files are renamed along), its key itself (new_key: an exact key following the Author-Year-Theme[-n] rule; files are renamed along), its category (moved along with its files; a new name creates the category), its entry type, and/or its notes (add_note adds one; edit_notes rewrites or deletes existing ones by number, as get_paper lists them). BibGallery's own fields (file, star, notes) cannot be set as fields.",
      "inputSchema": {"type": "object", "properties": {
          "key": {"type": "string", "description": "The paper's current citation key."},
          "fields": {"type": "object", "additionalProperties": {"type": "string"},
                     "description": "BibTeX fields to set, e.g. {\"journal\": \"Nature\", \"note\": \"\"}."},
-         "theme": {"type": "string"}, "category": {"type": "string"},
+         "theme": {"type": "string", "description": "A new theme: the key becomes Author-Year-<theme>(-n)."},
+         "new_key": {"type": "string", "description": "Set the key exactly, e.g. Van-Der-Waals-2019-Shell (not together with theme). Must be Author-Year-Theme[-n] and not taken (ignoring case)."},
+         "category": {"type": "string"},
          "entry_type": {"type": "string", "description": "e.g. article, inproceedings, misc."},
-         "add_note": {"type": "string", "description": "A note to add to the paper (the user's notes; keep it short)."}},
+         "add_note": {"type": "string", "description": "A note to add to the paper (the user's notes; keep it short). Added after the existing notes and after edit_notes."},
+         "edit_notes": {"type": "array", "description": "Rewrite or delete existing notes, numbered from 1 as get_paper lists them (numbers refer to the notes before this call). Only when the user asks.",
+                        "items": {"type": "object", "properties": {
+                            "note": {"type": "integer", "description": "The note's number (1 = first)."},
+                            "text": {"type": "string", "description": "Its new text; an empty string deletes the note."}},
+                            "required": ["note", "text"]}}},
          "required": ["key"]}},
     {"name": "attach_pdf",
      "description": "Give a paper its PDF: from a file on this computer (copied into the library; the original stays) or from a URL (downloaded; must be a direct, open link to the PDF). Saved as '<key> <Title>.pdf' in the paper's category folder; its full text is indexed automatically within a minute or so. A paper that already has a PDF keeps it unless replace is true (the old one then goes to .trash).",
@@ -125,7 +149,7 @@ TOOLS = [
      "description": "For a paper without a PDF: find a free, legal copy (arXiv, OpenAlex, Unpaywall) and attach it. Says where it came from, or that none was found (then the user can download it with their own access and use attach_pdf).",
      "inputSchema": {"type": "object", "properties": {"key": {"type": "string"}}, "required": ["key"]}},
     {"name": "get_paper",
-     "description": "Full details of one paper: authors, venue, DOI, the full abstract and keywords, the user's notes, its page count and a link to open its PDF.",
+     "description": "Full details of one paper: authors, venue, DOI, the full abstract and keywords, the user's notes, its page count, a link to open its PDF, and whether its key follows the key rule.",
      "inputSchema": {"type": "object", "properties": {"key": {"type": "string"}}, "required": ["key"]}},
 ]
 
@@ -177,8 +201,8 @@ def _paper_line(p, full=False):
     out = [head, f"  {meta}"]
     if p.get("abstract"):
         out.append(f"  Abstract: {p['abstract']}")
-    for n in p.get("notes") or []:
-        out.append(f"  User's note: {n}")
+    for i, n in enumerate(p.get("notes") or [], 1):
+        out.append(f"  User's note {i}: {n}")
     return "\n".join(out)
 
 
@@ -212,13 +236,20 @@ def t_paper(a):
     p = api("paper", key=a["key"])
     out = [f"# {p['key']}: {p['title']}", f"Authors: {p['authors']}", f"Year: {p['year']} · Venue: {p['venue']}",
            f"Category: {p['category']} · Theme: {p['theme']}" + (" · ★ starred" if p["starred"] else ""),
-           f"DOI: {p['doi'] or '—'}", f"PDF: {p['pdf_link'] or 'none'} ({p['pages']} pages indexed)" if p["indexed"] else "PDF: not indexed"]
+           f"DOI: {p['doi'] or '—'}", _key_check(p), f"PDF: {p['pdf_link'] or 'none'} ({p['pages']} pages indexed)" if p["indexed"] else "PDF: not indexed"]
     if p.get("keywords"):
         out.append(f"Keywords: {p['keywords']}")
     out.append(f"\nAbstract: {p['abstract'] or '(none in the bib)'}")
-    for n in p.get("notes") or []:
-        out.append(f"\nUser's note: {n}")
+    _notes(p, out)
     return "\n".join(out)
+
+
+def _notes(p, out):
+    notes = p.get("notes") or []
+    if not notes:
+        out.append("\nNotes: none.")
+    for i, n in enumerate(notes, 1):
+        out.append(f"\nUser's note {i}:\n{n}")
 
 
 def t_structure(_):
@@ -252,12 +283,24 @@ def t_add(a):
 
 
 def t_update(a):
-    body = {k: a[k] for k in ("key", "fields", "theme", "category", "entry_type", "add_note") if a.get(k) not in (None, "")}
+    body = {k: a[k] for k in ("key", "fields", "theme", "new_key", "category", "entry_type", "add_note", "edit_notes")
+            if a.get(k) not in (None, "", [])}
     if "fields" in a and a["fields"]:
         body["fields"] = a["fields"]  # empty values remove fields: keep them
     p = api("update", body)
-    head = f"Updated: {p['key']}" + (f" (was {a['key']})" if p["key"] != a["key"] else "")
-    return f"{head} · {p['category']} / {p['theme']}\n\n{p['bibtex']}"
+    head = f"Updated: {p['key']}" + (f" (was {a['key']}: tell the user, their LaTeX / Typst may cite the old key)"
+                                     if p["key"] != a["key"] else "")
+    out = [f"{head} · {p['category']} / {p['theme']}\n{_key_check(p)}\n\n{p['bibtex']}"]
+    if a.get("add_note") or a.get("edit_notes"):
+        _notes(p, out)
+    return "\n".join(out)
+
+
+def _key_check(p):
+    k = p.get("key_check")
+    if not k:
+        return ""
+    return "Key check: follows the rule." if k["ok"] else f"Key check: {k['why']} (the rule gives {k['rule']})."
 
 
 def t_attach(a):

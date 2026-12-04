@@ -17,6 +17,7 @@ async function loadStatus() {
     $("#email").value = settings.crossref_email || "";
     $("#mynames").value = (settings.my_names || []).join(", ");
     $("#autoexport").checked = !!settings.auto_export;
+    $("#autostar").checked = settings.auto_star_new !== false;
     document.querySelectorAll("#completecheck [data-g]").forEach((c) => (c.checked = !!settings.complete_check?.[c.dataset.g]));
     $("#bibname").value = bibName();
     showBibFiles();
@@ -194,6 +195,12 @@ $("#savecomplete").onclick = async () => {
     $("#completemsg").innerHTML = '<span class="good">Saved. Galleries update in a moment.</span>';
   } catch (e) { $("#completemsg").innerHTML = `<span class="bad">${esc(e.message)}</span>`; }
 };
+$("#autostar").addEventListener("change", async () => {  // saved at once
+  try {
+    settings = await apiPost("settings", { auto_star_new: $("#autostar").checked });
+    $("#autostarmsg").innerHTML = '<span class="good">Saved.</span>';
+  } catch (e) { $("#autostarmsg").innerHTML = `<span class="bad">${esc(e.message)}</span>`; }
+});
 $("#saveemail").onclick = async () => { settings = await apiPost("settings", { crossref_email: $("#email").value.trim() }); };
 $("#rebuild").onclick = async () => {
   try { const r = await apiPost("rebuild", {}); alert(r.messages.join("\n")); loadStatus(); } catch (e) { alert(e.message); }

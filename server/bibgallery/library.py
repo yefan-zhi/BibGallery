@@ -166,6 +166,11 @@ class Store:
     def root(self) -> Path:
         return config.library_dir(self.settings)
 
+    @property
+    def auto_star(self) -> bool:
+        """Setting auto_star_new: new entries start starred."""
+        return bool(self.settings.get("auto_star_new", config.DEFAULTS["auto_star_new"]))
+
     def note(self, msg: str):
         line = f"{datetime.now():%H:%M:%S} {msg}"
         print(line, flush=True)
@@ -309,7 +314,7 @@ class Store:
         changed = False
         for entry in cat.lib.entries:
             changed |= self._normalize(cat, entry)
-            if known_keys is not None and entry.key not in known_keys and not is_starred(entry):
+            if known_keys is not None and entry.key not in known_keys and not is_starred(entry) and self.auto_star:
                 set_field(entry, "star", "true")
                 changed = True
                 self.note(f"★ new entry {entry.key} (auto-starred)")
@@ -550,11 +555,11 @@ class Store:
     def suggest_key(self, author: str, year: str, theme: str, exclude_key=None) -> str:
         author = key_author(author, keep_caps=True)  # typed by hand: keep what the user capitalised
         base = f"{author or 'Anon'}-{(year or '0000')[:4]}-{clean_theme(theme) or 'Temp'}"
-        keys = self.all_keys() - {exclude_key}
-        if base not in keys:
+        keys = {k.casefold() for k in self.all_keys() if k != exclude_key}  # keys are unique ignoring case
+        if base.casefold() not in keys:
             return base
         n = 2
-        while f"{base}-{n}" in keys:
+        while f"{base}-{n}".casefold() in keys:
             n += 1
         return f"{base}-{n}"
 
@@ -633,9 +638,21 @@ class Store:
             src = tmp
         os.replace(src, dst)
 
-    def rename_category(self, old: str, new: str) -> str:
+    def _move_kept(self, old: str, new: str):
+        """Clean-up 'keep' paths under Library/<old>/ follow the category to <new>/."""
+        kept = self.kept()
+        moved = [new + k[len(old):] if k == old or k.startswith(old + "/") else k for k in kept]
+        if moved != kept:
+            tmp = self.keep_path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(sorted(set(moved)), ensure_ascii=False, indent=1), encoding="utf-8")
+            os.replace(tmp, self.keep_path)
+
+    def rename_category(self, old: str, new: str, merge=False) -> dict:
         """Folder Library/<old>/ -> <new>/ and its bib <old>.bib -> <new>.bib. Keys and file
-        names stay; starred themes and clean-up 'keep' paths follow."""
+        names stay; starred themes and clean-up 'keep' paths follow.
+        When <new> is already a category: {"exists": <its name>, "count": its entries} unless merge,
+        which moves every entry and file of <old> into it (see merge_category).
+        Returns {"name": the category's name now}."""
         self.require_writable()
         new = clean_theme(new)
         if not new:
@@ -643,9 +660,12 @@ class Store:
         with self.lock:
             cat = self._cat(old)
             if new == old:
-                return new
-            if any(n.lower() == new.lower() for n in self.categories if n != old):
-                raise LibraryError(f"Category {new} already exists")
+                return {"name": new}
+            other = next((n for n in self.categories if n != old and n.lower() == new.lower()), None)
+            if other:
+                if not merge:
+                    return {"exists": other, "count": len(self.categories[other].lib.entries)}
+                return self.merge_category(old, other)
             d = self.root / new
             if d.exists() and not _same_file(d, cat.dir):
                 raise LibraryError(f"A folder named {new} already exists in the library")
@@ -663,16 +683,47 @@ class Store:
             if old in self.theme_stars:
                 self.theme_stars[new] = self.theme_stars.pop(old)
                 self._save_theme_stars()
-            kept = self.kept()
-            moved = [new + k[len(old):] if k == old or k.startswith(old + "/") else k for k in kept]
-            if moved != kept:
-                tmp = self.keep_path.with_suffix(".tmp")
-                tmp.write_text(json.dumps(sorted(set(moved)), ensure_ascii=False, indent=1), encoding="utf-8")
-                os.replace(tmp, self.keep_path)
+            self._move_kept(old, new)
             self.dirty |= {old, new}
             self.version += 1
             self.note(f"~ category {old} -> {new}")
-            return new
+            return {"name": new}
+
+    def merge_category(self, old: str, into: str) -> dict:
+        """Every entry of <old> goes to <into> (keys stay, so citations keep working), every file of its
+        folder (sub-folders kept) moves along, starred themes and 'keep' paths follow; the emptied
+        category then goes to the trash like any empty one. Nothing moves when a file name is taken."""
+        self.require_writable()
+        with self.lock:
+            src, dst = self._cat(old), self._cat(into)
+            if src is dst:
+                return {"name": into}
+            bib = src.bib_path.resolve()
+            files = [p for p in src.dir.rglob("*") if p.is_file() and p.resolve() != bib
+                     and not any(part.startswith(".") for part in p.relative_to(src.dir).parts)
+                     and not p.name.endswith(".bib.tmp")]
+            clash = [p.relative_to(src.dir).as_posix() for p in files if (dst.dir / p.relative_to(src.dir)).exists()]
+            if clash:
+                raise LibraryError(f"Cannot merge: {into} already has " + ", ".join(clash[:5])
+                                   + (f" and {len(clash) - 5} more" if len(clash) > 5 else ""))
+            for p in files:
+                t = dst.dir / p.relative_to(src.dir)
+                t.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(p), t)
+            entries = list(src.lib.entries)
+            for e in entries:
+                src.lib.remove(e)
+                dst.lib.add(e)
+            self._write(dst)
+            self._write(src)
+            if old in self.theme_stars:
+                self.theme_stars[into] = sorted(set(self.theme_stars.get(into, [])) | set(self.theme_stars.pop(old)))
+                self._save_theme_stars()
+            self._move_kept(old, into)
+            self.note(f"~ category {old} merged into {into} ({len(entries)} entries, {len(files)} files)")
+            if self._is_empty(src):
+                self._remove_category(src, f"merged into {into}")
+            return {"name": into, "merged": len(entries)}
 
     KEEP_WHEN_EMPTY = {"temp"}  # the inbox: often empty, never removed on its own
 
@@ -1008,8 +1059,6 @@ class Store:
             key = self.proper_key(key, {k.lower(): str(v) for k, v in fields.items() if v})
             if key.casefold() in {k.casefold() for k in self.all_keys()}:
                 raise LibraryError(f"Key {key} already exists")
-            if key in self.all_keys():
-                raise LibraryError(f"Key {key} already exists")
             if not force_duplicate:
                 dups = self.duplicates(fields.get("doi", ""), fields.get("title", ""))
                 if dups:
@@ -1023,7 +1072,8 @@ class Store:
                 name = self._pdf_name(key, fields.get("title", ""), cat.dir)
                 shutil.move(str(src), cat.dir / name)
                 self._append_file(entry, name)
-            set_field(entry, "star", "true")  # new entries start starred
+            if self.auto_star:  # new entries start starred (setting auto_star_new)
+                set_field(entry, "star", "true")
             self._normalize(cat, entry)
             cat.lib.add(entry)
             self._write(cat)
@@ -1106,7 +1156,8 @@ class Store:
                 for k, v in fields.items():
                     if v not in (None, "") and k.lower() != "file" and k.lower() not in RETIRED_FIELDS:
                         entry.set_field(Field(k, str(v)))
-                set_field(entry, "star", "true")
+                if self.auto_star:
+                    set_field(entry, "star", "true")
                 self._normalize(cat, entry)
                 cat.lib.add(entry)
                 added.append(p["key"])
@@ -1145,10 +1196,13 @@ class Store:
                 nb = os.path.join(d, new_name)
                 dst = new_cat.dir / nb
                 if src != dst and src.exists():
-                    if dst.exists():
+                    if dst.exists() and not _same_file(src, dst):
                         raise LibraryError(f"Target file exists: {dst.name}")
                     dst.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.move(str(src), dst)
+                    if dst.exists():  # the same file, only the letter case changes
+                        self._move(src, dst)
+                    else:
+                        shutil.move(str(src), dst)
                 files.append((a, nb if dst.exists() else b, c))
             if files:
                 set_field(new, "file", join_files(files))
@@ -1243,14 +1297,70 @@ class Store:
                                     "theme": theme, "new_theme": new_theme})
         return {"results": out, "new_categories": created}
 
+    def key_check(self, e: Entry) -> dict:
+        """Whether a key follows the rule Author-Year-Theme[-n] for its own bib: the author part is the first
+        author's (or editor's) last name written as key_author does, the year the bib's year. A hand-made key
+        may differ on purpose (an organisation's acronym, a shortened name): this only says what the rule gives."""
+        from .metadata import key_parts
+        a, y, t, sfx = BibUtils.analyse_citation_key(e.key)
+        author, year = key_parts({k.lower(): f.value for k, f in e.fields_dict.items() if f.value})
+        want_a = key_author(author or "", keep_caps=True) or "Anon"
+        want_y = (year or "0000")[:4]
+        theme = clean_theme(t or "") or "Temp"
+        if a is None:
+            return {"ok": False, "why": "not of the form Author-Year-Theme", "rule": f"{want_a}-{want_y}-{theme}"}
+        flat = lambda x: x.replace("-", "").casefold()
+        why = []
+        if flat(a) != flat(want_a):
+            why.append(f"author part {a!r}, the bib's first author gives {want_a!r}")
+        elif a != want_a and self.proper_key(e.key, {k.lower(): f.value for k, f in e.fields_dict.items()}) != e.key:
+            why.append(f"author part {a!r} should be written {want_a!r}")
+        if y != want_y:
+            why.append(f"year {y}, the bib says {want_y}")
+        return {"ok": not why, "why": "; ".join(why), "rule": f"{want_a}-{want_y}-{t}"}
+
+    def _check_new_key(self, key: str, new_key: str) -> str:
+        """A key given by hand (by an AI tool): must be Author-Year-Theme[-n], usable in a file name, and free."""
+        k = unicodedata.normalize("NFC", (new_key or "").strip())
+        a, y, t, _ = BibUtils.analyse_citation_key(k)
+        if not a or not t or "::" in k:
+            raise LibraryError(f"{k!r} is not of the form Author-Year-Theme (e.g. Smith-2020-Origami-Robots)")
+        if not (a[0].isupper() or has_han(a[0])) or not re.fullmatch(r"[^\W\d_][\w'’-]*", a):
+            raise LibraryError(f"The author part {a!r} must be a name starting with a capital (words joined by hyphens)")
+        if not re.fullmatch(r"[\w-]+", k) or "--" in k or k.endswith("-"):
+            raise LibraryError(f"{k!r}: letters, digits and single hyphens only (it names the paper's files)")
+        if k.casefold() != key.casefold() and k.casefold() in {x.casefold() for x in self.all_keys()}:
+            raise LibraryError(f"Key {k} already exists (keys differing only in case count as the same)")
+        return k
+
     def update_paper(self, key: str, fields: dict = None, theme: str = None, category: str = None,
-                     entry_type: str = None, add_note: str = None) -> dict:
+                     entry_type: str = None, add_note: str = None, new_key: str = None,
+                     edit_notes: list = None) -> dict:
         """Change an entry's BibTeX fields (an empty value removes the field), its theme (which changes
-        its key: Author-Year-<theme>, files renamed along), its category (created if new; files move along),
-        its type, and/or add a note. BibGallery's own fields (file, star, notes...) are not set here."""
+        its key: Author-Year-<theme>, files renamed along), its key itself (new_key, checked by
+        _check_new_key; files renamed along), its category (created if new; files move along),
+        its type, and/or its notes: edit_notes [{note: n (1-based, as listed), text}] rewrites note n, or
+        deletes it when text is empty (all checked first, written at once); add_note adds one after them.
+        BibGallery's own fields (file, star, notes...) are not set as fields here."""
         self.require_writable()
+        note_edits = {}
+        for x in edit_notes or []:
+            try:
+                n = int(x.get("note"))
+            except (TypeError, ValueError, AttributeError):
+                raise LibraryError("edit_notes: each item needs note (its number, from 1) and text")
+            if n in note_edits:
+                raise LibraryError(f"edit_notes: note {n} is given twice")
+            note_edits[n] = clean_note(str(x.get("text") or ""))
+        if new_key and theme is not None:
+            raise LibraryError("Give either theme or new_key, not both (the theme is part of the key)")
         with self.lock:
             cat, old = self.find(key)
+            if note_edits:
+                have = len(get_notes(old))
+                bad = sorted(n for n in note_edits if not 1 <= n <= have)
+                if bad:
+                    raise LibraryError(f"No note {bad[0]}: the paper has {have} note(s), numbered from 1")
             new = Entry((entry_type or old.entry_type).lower().lstrip("@"), old.key,
                         [Field(f.key, f.value) for f in old.fields])
             for k, v in (fields or {}).items():
@@ -1273,12 +1383,26 @@ class Store:
                     raise LibraryError("Empty theme")
                 if t2 != t:
                     new.key = self.suggest_key(a, y, t2, exclude_key=key)
+            if new_key:
+                new.key = self._check_new_key(key, new_key)
             if target not in self.categories:
                 self.create_category(target)
             self.update_entry(key, self.entry_bibtex(new), target)
+            if note_edits:
+                c2, e2 = self.find(new.key)
+                notes = [note_edits.get(i + 1, t) for i, t in enumerate(get_notes(e2))]
+                notes = [t for t in notes if t]  # an empty text deletes the note
+                if notes:
+                    set_field(e2, "biji", NOTE_SEP.join(notes))
+                elif "biji" in e2.fields_dict:
+                    e2.pop("biji")
+                self._write(c2)
+                self.note(f"notes of {new.key}: " + ", ".join(
+                    f"{'deleted' if not t else 'edited'} {n}" for n, t in sorted(note_edits.items())))
             if add_note and add_note.strip():
                 self.set_note(new.key, None, add_note)
-            return self.entry_view(*self.find(new.key), full=True)
+            c2, e2 = self.find(new.key)
+            return {**self.entry_view(c2, e2, full=True), "key_check": self.key_check(e2)}
 
     def attach_pdf_from(self, key: str, path: str = "", url: str = "", replace=False) -> dict:
         """The entry's PDF from a file on this computer (copied; the original stays where it is) or from a

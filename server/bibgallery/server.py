@@ -29,9 +29,29 @@ VIEWER_INJECT = ('<link rel="icon" type="image/svg+xml" href="/static/reader-ico
                  '<link rel="stylesheet" href="/static/imgedit.css">'
                  '<script src="/static/hidescroll.js" defer></script>'
                  '<script src="/static/dropdown.js" defer></script>'
+                 '<script src="/static/bibhl.js" defer></script>'
                  '<script src="/static/icons.js"></script>'
                  '<script src="/static/imgedit.js"></script>'
+                 '<script src="/static/theme.js"></script>'
                  '<script type="module" src="/static/snip.js"></script></head>')
+
+
+UI_FILE = config.STATE_DIR / "ui.json"  # this computer's display choices (not the library's settings)
+
+
+def _ui_theme(new=None):
+    """The colour theme (system / light / dark; None = never chosen). With new: save it."""
+    try:
+        ui = json.loads(UI_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        ui = {}
+    if new is not None:
+        if new not in ("system", "light", "dark"):
+            raise LibraryError("theme: system, light or dark")
+        ui["theme"] = new
+        UI_FILE.parent.mkdir(parents=True, exist_ok=True)
+        UI_FILE.write_text(json.dumps(ui, indent=2) + "\n", encoding="utf-8")
+    return ui.get("theme")
 
 
 class App:
@@ -259,6 +279,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def api_get(self, name, qs):
         st = APP.store
+        if name == "ui-theme":  # the colour theme chosen in the gallery, for the other pages (static/theme.js)
+            return self.send(200, {"theme": _ui_theme()})
         if name.startswith("ai/"):  # for mcp_server.py: the full-text index (takes the store lock itself)
             try:
                 return self.send(200, _ai_api(name[3:], qs))
@@ -390,6 +412,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def api_post(self, name, qs, body, raw):
         st = APP.store
+        if name == "ui-theme":
+            return {"theme": _ui_theme(body.get("theme"))}
         email = st.settings.get("crossref_email", "")
         if name == "lookup":
             r = metadata.lookup(body.get("doi", ""), body.get("arxiv", ""), body.get("title", ""), email,
@@ -435,7 +459,7 @@ class Handler(BaseHTTPRequestHandler):
         if name == "keys/fix-authors":  # {apply?: bool} -> {changes: [...], renamed?: {old: new}}
             return st.fix_key_authors(bool(body.get("apply")))
         if name == "category/rename":
-            return {"name": st.rename_category(body["category"], body["name"])}
+            return st.rename_category(body["category"], body["name"], bool(body.get("merge")))
         if name == "entry/pending":
             return st.set_flag(body["key"], "pending", bool(body.get("pending", True)))
         if name == "entry/note":  # {key, index?: int, text?: str, delete?: bool}
@@ -516,9 +540,10 @@ class Handler(BaseHTTPRequestHandler):
             return {"messages": msgs}
         if name == "ai/add":  # {items: [{bibtex, category, theme}], allow_duplicates?}: papers added by an AI tool
             return st.add_papers(body.get("items") or [], bool(body.get("allow_duplicates")))
-        if name == "ai/update":  # {key, fields?, theme?, category?, entry_type?, add_note?}
+        if name == "ai/update":  # {key, fields?, theme?, category?, entry_type?, add_note?, new_key?, edit_notes?}
             return st.update_paper(body["key"], body.get("fields"), body.get("theme"), body.get("category"),
-                                   body.get("entry_type"), body.get("add_note"))
+                                   body.get("entry_type"), body.get("add_note"), body.get("new_key"),
+                                   body.get("edit_notes"))
         if name == "pdf/find-oa":  # {bibtex}: an open-access PDF for a paper not saved yet -> {tmp, url, source} | {tmp: null}
             import bibtexparser
             from . import pdffind

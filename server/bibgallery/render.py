@@ -57,6 +57,9 @@ ICONS = {k: _SVG.format(d) for k, d in {
             '<text x="8.2" y="11.6" text-anchor="middle" font-size="4.4" font-weight="800" letter-spacing="-.15" '
             'font-family="-apple-system,Segoe UI,Arial,sans-serif" fill="currentColor" stroke="none">PDF</text>',  # open the PDF
     "sidebar": '<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M6.5 3v10"/>',
+    "system": '<rect x="2" y="3" width="12" height="8.5" rx="1.2"/><path d="M6 14h4M8 11.5V14"/>',
+    "sun": '<circle cx="8" cy="8" r="2.8"/><path d="M8 1.8v1.4M8 12.8v1.4M1.8 8h1.4M12.8 8h1.4M3.6 3.6l1 1M11.4 11.4l1 1M3.6 12.4l1-1M11.4 4.6l1-1"/>',
+    "moon": '<path d="M13 9.6A5.3 5.3 0 1 1 6.4 3a4.3 4.3 0 0 0 6.6 6.6z"/>',
     "pin": '<path d="M6 2.5h4M7 2.5v4L4.5 9h7L9 6.5v-4M8 9v4.5"/>',
     "rect": '<rect x="2.5" y="4" width="11" height="8" rx=".6"/>',
     "ellipse": '<ellipse cx="8" cy="8" rx="5.5" ry="4"/>',
@@ -280,6 +283,19 @@ def _has(views):
     return " ".join(cls)
 
 
+def _starred_box(starred, dynamic, static_prefix=""):
+    """The Starred box at the top of a page (a copy of each starred card; the card also stays in its own
+    theme / category) and its sidebar link. Returns ("", "") when nothing is starred."""
+    if not starred:
+        return "", ""
+    box = (f'<span id="__starred"></span><div class="theme-box starred-box"><h2><span class="theme-star static">★</span>Starred<span class="tcount">{len(starred)}</span>'
+           + ('<button class="unstar-all" title="Unstar every starred entry shown now (what the filters and search let through)">Unstar all</button>' if dynamic else "")
+           + "</h2>" + "\n".join(card(v, dynamic, static_prefix) for v in starred) + "</div>")
+    link = (f'<p class="starred-link {_has(starred)}"><a href="#__starred" target="_self">'
+            f'<b>★ Starred</b><span class="n">{len(starred)}</span></a></p>')
+    return box, link
+
+
 def category_body(store, name, dynamic=True, static_prefix=""):
     cat = store.categories[name]
     groups = {}
@@ -288,17 +304,11 @@ def category_body(store, name, dynamic=True, static_prefix=""):
         groups.setdefault(v["theme"], []).append(v)
     allv = [v for vs in groups.values() for v in vs]
     content, sidebar = [], [_filters(allv)]
-    content.append(_page_head(name.replace("-", " "), len(allv)))
+    content.append(_page_head(name.replace("-", " "), len(allv), rename=dynamic))
     content.append('<div id="search-head" class="theme-box search-box" hidden><h2><span><span class="n">0</span> matching entries</span></h2></div>')
-    starred = [v for theme in sorted(groups) for v in groups[theme] if v["star"]]
-    if starred:
-        content.append(f'<span id="__starred"></span><div class="theme-box starred-box"><h2><span class="theme-star static">★</span>Starred<span class="tcount">{len(starred)}</span>'
-                       + ('<button class="unstar-all" title="Unstar every starred entry shown now (what the filters and search let through)">Unstar all</button>' if dynamic else "")
-                       + "</h2>")
-        content += [card(v, dynamic, static_prefix) for v in starred]
-        content.append("</div>")
-        sidebar.append(f'<p class="starred-link {_has(starred)}"><a href="#__starred" target="_self">'
-                       f'<b>★ Starred</b><span class="n">{len(starred)}</span></a></p>')
+    box, link = _starred_box([v for theme in sorted(groups) for v in groups[theme] if v["star"]], dynamic, static_prefix)
+    content += [box] if box else []
+    sidebar += [link] if link else []
     star_themes = store.starred_themes(name)
     for theme in sorted(groups, key=lambda t: (t not in star_themes, t)):  # starred themes first
         vs = groups[theme]
@@ -339,6 +349,10 @@ PAGE_CONTROLS = ('<button type="button" id="sbopen" aria-label="Show the sidebar
                  '<button type="button" class="roundbtn" data-zoom="-1" aria-label="Shorter rows" data-tip="Shorter rows">−</button>'
                  '<button type="button" class="roundbtn" data-zoom="1" aria-label="Taller rows" data-tip="Taller rows">+</button></div>')
 
+# colour theme: a round button bottom-left; each click System (default: follows the OS) -> Light -> Dark
+THEME_BTN = ('<button type="button" id="themebtn" class="roundbtn" aria-label="Colour theme">'
+             + "".join(f'<span class="th-{k}">{ICONS[ic]}</span>' for k, ic in (("system", "system"), ("light", "sun"), ("dark", "moon")))
+             + '</button>')
 
 ALL = "__all"            # `current` of the All Entries page ("" = the landing page)
 STATIC_ALL = "_all.html"  # its file in the static export
@@ -363,15 +377,27 @@ def _nav(store, current, dynamic):
     current = "" if current == ALL else current
     return ('<div class="nav"><span id="live" title="Live updates"></span><a href="/" target="_self"><b>BibGallery</b></a>'
             + sw + SB_TOGGLE + '</div>'
-            + (f'<div class="catrow"><select id="catsel">{opts}</select>'
-               f'<button type="button" id="catrename" title="Rename this category">{ICONS["edit"]}</button></div>'
-               if current else f'<select id="catsel">{opts}</select>') +
+            + f'<select id="catsel">{opts}</select>' +
             f'<form action="/search" target="_self" class="qform"><input name="q" placeholder="{"Search this category…" if current else "Search all…"}" autocomplete="off">'
             '<button type="button" class="qclear" title="Clear search (Esc)" aria-label="Clear search" hidden>×</button></form>'
             '<button id="newentry" class="wide" title="Add an entry from a PDF, DOI, arXiv ID or BibTeX">＋ New entry</button><hr>')
 
 
 FILTER_JS = """<style>html.bg-prefilter body { visibility: hidden; }</style><script>
+// Colour theme (static/theme.js keeps it): the round button bottom-left goes System -> Light -> Dark.
+(function () {
+  var NAME = { system: "System (follows the OS)", light: "Light", dark: "Dark" };
+  function tip() {
+    var b = document.getElementById("themebtn"), T = window.bgTheme;
+    if (b && T) b.dataset.tip = "Theme: " + NAME[T.pref()] + "\\nClick for " + NAME[T.next()].replace(/ \\(.*/, "");
+  }
+  if (window.bgTheme) window.bgTheme.onChange(tip);
+  document.addEventListener("DOMContentLoaded", tip);
+  document.addEventListener("click", function (e) {
+    if (!(e.target.closest && e.target.closest("#themebtn")) || !window.bgTheme) return;
+    window.bgTheme.set(window.bgTheme.next());
+  });
+})();
 // The page stays invisible until the filters have been applied once (no flash of every entry first);
 // a safety timer shows it anyway should a script fail.
 document.documentElement.classList.add("bg-prefilter");
@@ -761,7 +787,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 def page(title, sidebar, content, dynamic, category=""):
     script = ('<link rel="stylesheet" href="/static/imgedit.css"><script src="/static/icons.js" defer></script><script src="/static/imgedit.js" defer></script>'
-              '<script src="/static/gallery.js" defer></script>' if dynamic else "") + FILTER_JS
+              '<script src="/static/bibhl.js" defer></script><script src="/static/gallery.js" defer></script>' if dynamic else "") + FILTER_JS
     font_base = "/static/fonts/" if dynamic else "../server/static/fonts/"
     script = (f'<script src="{font_base[:-6]}hidescroll.js" defer></script>'
               f'<script src="{font_base[:-6]}dropdown.js" defer></script>' + script)  # one dropdown look
@@ -773,12 +799,13 @@ def page(title, sidebar, content, dynamic, category=""):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(title)}</title>
 <base target="_blank">
-<style>{_css(font_base)}</style>
+<style data-bg-native>{_css(font_base)}</style>
+<script src="{font_base[:-6]}theme.js"></script>
 {script}
 </head>
 <body data-category="{escape(category)}">
 <div class="layout">
-<nav class="sidebar">{sidebar}</nav>{PAGE_CONTROLS}
+<nav class="sidebar">{sidebar}</nav>{PAGE_CONTROLS}{THEME_BTN}
 <main class="content">{content}</main>
 </div>
 </body>
@@ -833,20 +860,23 @@ def all_page(store, static=False, static_prefix=""):
     return page("All Entries", _nav(store, ALL, not static) + '<div id="themes">' + sb + "</div>", content, not static)
 
 
-def _page_head(title, n):
+def _page_head(title, n, rename=False):
     """The title box at the top of a page of entries: its name and how many entries are shown (the filters
-    keep the count up to date)."""
+    keep the count up to date). rename: a category page on the live server, with a pencil to rename it."""
+    rbtn = (f'<button type="button" id="catrename" title="Rename this category">{ICONS["edit"]}</button>'
+            if rename else "")
     return (f'<div class="theme-box search-box page-head"><h2><span>{escape(title)} · <span class="vis-total">{n}</span> '
-            f'<span class="vis-noun">{"entry" if n == 1 else "entries"}</span></span></h2></div>')
+            f'<span class="vis-noun">{"entry" if n == 1 else "entries"}</span></span>{rbtn}</h2></div>')
 
 
 def all_body(store, dynamic=True, static_prefix=""):
-    """All Entries page: (sidebar: filters + category links, content: every entry, as cards by category
-    and as one list with a Category column)."""
+    """All Entries page: (sidebar: filters + Starred + category links, content: the starred entries of every
+    category, then every entry as cards by category, and as one list with a Category column)."""
     allv = _all_entries(store)
     parts, links = _by_category(allv, dynamic, static_prefix)
     head = _page_head("All Entries", len(allv))
-    return _filters(allv) + "".join(links), head + "\n".join(parts)
+    box, link = _starred_box([v for v in allv if v["star"]], dynamic, static_prefix)
+    return _filters(allv) + link + "".join(links), head + box + "\n".join(parts)
 
 
 def index_body(store, dynamic=True):

@@ -52,6 +52,7 @@
 | 编辑条目 | 卡片上的 ✎，或阅读器中的 **✎ Edit**（`Alt+E` / `⌥E`）。可改 category、作者、年份、theme 和 BibTeX。 |
 | 复制 BibTeX | 卡片上的 ⧉，或阅读器中的 `Alt+C` / `⌥C`。Shift 点击复制 LaTeX 编码版本。 |
 | 搜索与筛选 | 侧边栏搜索框；筛选开关可显示/隐藏不完整、我的作品、待定条目。 |
+| 深色模式 | 画廊左下角的圆形按钮，每点一次依次切换 **System**（默认，跟随系统）→ **Light** → **Dark**，图标显示当前模式。所有页面都跟着变：New entry、Import、PDF 阅读器、截图裁剪，以及插件的弹窗、Tools 和 Library clean up（选择记在本机服务里，`server/state/ui.json`）。 |
 | 整理 | Tools → **Library clean up…**：左边是各类问题（未被 bib 引用的文件、多个 PDF、文件名不规范、缺文件、key 不规范等），右边逐项处理；打开页面时才检查。 |
 
 ## 向 AI 提问
@@ -89,7 +90,9 @@
 - **批量归类导入**：把 .bib 文件（或一串 DOI、论文列表）交给 AI，说“把这些论文加进我的文献库，各自放到合适的 category 和 theme”。它会先看已有的 category 和 theme（每个附几个例题），尽量放进已有的；都不合适时才新建（名字和现有的一样用 Hyphenated-Title-Case）。批量添加或新建分类前，它会先列出方案（论文 → category / theme）等你确认。key 自动生成为 Author-Year-Theme；看起来库里已有的（DOI 或标题相同）会跳过并告诉你。
 - **找开放获取 PDF**：没 PDF 的条目，AI 可以让它自己去找免费版本（arXiv、Semantic Scholar、Unpaywall、OpenAlex）并挂上。
 - **挂 PDF**：给本机文件路径（如 `~/Downloads/xxx.pdf`，复制进库，原文件不动）或直接下载链接（如 arXiv 的 `https://arxiv.org/pdf/<id>`）。按 `<key> <Title>.pdf` 存进条目所在 category 的文件夹，全文索引自动跟上。已有 PDF 的条目默认不替换，你要求时才替换（旧的进 `.trash`）。付费墙的链接下载不到，AI 会请你先在浏览器下载再给路径。
-- **修改已有条目**：改 BibTeX 字段（空值即删除该字段）、换 theme（key 随之改变，文件一起改名；论文里引用了旧 key 要自己改）、移到别的 category（文件一起移动）、改类型、加一条笔记。`file`、`star`、笔记等 BibGallery 自己的字段不能当普通字段改。
+- **修改已有条目**：改 BibTeX 字段（空值即删除该字段）、换 theme（key 随之改变，文件一起改名；论文里引用了旧 key 要自己改）、直接改 key（须符合 `Author-Year-Theme[-n]`，不分大小写不能重名，文件一起改名）、移到别的 category（文件一起移动）、改类型。`file`、`star`、笔记等 BibGallery 自己的字段不能当普通字段改。
+- **笔记**：AI 能读（查看条目时笔记带编号）、添加、改写或删除某一条（按编号，改成空即删除）。笔记是你自己写的，AI 只在你要求时才改或删，并给你看新内容。
+- **key 规则**：AI 知道 key 的规则（第一作者姓、年份、theme，见上文）。查看或修改条目时，它会说明 key 是否与 bib 一致（比如作者或年份改过之后），需要时提议新 key；只在你要求时才改，并告诉你旧 key → 新 key。
 - BibTeX 按原样写入，不做清理；之后照常在 BibGallery 里清理。
 - 只有写入方那台机器能写；只读的机器上 AI 会收到“Read-only”的提示。
 

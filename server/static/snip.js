@@ -130,8 +130,19 @@ async function capture(sel) {
   if (!resp.ok) throw new Error(j.error);
   loadStrip();
   // the "Saved" message offers Edit image: open the snip in the mark-up editor (saving overwrites it)
-  const t = toast(`<span title="${esc(j.file)} (${w}×${h})">Snip saved · page ${n}</span><button class="bg-toastbtn">${ICON("edit")}<span>Edit image</span></button>`, 8000);
-  t.querySelector(".bg-toastbtn").onclick = () => {
+  // and Copy: the snip as a PNG on the clipboard, to paste into a document or a chat
+  const t = toast(`<span title="${esc(j.file)} (${w}×${h})">Snip saved · page ${n}</span>`
+    + `<button class="bg-toastbtn" data-act="copy">${ICON("copy")}<span>Copy</span></button>`
+    + `<button class="bg-toastbtn" data-act="edit">${ICON("edit")}<span>Edit image</span></button>`, 8000);
+  t.querySelector('[data-act="copy"]').onclick = async () => {
+    try {
+      // the PNG is made inside the click (a promise in the ClipboardItem), so the browser still counts it as the user's
+      const png = new Promise((res) => canvas.toBlob(res, "image/png"));
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+      t.remove(); toast("Snip copied to the clipboard");
+    } catch (err) { toast("Copy failed: " + esc(err.message), 6000); }
+  };
+  t.querySelector('[data-act="edit"]').onclick = () => {
     t.remove();
     const key = j.entry?.key || entryKey, cat = REL.split("/")[0];
     window.bgEditImage(`/files/${encodeURIComponent(cat)}/${encodeURIComponent(j.file)}`, {

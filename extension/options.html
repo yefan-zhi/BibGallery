@@ -60,6 +60,7 @@
   details.sec[open] > summary { margin-bottom: 6px; }
   h2 + details.sec { margin-top: 4px; }
 </style>
+<script src="theme.js"></script>
 </head>
 <body>
 <div class="top"><h1>BibGallery · Tools</h1>
@@ -130,6 +131,11 @@
     <div class="row"><input type="text" id="email" style="width:280px"><button id="saveemail">Save</button></div></div>
   <div class="field"><label for="mynames">My names <span class="muted">(comma-separated)</span></label>
     <div class="row"><input type="text" id="mynames" style="width:280px"><button id="savenames">Save</button></div></div>
+  </details>
+
+  <details class="sec"><summary><h3>New entries</h3></summary>
+  <div class="row"><label><input type="checkbox" id="autostar"> Star new entries</label><span id="autostarmsg" class="muted"></span></div>
+  <div class="muted">Entries added on the New-entry page, imported, added by the AI, or found in a .bib file edited by hand start starred, so they show at the top of their category.</div>
   </details>
 
   <details class="sec"><summary><h3>Completeness</h3></summary>

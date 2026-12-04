@@ -29,6 +29,8 @@ DEFAULTS = {
     # the computers seen running this service: {<machine id>: <computer name>}
     "machines": {},
     "auto_export": True,
+    # new entries (added on the New-entry page, imported, by the AI, or found in a .bib edited by hand) start starred
+    "auto_star_new": True,
     # which entry types are checked for completeness (a PDF and a screenshot or note); others never show as
     # incomplete. Groups: see config.type_group
     "complete_check": {"article": True, "inproceedings": True, "chapter": True, "thesis": True,

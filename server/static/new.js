@@ -254,7 +254,7 @@ async function doLookup() {
       candTitles = r.candidates.slice(0, 5).map((c) => ({ title: c.fields.title, doi: c.fields.doi }));
       suggestLinks(fields);
       $("#lookmsg").textContent = "No identifier found; pick the matching record above (or paste BibTeX):";
-      $("#cands").innerHTML = r.candidates.map((c, i) => `<div class="cand" data-i="${i}"><b>${esc(c.fields.title)}</b><br><span class="muted">${esc(c.fields.author || "")} · ${esc(c.fields.year || "")} · ${esc(c.fields.journal || c.fields.booktitle || "")} · ${esc(c.fields.doi || "")}</span></div>`).join("");
+      $("#cands").innerHTML = r.candidates.slice(0, 2).map((c, i) => `<div class="cand" data-i="${i}"><b>${esc(c.fields.title)}</b><br><span class="muted">${esc(c.fields.author || "")} · ${esc(c.fields.year || "")} · ${esc(c.fields.journal || c.fields.booktitle || "")} · ${esc(c.fields.doi || "")}</span></div>`).join("");
       $("#cands").onclick = (e) => { const el = e.target.closest(".cand"); if (el) { applyResult(r.candidates[+el.dataset.i]); $("#lookmsg").innerHTML = '<span class="ok">✓ Using selected record</span>'; autoFindPdf(); } };
     } else {
       $("#lookmsg").innerHTML = `<span class="warn">Lookup failed: ${esc(r.errors.join("; "))}\nPaste BibTeX into the box above, or fill it by hand.</span>`;

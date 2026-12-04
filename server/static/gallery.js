@@ -223,7 +223,14 @@ $("#catrename")?.addEventListener("click", async () => {
   const name = prompt(`Rename category "${prettyName(CATEGORY)}" to:\n(renames the folder and its .bib; keys stay the same)`, prettyName(CATEGORY));
   if (name == null || !name.trim() || name.trim() === prettyName(CATEGORY)) return;
   try {
-    const r = await post("category/rename", { category: CATEGORY, name });
+    let r = await post("category/rename", { category: CATEGORY, name });
+    if (r.exists) {  // that category is there already: offer to merge this one into it
+      const n = r.count;
+      if (!confirm(`A category "${prettyName(r.exists)}" already exists (${n} entr${n === 1 ? "y" : "ies"}).\n\n`
+        + `Merge "${prettyName(CATEGORY)}" into it? Every entry and file moves there (keys stay the same), `
+        + `and the empty "${prettyName(CATEGORY)}" folder goes to the trash.`)) return;
+      r = await post("category/rename", { category: CATEGORY, name, merge: true });
+    }
     location.href = "/c/" + encodeURIComponent(r.name);
   } catch (e) { alert(e.message); }
 });
