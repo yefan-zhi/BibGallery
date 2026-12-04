@@ -22,6 +22,7 @@
    - 临时手动运行：`server/start_mac.command` / `server\start_win.bat`。
    - 插件弹窗左上角的圆点显示服务是否连上；修改代码后点弹窗里的 **↻** 重启服务。
 4. **Chrome 插件**：`chrome://extensions` → 开启开发者模式 → “加载已解压的扩展程序”，选 `extension/`。在插件详情中开启 **允许访问文件网址**。然后点工具栏的拼图图标，把 BibGallery **固定（pin）** 到工具栏，大部分操作都从它的弹窗开始（也可以按 `Alt+B` / `⌥B` 打开）。
+   - **建议**：把电脑上 PDF 的默认打开方式设为 Chrome（mac：Finder 里选中一个 PDF → 显示简介 → 打开方式选 Chrome →「全部更改」；win：设置 → 应用 → 默认应用 → `.pdf` 选 Chrome）。这样双击任何 PDF 都在 Chrome 里打开，插件马上就能用：库外的 PDF 一键存进库，库里的 PDF 一键转到 BibGallery 阅读器截图、记笔记，和 BibGallery 无缝衔接。
 5. **多台机器**：把库放在共享位置（云盘同步文件夹或网络位置），多台机器就能共用。这时有 writer lock：同一时间只有一台写入，其他只读但实时显示更新；需要时在 Tools → **Take over writer lock** 接管。
 6. **向 AI 提问（可选）**：Tools → Settings → **Set up Claude** / **Set up ChatGPT**，见下文“向 AI 提问”。
 7. **个人设置**：在 Tools → Settings 里设置 bib 名字、你的名字（用于“我的作品”筛选）、export targets 等，保存在 `server/settings.json`。第一次保存时自动生成，不进 git。
