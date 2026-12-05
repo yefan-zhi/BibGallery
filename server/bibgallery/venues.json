@@ -70,8 +70,8 @@
       "Automation in Construction"
     ],
     [
-      "^comput(?:er|\\.)?[- ]aided des(?:ign|\\.)?$",
-      "Computer-Aided Design"
+      "^comput(?:er|\\.)?[- ]aided des(?:ign|\\.)?(?:\\s*\\(cad\\))?$",
+      "CAD"
     ],
     [
       "^comput(?:er|\\.)?[- ]aided geom(?:etric|\\.)? des(?:ign|\\.)?$",

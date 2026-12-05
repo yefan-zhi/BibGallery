@@ -1,6 +1,13 @@
 // Shared by popup, options and background.
 const DEFAULT_SERVER = "http://127.0.0.1:8765";
 
+// Update check (the service asks GitHub, at most once a day unless forced). The message says how to update:
+// git pull in the BibGallery folder, then ↻ (restarts the service and reloads the extension).
+function updateHtml(u) {
+  const commits = u.repo + "/commits/main";
+  return `⬆ <b>BibGallery ${u.latest}</b> is out (this copy: ${u.current}). To update, run <code>git pull</code> in the BibGallery folder, then click <b>↻</b>. <a href="${commits}" target="_blank">What's new ↗</a>`;
+}
+
 async function serverUrl() {
   const { server } = await chrome.storage.sync.get({ server: DEFAULT_SERVER });
   return server.replace(/\/+$/, "");

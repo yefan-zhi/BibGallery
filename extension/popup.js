@@ -70,7 +70,15 @@ async function init() {
   $("#dot").title = st.writable ? "Connected · writer" : "Connected · read-only";
   const warn = (st.writable ? "" : `<span class="bad">● Read-only</span> — ${esc(st.lock?.host)} holds the writer lock (Tools → take over)`)
     + (st.migrated ? "" : `${st.writable ? "" : "<br>"}<span class="bad">Library/ folder not created yet</span>`);
-  if (warn) status(warn);
+  // a newer version on GitHub (checked once a day), or new code on disk the extension has not loaded yet
+  const ext = chrome.runtime.getManifest().version;
+  const notes = [warn];
+  if (st.app_version && ext !== st.app_version) notes.push(`The extension is ${esc(ext)}, the service ${esc(st.app_version)}: click <b>↻</b> to reload the extension.`);
+  if (notes.some(Boolean)) status(notes.filter(Boolean).join("<br>"));
+  api("update").then((u) => {
+    if (!u.enabled || !u.newer) return;
+    status(($("#status").innerHTML && !$("#status-sec").hidden ? $("#status").innerHTML + "<br>" : "") + updateHtml(u));
+  }).catch(() => {});
   $("#total").textContent = st.categories.reduce((n, c) => n + (c.entries || 0), 0);
   $("#cats").innerHTML = st.categories.map((c) => `<a data-c="${esc(c.name)}">${esc(c.name.replace(/-/g, " "))}<span>${c.entries}</span></a>`).join("");
   $("#cats").onclick = (e) => { const a = e.target.closest("a[data-c]"); if (a) openServer("/c/" + encodeURIComponent(a.dataset.c)); };

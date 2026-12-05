@@ -18,6 +18,8 @@ async function loadStatus() {
     $("#mynames").value = (settings.my_names || []).join(", ");
     $("#autoexport").checked = !!settings.auto_export;
     $("#autostar").checked = settings.auto_star_new !== false;
+    $("#autoupdate").checked = settings.check_updates !== false;
+    showUpdate(await api("update").catch(() => null));
     document.querySelectorAll("#completecheck [data-g]").forEach((c) => (c.checked = !!settings.complete_check?.[c.dataset.g]));
     $("#bibname").value = bibName();
     showBibFiles();
@@ -200,6 +202,24 @@ $("#autostar").addEventListener("change", async () => {  // saved at once
     settings = await apiPost("settings", { auto_star_new: $("#autostar").checked });
     $("#autostarmsg").innerHTML = '<span class="good">Saved.</span>';
   } catch (e) { $("#autostarmsg").innerHTML = `<span class="bad">${esc(e.message)}</span>`; }
+});
+// updates: this copy against GitHub's main branch
+function showUpdate(u) {
+  if (!u) { $("#updateinfo").textContent = "Could not ask the service."; return; }
+  const when = u.checked_at ? ` (checked ${new Date(u.checked_at * 1000).toLocaleString()})` : "";
+  $("#updateinfo").innerHTML = u.error ? `This copy: <b>${esc(u.current)}</b>. <span class="bad">${esc(u.error)}</span>`
+    : !u.latest ? `This copy: <b>${esc(u.current)}</b>. Not checked yet.`
+    : u.newer ? updateHtml(u) + `<span class="muted">${esc(when)}</span>`
+    : `<span class="good">Up to date</span>: <b>${esc(u.current)}</b>, the latest on GitHub is ${esc(u.latest)}${esc(when)}.`;
+  $("#updatesum").innerHTML = u.newer ? `<span class="bad">${esc(u.latest)} is out</span>` : "";
+}
+$("#checkupdate").onclick = async () => {
+  $("#updateinfo").textContent = "Asking GitHub…";
+  showUpdate(await api("update?force=1").catch((e) => ({ current: "?", error: e.message })));
+};
+$("#autoupdate").addEventListener("change", async () => {
+  try { settings = await apiPost("settings", { check_updates: $("#autoupdate").checked }); }
+  catch (e) { $("#autoupdate").checked = !$("#autoupdate").checked; alert(e.message); }
 });
 $("#saveemail").onclick = async () => { settings = await apiPost("settings", { crossref_email: $("#email").value.trim() }); };
 $("#rebuild").onclick = async () => {

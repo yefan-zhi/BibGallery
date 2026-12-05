@@ -3,6 +3,7 @@
 import html
 import json
 import re
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -85,6 +86,19 @@ def crossref_to_fields(m: dict):
     if m.get("URL"):
         f["url"] = m["URL"]
     return etype, f
+
+
+def doi_registered(doi: str, email="") -> bool | None:
+    """Whether doi.org knows the DOI (its handle API: responseCode 1 = yes, 100 = no). None: could not tell."""
+    try:
+        data = json.loads(_get(f"https://doi.org/api/handles/{urllib.parse.quote(doi, safe='/')}", email))
+        return data.get("responseCode") == 1
+    except urllib.error.HTTPError as e:
+        if e.code == 404:
+            return False
+        return None
+    except Exception:
+        return None
 
 
 def from_doi(doi: str, email=""):

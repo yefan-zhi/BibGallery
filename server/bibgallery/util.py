@@ -5,6 +5,7 @@ __author__ = "Yefan Zhi"
 import json
 import re
 import unicodedata
+import urllib.parse
 from pathlib import Path
 
 import bibtexparser
@@ -254,6 +255,26 @@ def norm_doi(doi: str) -> str:
     doi = doi.strip().lower()
     doi = re.sub(r"^(https?://)?(dx\.)?doi\.org/", "", doi)
     return doi.removeprefix("doi:").strip()
+
+
+_DOI_IN = re.compile(r"10\.\d{4,9}/\S+")
+
+
+def clean_doi(raw: str) -> str:
+    """The DOI inside a doi field, without what does not belong there: a doi.org link or a piece of one
+    (".org/10..."), "doi:", spaces, URL encoding (%2F), LaTeX escapes (\\_), trailing punctuation.
+    Case is kept. "" when the field holds no DOI at all."""
+    s = (raw or "").replace("\\_", "_").replace("\\%", "%").replace("{", "").replace("}", "")
+    if "%" in s:
+        s = urllib.parse.unquote(s)
+    m = _DOI_IN.search(s.strip())
+    if not m:
+        return ""
+    doi = m.group(0)
+    opener = {")": "(", "]": "["}
+    while doi and (doi[-1] in ".,;:'\"" or (doi[-1] in opener and doi.count(doi[-1]) > doi.count(opener[doi[-1]]))):
+        doi = doi[:-1]  # "...-3." or "(...-3)" around it; a DOI's own "(79)90145" keeps its brackets
+    return doi
 
 
 def _name_words(name: str) -> frozenset:

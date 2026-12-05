@@ -469,7 +469,7 @@ folderBtn.addEventListener("click", async () => {
   if (!r.ok) toast("Could not show the PDF: " + esc((await r.json()).error), 5000);
 });
 
-// ---- select text in the PDF -> "Add as note" (the selection, with PDF line breaks undone)
+// ---- select text in the PDF -> "Highlight" / "Add as note" (a note gets the selection, with PDF line breaks undone)
 // PDF text comes as one line per printed line: join lines with spaces (no space between CJK
 // characters), undo end-of-line hyphenation ("deforma-\ntion" -> "deformation"), keep blank-line
 // paragraph breaks, expand ligatures (ﬁ -> fi) and drop soft hyphens.
@@ -484,11 +484,14 @@ function cleanPdfText(s) {
     .replace(/\n/g, " ").replace(/ {2,}/g, " ").trim()
   ).filter(Boolean).join("\n\n");
 }
-const selBtn = document.createElement("button");
-selBtn.id = "bg-selnote"; selBtn.innerHTML = ICON("note") + "<span>Add as note</span>";
-selBtn.title = `Add the selected text to this paper's notes (${kb("Alt+Shift+N")})`;
-selBtn.style.display = "none";
-document.body.appendChild(selBtn);
+// Two buttons under a text selection: Highlight and Add as note. Neither clears the selection, so
+// you can do both; each one turns into a check once done for this selection.
+const selBar = document.createElement("div");
+selBar.id = "bg-selbar"; selBar.style.display = "none";
+selBar.innerHTML = `<button class="bg-selact" data-act="hl" title="Highlight the selected text (${kb("Alt+Shift+H")})">${ICON("mark")}<span>Highlight</span></button>`
+  + `<button class="bg-selact" data-act="note" title="Add the selected text to this paper's notes (${kb("Alt+Shift+N")})">${ICON("note")}<span>Add as note</span></button>`;
+document.body.appendChild(selBar);
+const hlAct = selBar.querySelector('[data-act="hl"]'), noteAct = selBar.querySelector('[data-act="note"]');
 function pdfSelection() {
   const sel = window.getSelection();
   if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
@@ -497,35 +500,93 @@ function pdfSelection() {
   if (!node || !node.closest("#viewer") || node.closest("#bg-panel")) return null;
   const text = cleanPdfText(sel.toString());
   if (!text) return null;
-  const pageEl = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement)?.closest(".page");
-  return { text, range: r, page: pageEl ? +pageEl.dataset.pageNumber : null };
+  const startEl = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement;
+  const pageEl = startEl?.closest(".page");
+  return { text, range: r, page: pageEl ? +pageEl.dataset.pageNumber : null, inText: !!startEl?.closest(".textLayer") };
+}
+// what has been done for the current selection (same start and end = same selection)
+let selDone = { id: null, hl: false, note: false };
+const rangeId = (r) => [r.startContainer, r.startOffset, r.endContainer, r.endOffset];
+const sameRange = (a, b) => !!a && !!b && a.every((x, i) => x === b[i]);
+function markDone(btn, done, label) {
+  btn.classList.toggle("done", done);
+  btn.innerHTML = (done ? ICON("check") : ICON(btn === hlAct ? "mark" : "note")) + `<span>${label}</span>`;
 }
 function placeSelBtn() {
-  const s = entryKey && pdfSelection();
-  if (!s) { selBtn.style.display = "none"; return; }
+  const s = pdfSelection();
+  if (!s) { selBar.style.display = "none"; return; }
+  const id = rangeId(s.range);
+  if (!sameRange(id, selDone.id)) selDone = { id, hl: false, note: false };
+  hlAct.style.display = s.inText ? "" : "none";
+  noteAct.style.display = entryKey ? "" : "none";
+  if (!s.inText && !entryKey) { selBar.style.display = "none"; return; }
+  markDone(hlAct, selDone.hl, selDone.hl ? "Highlighted" : "Highlight");
+  markDone(noteAct, selDone.note, selDone.note ? "Note added" : "Add as note");
   const rects = [...s.range.getClientRects()].filter((x) => x.width > 0);
   const last = rects[rects.length - 1] || s.range.getBoundingClientRect();
-  selBtn.style.display = "";
-  const w = selBtn.offsetWidth, h = selBtn.offsetHeight;
+  selBar.style.display = "";
+  const w = selBar.offsetWidth, h = selBar.offsetHeight;
   let x = Math.min(Math.max(6, last.right - w / 2), innerWidth - w - 6), y = last.bottom + 8;
   if (y + h > innerHeight - 6) y = Math.max(6, last.top - h - 8);
-  Object.assign(selBtn.style, { left: x + "px", top: y + "px" });
+  Object.assign(selBar.style, { left: x + "px", top: y + "px" });
 }
 let selTimer = 0;
 document.addEventListener("selectionchange", () => { clearTimeout(selTimer); selTimer = setTimeout(placeSelBtn, 180); });
-document.getElementById("viewerContainer")?.addEventListener("scroll", () => { if (selBtn.style.display !== "none") placeSelBtn(); }, { passive: true });
-selBtn.addEventListener("mousedown", (e) => e.preventDefault());  // keep the selection
-selBtn.addEventListener("click", () => addSelectionNote());
+document.getElementById("viewerContainer")?.addEventListener("scroll", () => { if (selBar.style.display !== "none") placeSelBtn(); }, { passive: true });
+selBar.addEventListener("mousedown", (e) => e.preventDefault());  // keep the selection
+hlAct.addEventListener("click", () => highlightSelection());
+noteAct.addEventListener("click", () => addSelectionNote());
 window.addEventListener("keydown", (e) => {
   if (e.altKey && e.shiftKey && e.code === "KeyN") { e.preventDefault(); e.stopPropagation(); addSelectionNote(); }
+  if (e.altKey && e.shiftKey && e.code === "KeyH") { e.preventDefault(); e.stopPropagation(); highlightSelection(); }
 }, true);
+
+// PDF.js annotation-editor mode: 0 = none, 9 = highlight. Resolves once the viewer is in mode m.
+function editorMode(m) {
+  return new Promise((resolve) => {
+    if (app.pdfViewer?.annotationEditorMode === m) return resolve();
+    const done = () => { app.eventBus.off("annotationeditormodechanged", on); clearTimeout(t); setTimeout(resolve, 0); };
+    const on = (e) => { if (e.mode === m) done(); };
+    const t = setTimeout(done, 2000);
+    app.eventBus.on("annotationeditormodechanged", on);
+    app.eventBus.dispatch("switchannotationeditormode", { source: window, mode: m });
+  });
+}
+// PDF.js's own "highlight selection" (as in its context menu): a normal PDF.js highlight, saved by Save.
+// It clears the selection and leaves the viewer in highlight mode, where the next mouse-up would
+// highlight again; so go back to no tool and put the selection back.
+let highlighting = false;
+async function highlightSelection() {
+  const s = pdfSelection();
+  if (!s || !s.inText || highlighting) return;
+  if (sameRange(rangeId(s.range), selDone.id) && selDone.hl) return;  // already highlighted
+  highlighting = true;
+  const range = s.range.cloneRange(), id = rangeId(s.range);
+  try {
+    await editorMode(0);
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    const changed = new Promise((res) => {
+      const on = (e) => { if (e.mode === 9) { app.eventBus.off("annotationeditormodechanged", on); setTimeout(res, 0); } };
+      app.eventBus.on("annotationeditormodechanged", on);
+      setTimeout(() => { app.eventBus.off("annotationeditormodechanged", on); res(); }, 2000);
+    });
+    app.eventBus.dispatch("editingaction", { source: window, name: "highlightSelection" });
+    await changed;
+    await editorMode(0);
+    selDone = { ...selDone, id, hl: true };
+    const sel2 = window.getSelection(); sel2.removeAllRanges(); sel2.addRange(range);
+    placeSelBtn();
+  } finally { highlighting = false; }
+}
 async function addSelectionNote() {
   const s = pdfSelection();
   if (!s || !entryKey) return;
+  if (sameRange(rangeId(s.range), selDone.id) && selDone.note) return;  // already added
   const text = s.text + (s.page ? ` (p. ${s.page})` : "");
+  const id = rangeId(s.range);
   try {
-    const v = await jpost("/api/entry/note", { key: entryKey, text });
-    window.getSelection().removeAllRanges(); selBtn.style.display = "none";
+    await jpost("/api/entry/note", { key: entryKey, text });
+    if (sameRange(id, selDone.id)) { selDone.note = true; placeSelBtn(); }
     toast(`Note added${s.page ? " · page " + s.page : ""}: “${esc(s.text.length > 80 ? s.text.slice(0, 80) + "…" : s.text)}”`, 4000);
     if (notePanel) { closeNotes(); openNotes(); }
     loadStrip();
@@ -726,4 +787,38 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeLight(); }
   else if (e.key === "ArrowLeft") { e.preventDefault(); e.stopPropagation(); openLight(light.n - 1); }
   else if (e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); openLight(light.n + 1); }
+}, true);
+
+// ---- Save (toolbar Save button, ⌘S / Ctrl+S) with annotations: overwrite the library's PDF in place,
+// after asking. Without annotations Save downloads a copy, as PDF.js does.
+let savingPdf = false;
+const hasAnnotations = () => (app.pdfDocument?.annotationStorage.size || 0) > 0;
+async function savePdfInPlace() {
+  const doc = app.pdfDocument;
+  if (!doc || savingPdf) return;
+  const name = REL.split("/").pop();
+  if (!confirm(`Overwrite this PDF in the library with your annotations?\n\n${name}\n\nThe previous version moves to Library/.trash (recoverable).`)) return;
+  savingPdf = true;
+  const box = app.appConfig?.appContainer?.classList; box?.add("wait");
+  try {
+    const data = await doc.saveDocument();
+    const r = await fetch(`/api/pdf/save?pdf=${encodeURIComponent(REL)}`, { method: "POST", body: data });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error);
+    doc.annotationStorage.resetModified();  // no "leave page?" warning any more
+    toast(`Saved <b>${esc(name)}</b> with your annotations`);
+  } catch (e) { toast("Save failed: " + esc(e.message), 6000); }
+  finally { savingPdf = false; box?.remove("wait"); }
+}
+for (const id of ["downloadButton", "secondaryDownload"]) {
+  document.getElementById(id)?.addEventListener("click", (e) => {
+    if (!hasAnnotations()) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (id === "secondaryDownload") app.secondaryToolbar?.close();
+    savePdfInPlace();
+  }, true);
+}
+window.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.code === "KeyS" && hasAnnotations()) {
+    e.preventDefault(); e.stopImmediatePropagation(); savePdfInPlace();
+  }
 }, true);

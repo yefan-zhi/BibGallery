@@ -30,6 +30,7 @@ from .util import (
     BibUtils,
     QuickUtils,
     ascii_letters,
+    clean_doi,
     clean_theme,
     conference_alias,
     first_author_lastname,
@@ -1619,6 +1620,37 @@ class Store:
             self.note(f"edited image {match}")
             return self.entry_view(cat, entry)
 
+    def save_pdf(self, pdf_rel: str, data: bytes) -> dict:
+        """Overwrite an entry's PDF in place with the annotated copy saved by the PDF viewer
+        (pdf_rel = '<Category>/<file>.pdf'). The previous version goes to Library/.trash."""
+        self.require_writable()
+        if not data.startswith(b"%PDF"):
+            raise LibraryError("Not a PDF")
+        with self.lock:
+            category, _, fname = pdf_rel.partition("/")
+            cat = self._cat(category)
+            norm = lambda n: unicodedata.normalize("NFC", n)
+            entry, match = None, None
+            for e in cat.lib.entries:
+                for _, b, _ in split_files(field_str(e, "file")):
+                    b = b.replace("\\:", ":")
+                    if norm(b) == norm(fname):
+                        entry, match = e, b
+                        break
+                if entry:
+                    break
+            if entry is None or not match.lower().endswith(".pdf") or "/" in match or "\\" in match:
+                raise LibraryError(f"No entry in {category} links {fname}")
+            path = cat.dir / match
+            if not path.exists():
+                raise LibraryError(f"{match} is missing")
+            shutil.copy2(path, self._trash_dir(f"{entry.key}-annotated") / path.name)
+            tmp = path.with_name(f".edit-{uuid.uuid4().hex[:8]}.pdf")
+            tmp.write_bytes(data)
+            os.replace(tmp, path)
+            self.note(f"annotated PDF saved {match}")
+            return {"file": match, "key": entry.key}
+
     def reorder_files(self, key: str, order: list) -> dict:
         """Reorder an entry's images by rewriting the order they are listed in its `file` field
         (the gallery shows them in that order); JPEGs are renumbered to match. Non-image files keep their slots."""
@@ -1789,7 +1821,7 @@ class Store:
         """Library check: every kind of problem, each item with what its fix needs."""
         report = {"multiple_pdfs": [], "missing_files": [], "unlinked_files": [], "bad_keys": [],
                   "odd_chars": [], "duplicate_keys": [], "bad_names": [], "empty_categories": [], "bad_paths": [],
-                  "manual_complete": []}  # not a problem: the entries marked complete by hand, to review / undo
+                  "bad_dois": [], "manual_complete": []}  # not a problem: the entries marked complete by hand, to review / undo
         rule = lambda k: bool(self.settings.get(k, config.DEFAULTS[k]))  # the switches on the check page
         seen = {}
         with self.lock:
@@ -1826,6 +1858,8 @@ class Store:
                     for k, f in e.fields_dict.items():
                         if isinstance(f.value, str) and self.ODD_CHARS.search(f.value):
                             report["odd_chars"].append({**base, "field": k, "value": f.value[:400]})
+                        if k.lower() == "doi" and isinstance(f.value, str) and clean_doi(f.value) != f.value.strip():
+                            report["bad_dois"].append({**base, "value": f.value.strip()[:300], "fixed": clean_doi(f.value)})
                     if v["renames"] and len(pdfs) <= 1 and (rule("check_temp_strict") or not temp):
                         report["bad_names"].append({**base, "renames": v["renames"]})
                 keys = sorted((e.key for e in cat.lib.entries), key=len, reverse=True)
@@ -1877,6 +1911,44 @@ class Store:
             self._write(cat)
             self.note(f"cleaned odd characters in {key}.{field}")
             return self.entry_view(cat, entry)
+
+    def set_doi(self, key: str, doi: str) -> dict:
+        """Library check: write the entry's doi field as a bare DOI (10.xxxx/...), or remove it when doi is ""."""
+        self.require_writable()
+        doi = (doi or "").strip()
+        if doi and clean_doi(doi) != doi:
+            raise LibraryError(f"Not a bare DOI: {doi}")
+        with self.lock:
+            cat, entry = self.find(key)
+            name = next((k for k in entry.fields_dict if k.lower() == "doi"), "doi")
+            if doi:
+                set_field(entry, name, doi)
+            elif name in entry.fields_dict:
+                entry.pop(name)
+            self._write(cat)
+            self.note(f"doi of {key}: {doi or 'removed'}")
+            return self.entry_view(cat, entry)
+
+    def check_dois_online(self) -> dict:
+        """Library check: the DOIs doi.org does not know ({key, category, title, doi, registered: False}),
+        and those it could not be asked about (registered: None). Takes a while: many requests, 8 at a time;
+        the store lock is held only to read the DOIs."""
+        from concurrent.futures import ThreadPoolExecutor
+        from .metadata import doi_registered
+        with self.lock:
+            todo = []
+            for cat, e in self.all_entries():
+                raw = next((f.value for k, f in e.fields_dict.items() if k.lower() == "doi"), "")
+                doi = clean_doi(raw) if isinstance(raw, str) else ""
+                if doi:
+                    todo.append({"key": e.key, "category": cat.name, "title": self.entry_view(cat, e)["title"], "doi": doi})
+        email = self.settings.get("crossref_email", "")
+        with ThreadPoolExecutor(8) as pool:
+            found = list(pool.map(lambda x: doi_registered(x["doi"], email), todo))
+        bad = [{**x, "registered": r} for x, r in zip(todo, found) if r is not True]
+        self.note(f"checked {len(todo)} DOIs online: {sum(r is False for r in found)} unknown to doi.org"
+                  + (f", {sum(r is None for r in found)} not answered" if None in found else ""))
+        return {"checked": len(todo), "bad": bad}
 
     def rekey_in_category(self, category: str, key: str, new_key: str) -> dict:
         """Give the entry `key` of one category (a duplicate key, or a key not shaped Author-Year-Theme)

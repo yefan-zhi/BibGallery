@@ -21,6 +21,8 @@ let cur = {};           // step kind -> path of the open item
 let noPdf = [];         // entries without a PDF: the fallback list for a file no suggestion fits
 let noPdfCat = null;    // category shown in that list ("" = all)
 let searchTimer = null, typing = null;
+let onlineBad = [];     // DOIs doi.org does not know (from "Check online"), besides the report's bad_dois
+let onlineMsg = "";     // what the last online check found
 
 const fileUrl = (rel) => base + "/files/" + rel.split("/").map(encodeURIComponent).join("/");
 const fmtSize = (n) => n < 1024 ? `${n} B` : n < 1 << 20 ? `${(n / 1024).toFixed(0)} KB` : `${(n / (1 << 20)).toFixed(1)} MB`;
@@ -61,6 +63,17 @@ const TYPES = [
   { id: "odd_chars", label: "Odd invisible characters", desc: "No-break / zero-width spaces, BOM, ✅ in a field.",
     fix: "<b>Clean</b> the field: no-break spaces become plain spaces, the rest is removed.",
     item: oddItem, bulk: (open) => [[`Clean all ${open.length}`, () => fixAll("odd_chars", (x) => apiPost("health/odd-chars", { key: x.key, field: x.field }), () => "Cleaned.")]] },
+  { id: "bad_dois", label: "DOIs not valid", desc: "Extra text around the DOI (a doi.org link, “.org/”, “doi:”), no DOI at all, or a DOI doi.org does not know.",
+    get fix() {
+      return "<b>Use the cleaned DOI</b> (or type the right one) or <b>remove</b> the field. <b>Check online</b> asks doi.org about every DOI, which takes a while."
+        + `<div class="bulk"><button id="checkdois" class="ro">Check every DOI online</button> <span class="muted">${esc(onlineMsg)}</span></div>`;
+    },
+    list: () => { const keys = new Set((report.bad_dois || []).map((x) => x.key));
+      return [...(report.bad_dois || []), ...onlineBad.filter((x) => !keys.has(x.key))]; },
+    key: (x) => `h:bad_dois:${x.key}`,
+    item: doiItem,
+    bulk: (open) => { const n = open.filter((x) => x.fixed).length;
+      return n ? [[`Use the cleaned DOI for all ${n}`, () => fixAll("bad_dois", (x) => apiPost("health/doi", { key: x.key, doi: x.fixed }), (x) => `DOI now ${x.fixed}.`, (x) => !!x.fixed)]] : []; } },
   { id: "empty_categories", label: "Empty categories", desc: "No entries in the bib, no file besides it (Temp is kept).",
     fix: "<b>Delete</b> the category: its folder moves to <code>.trash</code>, so it can be restored.",
     item: emptyCatItem,
@@ -74,7 +87,7 @@ const TYPES = [
 for (const t of TYPES) {
   const fromCleanup = !!t.list;
   t.list ||= () => report[t.id] || [];
-  t.key = fromCleanup ? (x) => x.path : (x, i) => `h:${t.id}:${i}`;
+  t.key ||= fromCleanup ? (x) => x.path : (x, i) => `h:${t.id}:${i}`;
 }
 const T = (id) => TYPES.find((t) => t.id === id);
 const isDone = (id) => state[id] && state[id] !== "skipped";
@@ -99,6 +112,7 @@ async function load(keepType = true) {
   const old = items.filter((it) => !fresh.has(it.path) && state[it.path]);
   for (const it of old) if (state[it.path] === "waiting") { state[it.path] = "new"; note[it.path] = "Saved as a new entry; the original went to .trash."; }
   for (const it of items) if (fresh.has(it.path) && state[it.path] && state[it.path] !== "skipped" && state[it.path] !== "waiting") delete state[it.path];
+  onlineBad = onlineBad.filter((x) => !isDone(`h:bad_dois:${x.key}`));  // fixed ones are not checked again until asked
   for (const k of Object.keys(state)) if (k.startsWith("h:")) { delete state[k]; delete note[k]; }  // health items: checked afresh
   // by folder, then by paper: "<stem>.pdf" before its images "<stem>.jpg", "<stem>2.jpg"
   const group = (it) => it.dir + "/" + it.name.replace(/\s*\d*\.[^.]*$/, "");
@@ -197,6 +211,31 @@ function oddItem(x) {
     <div class="acts"><button class="primary" data-act="odd">Clean ${esc(x.field)}</button></div>`;
 }
 
+function doiItem(x) {
+  const online = x.value == null;  // from the online check: the DOI is well formed, doi.org does not know it
+  const why = online ? (x.registered === false ? '<span class="bad">doi.org does not know this DOI.</span>' : '<span class="muted">doi.org did not answer; try again later.</span>')
+    : x.fixed ? "" : '<span class="bad">No DOI in this field.</span>';
+  const q = encodeURIComponent(x.title || "");
+  return head(x) + `<div class="f">doi = ${esc(online ? x.doi : x.value)} ${why}</div>
+    <div class="keyrow">DOI <input type="text" data-k="doi" value="${esc(online ? x.doi : x.fixed)}" style="width:340px" placeholder="10.xxxx/…">
+      <button class="primary" data-act="setdoi">Use this DOI</button>
+      <a class="muted" href="https://doi.org/${esc(online ? x.doi : x.fixed)}" target="_blank" data-doilink>test on doi.org ↗</a>
+      <a class="muted" href="https://search.crossref.org/search/works?q=${q}&from_ui=yes" target="_blank">find by title ↗</a></div>
+    <div class="acts"><button class="danger" data-act="rmdoi">Remove the DOI</button></div>`;
+}
+
+async function checkDois(btn) {
+  btn.disabled = true; btn.textContent = "Checking with doi.org…";
+  try {
+    const r = await api("health/dois-online");
+    onlineBad = r.bad;
+    const unknown = r.bad.filter((x) => x.registered === false).length, silent = r.bad.length - unknown;
+    onlineMsg = `Checked ${r.checked} DOIs: ${unknown ? `${unknown} unknown to doi.org` : "doi.org knows them all"}`
+      + (silent ? `, ${silent} not answered` : "") + ".";
+  } catch (e) { onlineMsg = "Check failed: " + e.message; }
+  renderTypes(); renderMain();
+}
+
 function emptyCatItem(x) {
   return `<div class="h"><span class="k">${esc(x.category)}</span><span class="muted">${esc(x.bib)} only</span></div>
     <div class="acts"><button class="primary" data-act="delcat">Delete ${esc(x.category)}</button></div>`;
@@ -270,6 +309,15 @@ async function act(i, what, btn) {
     } else if (what === "odd") {
       await apiPost("health/odd-chars", { key: x.key, field: x.field });
       fixed(i, "Cleaned.");
+    } else if (what === "setdoi") {
+      const doi = $('input[data-k="doi"]', btn.closest(".item")).value.trim();
+      if (!doi) throw new Error("Type a DOI (10.xxxx/…), or use Remove the DOI.");
+      await apiPost("health/doi", { key: x.key, doi });
+      fixed(i, `DOI now ${doi}.`);
+    } else if (what === "rmdoi") {
+      if (!confirm(`Remove the DOI from ${x.key}?`)) return;
+      await apiPost("health/doi", { key: x.key, doi: "" });
+      fixed(i, "DOI removed.");
     } else if (what === "delcat") {
       await apiPost("category/delete-empty", { category: x.category });
       fixed(i, "Deleted. Its folder is in .trash.");
@@ -523,6 +571,8 @@ $("#kept").addEventListener("toggle", (e) => e.target.open && loadKept());
 document.addEventListener("click", async (e) => {
   const t = e.target.closest("[data-type]");
   if (t) { curType = t.dataset.type; noPdfCat = null; renderTypes(); renderMain(); $("#main").scrollTop = 0; return; }
+  const cd = e.target.closest("#checkdois");
+  if (cd) return checkDois(cd);
   const g = e.target.closest("[data-goto]");
   if (g) { e.preventDefault(); chrome.tabs.create({ url: base + "/search?q=" + encodeURIComponent(g.dataset.goto) }); return; }
   const u = e.target.closest("[data-unkeep]");
@@ -559,6 +609,10 @@ document.addEventListener("change", async (e) => {
 });
 document.addEventListener("input", (e) => {
   const el = e.target.closest(".item");
+  if (el && e.target.dataset.k === "doi") {  // the doi.org link follows what is typed
+    const a = $("[data-doilink]", el); if (a) a.href = "https://doi.org/" + e.target.value.trim();
+    return;
+  }
   if (el && e.target.dataset.k) { clearTimeout(typing); typing = setTimeout(() => suggest(el), 200); }
 });
 

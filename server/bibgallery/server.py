@@ -13,7 +13,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import config, exports, fulltext, metadata, render
+from . import config, exports, fulltext, metadata, render, updates
 from .library import LibraryError, Store
 
 STARTED = time.time()  # /api/status reports it, so a client can tell when a restart has finished
@@ -331,6 +331,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, out)
             if name == "health":
                 return self.send(200, st.health())
+            if name == "update":  # ?force=1: ask GitHub now (Tools → Check now); otherwise at most once a day
+                return self.send(200, updates.check(st.settings, force=qs.get("force") == "1"))
+            if name == "health/dois-online":  # slow: asks doi.org about every DOI
+                return self.send(200, st.check_dois_online())
             if name == "cleanup":
                 return self.send(200, st.unindexed())
             if name == "cleanup/kept":
@@ -395,7 +399,7 @@ class Handler(BaseHTTPRequestHandler):
         raw = _json_body(self)
         st = APP.store
         try:
-            if name in ("tmp", "entry/attach", "snapshot", "entry/replace-image"):
+            if name in ("tmp", "entry/attach", "snapshot", "entry/replace-image", "pdf/save"):
                 data = raw
                 body = {}
             else:
@@ -528,6 +532,8 @@ class Handler(BaseHTTPRequestHandler):
             return st.replace_image(qs["key"], qs["file"], raw)
         if name == "snapshot":
             return st.add_snapshot(qs["pdf"], raw, qs.get("ext", ".jpg"))
+        if name == "pdf/save":  # the viewer's annotated PDF, overwriting the library's copy
+            return st.save_pdf(qs["pdf"], raw)
         if name == "category/delete-empty":  # {category}: clean-up, refused unless empty
             return st.delete_empty_category(body["category"])
         if name == "category/create":
@@ -632,6 +638,8 @@ class Handler(BaseHTTPRequestHandler):
             return st.flatten_path(body["key"], body["file"])
         if name == "health/restore":  # {key, file, trash}: a missing linked file, back from .trash
             return st.restore_from_trash(body["key"], body["file"], body["trash"])
+        if name == "health/doi":  # {key, doi}: a bare DOI, or "" to remove the field
+            return st.set_doi(body["key"], body.get("doi", ""))
         if name == "health/odd-chars":  # {key, field}
             return st.strip_odd_chars(body["key"], body["field"])
         if name == "health/rekey":  # {category, key, new_key}: bad or duplicate key

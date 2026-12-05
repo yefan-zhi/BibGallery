@@ -100,13 +100,17 @@
   font: 600 12.5px -apple-system, "Segoe UI", sans-serif; background: #fff; color: #222; }
 .bg-toastbtn svg { width: 13px; height: 13px; display: block; }
 .bg-toastbtn:hover { background: #D0121B; color: #fff; }
-/* "Add as note" next to a text selection in the PDF */
-#bg-selnote { position: fixed; z-index: 100002; display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 5px 9px;
+/* Highlight / Add as note, under a text selection in the PDF */
+#bg-selbar { position: fixed; z-index: 100002; display: inline-flex; gap: 6px; }
+#bg-selbar[style*="none"] { display: none; }
+.bg-selact { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 5px 9px;
   border: 0; border-radius: 14px; background: #b5121b; color: #fff; cursor: pointer; white-space: nowrap;
   font: 600 12.5px -apple-system, "Segoe UI", sans-serif; box-shadow: 0 3px 12px rgba(0,0,0,.25); }
-#bg-selnote[style*="none"] { display: none; }
-#bg-selnote:hover { filter: brightness(1.1); }
-#bg-selnote svg { width: 13px; height: 13px; display: block; }
+.bg-selact[style*="none"] { display: none; }
+.bg-selact:hover { filter: brightness(1.1); }
+.bg-selact.done { background: #4a4a4a; cursor: default; }
+.bg-selact.done:hover { filter: none; }
+.bg-selact svg { width: 13px; height: 13px; display: block; }
 /* carousel of this paper's notes and snips: bottom row, between the key bar and the round buttons (placed by layoutStrip) */
 #bg-strip { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 100001; display: flex; align-items: center; gap: 4px;
   box-sizing: border-box; padding: 6px; background: rgba(255,255,255,.94); border-radius: 12px; box-shadow: 0 3px 16px rgba(0,0,0,.22);
