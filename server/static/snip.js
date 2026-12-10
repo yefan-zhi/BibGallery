@@ -361,7 +361,7 @@ async function toggleEdit() {
 
 // ---- copy BibTeX
 const copyBtn = document.createElement("button");
-copyBtn.className = "bg-keybtn"; copyBtn.innerHTML = ICON("copy");
+copyBtn.className = "bg-keybtn copy"; copyBtn.innerHTML = ICON("copy");
 copyBtn.title = `Copy BibTeX (${kb("Alt+C")}). Shift-click: LaTeX-encoded`;
 copyBtn.addEventListener("click", (e) => copyBib(e.shiftKey));
 async function copyBib(latex) {

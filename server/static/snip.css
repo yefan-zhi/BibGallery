@@ -99,6 +99,7 @@
 .bg-toastbtn { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border: 0; border-radius: 12px; cursor: pointer;
   font: 600 12.5px -apple-system, "Segoe UI", sans-serif; background: #fff; color: #222; }
 .bg-toastbtn svg { width: 13px; height: 13px; display: block; }
+.bg-toastbtn[data-act="copy"], .bg-keybtn.copy { cursor: copy; }  /* whatever copies on click shows the copy cursor */
 .bg-toastbtn:hover { background: #D0121B; color: #fff; }
 /* Highlight / Add as note, under a text selection in the PDF */
 #bg-selbar { position: fixed; z-index: 100002; display: inline-flex; gap: 6px; }

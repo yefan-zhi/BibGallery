@@ -288,6 +288,7 @@ html[data-rowzoom="10"] .note, html[data-rowzoom="20"] .note { padding: 4px 10px
 .tools button[data-act=star] { font-family: -apple-system, "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 16px;
   color: var(--star); padding-bottom: 2px; }
 .tools button:hover { background: var(--bg); color: var(--accent); }
+.tools button[data-act=copy] { cursor: copy; }  /* whatever copies on click shows the copy cursor */
 .drop .title-box { outline: 2px dashed var(--accent); outline-offset: 2px; }
 
 /* filters (combine: both on = my incomplete entries) */
@@ -392,7 +393,7 @@ html[data-rowzoom="10"] .title-box:not(.peek) .tools, html[data-rowzoom="20"] .t
   box-shadow: 0 4px 14px rgba(0,0,0,.18); opacity: 0; transition: opacity .12s; white-space: pre-line; }
 
 /* citation key on a card: click to copy */
-.title-box h4 .s { cursor: pointer; transition: color .12s; }
+.title-box h4 .s { cursor: copy; transition: color .12s; }
 .title-box h4 .s:hover { color: var(--title-ink); }
 
 /* search box clear button */
@@ -467,7 +468,7 @@ html[data-view="list"] main.content:has(.list-view) > .theme-box:not(.search-box
   font-size: 18px; line-height: 1; }
 /* Author-Year-Theme read as one key: author right-aligned, theme left-aligned, no gaps; click copies it */
 .ltable .kpart { font-size: 14px; font-weight: 700; letter-spacing: .01em; color: var(--accent); transition: color .12s; }  /* as the key on a card */
-.ltable .ktext { cursor: pointer; }  /* only the text is the click target, not the whole cell */
+.ltable .ktext { cursor: copy; }  /* only the text is the click target, not the whole cell */
 .ltable td.c-author, .ltable th.c-author { text-align: right; padding-right: 0; }
 .ltable td.c-year, .ltable th.c-year { text-align: center; padding-left: 0; padding-right: 0; }
 .ltable td.c-theme, .ltable th.c-theme { text-align: left; padding-left: 0; }
