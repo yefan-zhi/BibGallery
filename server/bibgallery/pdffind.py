@@ -155,7 +155,7 @@ def arxiv_by_title(title: str) -> str:
         if norm_title(e.findtext("a:title", "", ns)) == norm_title(title):
             m = re.search(r"arxiv\.org/abs/" + ARXIV_ID, e.findtext("a:id", "", ns))
             if m:
-                return f"https://arxiv.org/pdf/{re.sub(r'v\d+$', '', m.group(1))}"
+                return "https://arxiv.org/pdf/" + re.sub(r"v\d+$", "", m.group(1))  # no backslash in an f-string before Python 3.12
     return ""
 
 

@@ -11,7 +11,7 @@
 ## 安装
 
 1. **获取代码**：`git clone` 这个 repo。之后更新只需 `git pull`，再点插件弹窗里的 **↻** 重启服务（插件本身在 `chrome://extensions` 里点刷新）。你的库和个人设置都不在 git 里，pull 不会覆盖。
-2. **Python 依赖**：Python 3.10+，以及 `bibtexparser` 2.x（读写 bib）、`pypdfium2`（全文索引）、`Pillow`（图片转 JPEG）：
+2. **Python 依赖**：Python 3.14+，以及 `bibtexparser` 2.x（读写 bib）、`pypdfium2`（全文索引）、`Pillow`（图片转 JPEG）：
 
    ```
    pip install "bibtexparser>=2.0.0b1" pypdfium2 Pillow
