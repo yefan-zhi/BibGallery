@@ -173,7 +173,7 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
 
 def _hay(v) -> str:
     return " ".join(str(x) for x in (v["key"], v["title"], v.get("author", ""), v.get("year", ""), v.get("doi", ""),
-                                     v.get("venue", ""), v.get("venue_q", ""), v["theme"], v["category"], *(v.get("notes") or []),
+                                     v.get("venue", ""), v.get("venue_q", ""), v["theme"], v["category"], *(v.get("notes") or []), v.get("abstract", ""),
                                      v.get("type", ""), "@" + v["type"] if v.get("type") else "") if x).lower()
 
 
@@ -957,12 +957,14 @@ def _overview(store) -> str:
     flags = [(st["starred"], "★ starred"), (st["pending"], "pending"), (st["incomplete"], "incomplete"), (st["mine"], "my work")]
     line1 = " · ".join(f"<b>{fmt(c)}</b> {w}" for c, w in flags)
     types = " · ".join(f'<b>{fmt(st["types"][t])}</b> {w}' for t, w in TYPE_LABELS if st["types"].get(t))
-    # entries by year: the last 30 years with an entry, older ones counted in the caption
+    # entries by year: the last 30 years (to this year, or a later one an entry has); "…" on the axis line,
+    # left of it, when there are older entries; a tick every ten years
     chart = ""
     years = st["years"]
     if years:
-        hi = max(years)
-        lo = max(min(years), hi - 29)
+        from datetime import date
+        hi = max(date.today().year, max(years))
+        lo = hi - 29
         by = {y: 0 for y in range(lo, hi + 1)}
         for y in years:
             if y >= lo:
@@ -972,9 +974,12 @@ def _overview(store) -> str:
         zero = ' class="z"'  # a year without entries: a faint stub
         bars = "".join(f'<i style="height:{max(4, 100 * c / top):.0f}%"{"" if c else zero} title="{y}: {pl(c, "entry", "entries")}"></i>'
                        for y, c in by.items())
-        chart = (f'<div class="ov-years"><div class="ov-k">By year</div><div class="ov-bars">{bars}</div>'
-                 f'<div class="ov-axis"><span>{lo}</span><span>{hi}</span></div>'
-                 + (f'<div class="ov-s">{pl(older, "entry", "entries")} before {lo}</div>' if older else "") + "</div>")
+        more = f'<span class="ov-more" title="{pl(older, "entry", "entries")} before {lo}">…</span>' if older else ""
+        ticks = "".join(f'<span style="left:{100 * (y - lo + .5) / len(by):.2f}%">{y}</span>'
+                        for y in range(lo, hi + 1) if y % 10 == 0)
+        chart = (f'<div class="ov-years{" has-more" if older else ""}"><div class="ov-k">By year</div>'
+                 f'<div class="ov-plot"><div class="ov-bars">{bars}</div></div>'
+                 f'<div class="ov-axis">{more}{ticks}</div></div>')
     return (f'<div class="theme-box ov-box"><h2>Overview</h2><div class="ov-panel"><div class="ov-main">'
             f'<div class="ov-grid">{"".join(tiles)}</div><div class="ov-lines"><p>{line1}</p><p>{types}</p></div></div>'
             f'{chart}</div></div>')

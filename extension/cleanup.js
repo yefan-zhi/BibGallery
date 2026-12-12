@@ -65,15 +65,22 @@ const TYPES = [
     item: oddItem, bulk: (open) => [[`Clean all ${open.length}`, () => fixAll("odd_chars", (x) => apiPost("health/odd-chars", { key: x.key, field: x.field }), () => "Cleaned.")]] },
   { id: "bad_dois", label: "DOIs not valid", desc: "Extra text around the DOI (a doi.org link, “.org/”, “doi:”), no DOI at all, or a DOI doi.org does not know.",
     get fix() {
-      return "<b>Use the cleaned DOI</b> (or type the right one) or <b>remove</b> the field. <b>Check online</b> asks doi.org about every DOI, which takes a while."
+      return "<b>Use the cleaned DOI</b> (or type the right one), <b>pick one found by the title</b> (Crossref and OpenAlex, searched by itself when the field has no usable DOI), or <b>remove</b> the field. <b>Check online</b> asks doi.org about every DOI, which takes a while."
         + `<div class="bulk"><button id="checkdois" class="ro">Check every DOI online</button> <span class="muted">${esc(onlineMsg)}</span></div>`;
     },
     list: () => { const keys = new Set((report.bad_dois || []).map((x) => x.key));
       return [...(report.bad_dois || []), ...onlineBad.filter((x) => !keys.has(x.key))]; },
     key: (x) => `h:bad_dois:${x.key}`,
     item: doiItem,
-    bulk: (open) => { const n = open.filter((x) => x.fixed).length;
-      return n ? [[`Use the cleaned DOI for all ${n}`, () => fixAll("bad_dois", (x) => apiPost("health/doi", { key: x.key, doi: x.fixed }), (x) => `DOI now ${x.fixed}.`, (x) => !!x.fixed)]] : []; } },
+    bulk: (open) => {
+      const n = open.filter((x) => x.fixed && x.value != null).length;
+      const sure = open.filter((x) => bestMatch(x)).length, unsearched = open.filter((x) => !doiCands[x.key]).length;
+      return [
+        ...(n ? [[`Use the cleaned DOI for all ${n}`, () => fixAll("bad_dois", (x) => apiPost("health/doi", { key: x.key, doi: x.fixed }), (x) => `DOI now ${x.fixed}.`, (x) => !!x.fixed && x.value != null)]] : []),
+        ...(unsearched ? [[`Search all ${unsearched} by title`, () => searchDois(open.filter((x) => !doiCands[x.key]))]] : []),
+        ...(sure ? [[`Use the title match for all ${sure}`, () => fixAll("bad_dois", (x) => apiPost("health/doi", { key: x.key, doi: bestMatch(x).doi }), (x) => `DOI now ${bestMatch(x).doi} (found by the title).`, (x) => !!bestMatch(x))]] : []),
+      ];
+    } },
   { id: "no_abstract", label: "Entries without an abstract", desc: "No abstract field. Looked up by DOI (Crossref, OpenAlex, Semantic Scholar); not found → N/A.",
     get fix() {
       return "<b>Find</b> the abstract by the entry's DOI (or arXiv id). When no source has it, or the entry has no DOI, the field is set to <code>N/A</code> so it is not asked again; "
@@ -152,7 +159,7 @@ function renderMain(scroll) {
   const bulk = t.bulk && left.length ? t.bulk(left) : [];
   let html = `<h2>${esc(t.label)} <span class="muted">(${left.length} open${list.length !== left.length ? `, ${list.length - left.length} handled` : ""})</span></h2>
     <div class="fix">${t.fix}
-      ${bulk.length ? `<div class="bulk">${bulk.map(([label], i) => `<button data-bulk="${i}"${!writable || bulk[i][2] ? " disabled" : ""}>${esc(label)}</button>`).join("")}</div>` : ""}</div>`;
+      ${bulk.length ? `<div class="bulk" data-bulkbox>${bulk.map(([label], i) => `<button data-bulk="${i}"${!writable || bulk[i][2] ? " disabled" : ""}>${esc(label)}</button>`).join("")}</div>` : ""}</div>`;
   if (!list.length) html += '<div class="empty">✓ Nothing to fix here</div>';
   else if (t.step) html += stepRows(t, list);
   else html += list.map((x, i) => `<div class="item${isDone(t.key(x, i)) ? " done" : ""}" data-i="${i}">${t.item(x, i)}
@@ -164,6 +171,7 @@ function renderMain(scroll) {
       if (!writable || el.classList.contains("done")) el.querySelectorAll("button:not(.ro), input").forEach((b) => (b.disabled = true));
     });
     if (t.id === "bad_keys" || t.id === "duplicate_keys") $("#main").querySelectorAll(".item").forEach((el) => suggest(el));
+    if (t.id === "bad_dois") searchDois(left.filter((x) => !doiCands[x.key] && (!x.fixed || x.registered === false)));
   } else {
     $("#npcat")?.addEventListener("change", (e) => { noPdfCat = e.target.value; renderMain(); });
     $("#q")?.addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(search, 200); });
@@ -229,8 +237,49 @@ function doiItem(x) {
     <div class="keyrow">DOI <input type="text" data-k="doi" value="${esc(online ? x.doi : x.fixed)}" style="width:340px" placeholder="10.xxxx/…">
       <button class="primary" data-act="setdoi">Use this DOI</button>
       <a class="muted" href="https://doi.org/${esc(online ? x.doi : x.fixed)}" target="_blank" data-doilink>test on doi.org ↗</a>
-      <a class="muted" href="https://search.crossref.org/search/works?q=${q}&from_ui=yes" target="_blank">find by title ↗</a></div>
-    <div class="acts"><button class="danger" data-act="rmdoi">Remove the DOI</button></div>`;
+      <a class="muted" href="https://search.crossref.org/search/works?q=${q}&from_ui=yes" target="_blank">crossref.org ↗</a></div>
+    <div class="cands" data-cands="${esc(x.key)}">${candsHtml(x)}</div>
+    <div class="acts">${doiCands[x.key] ? "" : '<button data-act="doisearch">Search by title</button>'}
+      <button class="danger" data-act="rmdoi">Remove the DOI</button></div>`;
+}
+// DOIs found by the entry's title (health/doi-candidates): key -> {candidates} | {error} | "searching"
+const doiCands = {};
+const bestMatch = (x) => { const c = doiCands[x.key]?.candidates?.[0]; return c && c.match ? c : null; };
+function candsHtml(x) {
+  const r = doiCands[x.key];
+  if (!r) return "";
+  if (r === "searching") return '<div class="muted">Searching Crossref and OpenAlex by the title…</div>';
+  if (r.error) return `<div class="bad">${esc(r.error)}</div>`;
+  if (!r.candidates.length) return '<div class="muted">Nothing found by the title.</div>';
+  return '<div class="sec">Found by the title</div>' + r.candidates.map((c, j) => `<div class="sugg${c.match && !j ? " top" : ""}">
+    <div class="st"><div class="ti" title="${esc(c.title)}">${esc(c.title)}</div>
+      <div class="why">${[c.author, c.year, c.venue].filter(Boolean).map(esc).join(" · ")} · <a href="https://doi.org/${esc(c.doi)}" target="_blank">${esc(c.doi)}</a></div></div>
+    <span class="why" title="Title words in common${c.same_year ? ", same year" : ""}${c.same_author ? ", same first author" : ""}">${Math.round(c.score * 100)}%</span>
+    <button class="${c.match && !j ? "primary" : ""}" data-act="usecand" data-doi="${esc(c.doi)}"${writable ? "" : " disabled"}>Use</button></div>`).join("");
+}
+async function findCands(x) {
+  doiCands[x.key] = "searching"; paintCands(x);
+  try { doiCands[x.key] = await apiPost("health/doi-candidates", { key: x.key }); }
+  catch (e) { doiCands[x.key] = { error: e.message }; }
+  paintCands(x);
+}
+function paintCands(x) {
+  const el = document.querySelector(`[data-cands="${CSS.escape(x.key)}"]`);
+  if (el) { el.innerHTML = candsHtml(x); el.closest(".item")?.querySelector('[data-act="doisearch"]')?.remove(); }
+  if (curType === "bad_dois" && doiCands[x.key] !== "searching") renderBulk();
+}
+// three searches at a time
+async function searchDois(list) {
+  const todo = [...list];
+  await Promise.all([0, 1, 2].map(async () => { while (todo.length) await findCands(todo.shift()); }));
+}
+// the bulk buttons follow what the searches found
+function renderBulk() {
+  const t = T(curType), left = openItems(t), bulk = t.bulk && left.length ? t.bulk(left) : [];
+  let box = $("#main .fix [data-bulkbox]");
+  if (!box) { box = document.createElement("div"); box.className = "bulk"; box.dataset.bulkbox = ""; $("#main .fix")?.append(box); }
+  box.innerHTML = bulk.map(([label], i) => `<button data-bulk="${i}"${!writable ? " disabled" : ""}>${esc(label)}</button>`).join("");
+  box.querySelectorAll("[data-bulk]").forEach((b) => (b.onclick = () => run(b, bulk[+b.dataset.bulk][1])));
 }
 
 function absItem(x) {
@@ -357,6 +406,11 @@ async function act(i, what, btn) {
       if (!doi) throw new Error("Type a DOI (10.xxxx/…), or use Remove the DOI.");
       await apiPost("health/doi", { key: x.key, doi });
       fixed(i, `DOI now ${doi}.`);
+    } else if (what === "doisearch") {
+      await findCands(x);
+    } else if (what === "usecand") {
+      await apiPost("health/doi", { key: x.key, doi: btn.dataset.doi });
+      fixed(i, `DOI now ${btn.dataset.doi} (found by the title).`);
     } else if (what === "rmdoi") {
       if (!confirm(`Remove the DOI from ${x.key}?`)) return;
       await apiPost("health/doi", { key: x.key, doi: "" });

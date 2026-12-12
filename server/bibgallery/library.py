@@ -456,6 +456,7 @@ class Store:
             "manual_complete": is_flag(entry, "complete"),
             "pending": is_flag(entry, "pending"),
             "notes": get_notes(entry),
+            "abstract": self._abstract(entry),  # searched too (N/A: none)
             # attachments: notes (in `biji` order) always before images (in `file` order)
             "layout": "N" * len(get_notes(entry)) + "I" * len(_images_of(entry)),
             "misc": entry.entry_type.lower() == "misc",
@@ -548,6 +549,10 @@ class Store:
         text = self.entry_bibtex(Entry(entry.entry_type, entry.key, fields))
         return BibUtils.utf8_to_latex_string(text).strip() + "\n" if latex else text
 
+    def _abstract(self, e: Entry) -> str:
+        a = field_str(e, "abstract").strip()
+        return "" if a == self.NO_ABSTRACT else a
+
     def stats(self) -> dict:
         """The landing page's overview: counts over the whole library."""
         out = {"entries": 0, "pdf": 0, "abstract": 0, "abstract_na": 0, "notes": 0, "images": 0, "annotated": 0,
@@ -611,7 +616,7 @@ class Store:
         for cat, e in self.all_entries():
             hay = " ".join([e.key, field_str(e, "title"), field_str(e, "author"),
                             field_str(e, "year"), field_str(e, "doi"),
-                            field_str(e, "biji"), cat.name, self._venue(e), self._venue_q(e),
+                            field_str(e, "biji"), self._abstract(e), cat.name, self._venue(e), self._venue_q(e),
                             e.entry_type, "@" + e.entry_type]).lower()  # the type too: "article", "@misc"
             if all(t in hay for t in terms):
                 res.append(self.entry_view(cat, e))
@@ -2116,6 +2121,61 @@ class Store:
             self._write(cat)
             self.note(f"abstract of {key}: {'set' if abstract.strip() else self.NO_ABSTRACT}")
             return self.entry_view(cat, e)
+
+    NOT_A_PAPER = {"peer-review", "component", "grant", "dataset", "paratext", "erratum", "retraction"}
+
+    def doi_candidates(self, key: str) -> dict:
+        """Library check: the works Crossref and OpenAlex find for an entry's title, best first, each with how
+        well it matches: {candidates: [{doi, title, author, year, venue, score, match}]}. score: the title words
+        in common (Dice), a little more when the year and the first author agree too; match: score >= .9.
+        Reviews of a paper, figures, datasets ... are left out."""
+        from concurrent.futures import ThreadPoolExecutor
+        from .metadata import key_parts, search_openalex, search_title
+        with self.lock:
+            cat, e = self.find(key)
+            title = display_text(field_str(e, "title"))
+            author, year = key_parts({k.lower(): f.value for k, f in e.fields_dict.items() if f.value})
+        if not title.strip():
+            raise LibraryError("The entry has no title to search by")
+        email = self.settings.get("crossref_email", "")
+
+        def crossref():
+            out = []
+            for c in search_title(title, email, rows=6):
+                f = c["fields"]
+                people = f.get("author", "").split(" and ") if f.get("author") else []
+                out.append({"doi": f.get("doi", ""), "title": f.get("title", ""), "year": key_parts(f)[1],
+                            "author": people[0] if people else "", "authors": len(people),
+                            "venue": f.get("journal") or f.get("booktitle") or f.get("publisher", ""), "type": c.get("type", "")})
+            return out
+
+        def safe(fn):
+            try:
+                return fn()
+            except Exception:
+                return []
+        with ThreadPoolExecutor(2) as ex:
+            found = [x for r in ex.map(safe, (crossref, lambda: search_openalex(title, email, 6))) for x in r]
+        words = lambda t: set(re.findall(r"[a-z0-9]{3,}", strip_latex(t or "").lower()))
+        mine, out, seen = words(title), [], set()
+        for c in found:
+            d = norm_doi(c["doi"])
+            if not d or d in seen or c.get("type") in self.NOT_A_PAPER:
+                continue
+            seen.add(d)
+            theirs = words(c["title"])
+            dice = 2 * len(mine & theirs) / (len(mine) + len(theirs)) if mine and theirs else 0
+            last = (c["author"].split(",")[0] if "," in c["author"] else (c["author"].split() or [""])[-1])
+            same_year = bool(year and c["year"] and year == c["year"])
+            same_author = bool(author and last and key_author(author).casefold() == key_author(last).casefold())
+            out.append({"doi": d, "title": c["title"], "year": c["year"], "venue": c["venue"],
+                        "author": c["author"] + (" et al." if c.get("authors", 0) > 1 else ""),
+                        "score": round(min(1.0, dice + 0.05 * same_year + 0.05 * same_author), 2),
+                        "same_year": same_year, "same_author": same_author})
+        out.sort(key=lambda c: (-c["score"], -c["same_author"], -c["same_year"]))
+        for c in out:
+            c["match"] = c["score"] >= 0.9
+        return {"candidates": out[:3]}
 
     def check_dois_online(self) -> dict:
         """Library check: the DOIs doi.org does not know ({key, category, title, doi, registered: False}),

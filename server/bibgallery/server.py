@@ -642,6 +642,8 @@ class Handler(BaseHTTPRequestHandler):
             return st.flatten_path(body["key"], body["file"])
         if name == "health/restore":  # {key, file, trash}: a missing linked file, back from .trash
             return st.restore_from_trash(body["key"], body["file"], body["trash"])
+        if name == "health/doi-candidates":  # {key}: Crossref's works for the entry's title, best first
+            return st.doi_candidates(body["key"])
         if name == "health/doi":  # {key, doi}: a bare DOI, or "" to remove the field
             return st.set_doi(body["key"], body.get("doi", ""))
         if name == "health/find-abstracts":  # {keys, backup?}: by DOI; not found -> N/A

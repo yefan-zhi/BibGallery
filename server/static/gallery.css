@@ -334,12 +334,21 @@ body:not(:has(.list-view)) .viewsw { display: none; }  /* landing page: no entri
 .ov-lines b { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .ov-years { flex: 0 1 320px; min-width: 200px; display: flex; flex-direction: column; padding: 9px 14px 8px;
   box-shadow: -1px 0 0 var(--line), 0 -1px 0 var(--line); }
-.ov-bars { flex: 1; min-height: 48px; display: flex; align-items: flex-end; gap: 2px; margin-top: 6px; }
+.ov-plot { flex: 1; min-height: 48px; display: flex; align-items: flex-end; gap: 4px; margin-top: 6px; }
+.ov-bars { flex: 1; align-self: stretch; display: flex; align-items: flex-end; gap: 2px; }
 .ov-bars i { flex: 1; min-width: 0; background: var(--muted); opacity: .55; border-radius: 1px 1px 0 0; }
 .ov-bars i:hover { background: var(--accent); opacity: 1; }
 .ov-bars i.z { opacity: .18; }
-.ov-axis { display: flex; justify-content: space-between; margin-top: 3px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.ov-years .ov-s { margin-top: 1px; font-size: 11px; }
+/* older entries: an ellipsis continuing the axis line to the left (its tooltip says how many) */
+.ov-axis .ov-more { left: -16px; top: -10px; width: 12px; transform: none; padding: 0; text-align: center;
+  font-size: 13px; line-height: 1; cursor: default; }
+.ov-axis .ov-more::before { content: none; }
+/* a tick every ten years, under its year's bar */
+.ov-axis { position: relative; height: 16px; margin-top: 3px; border-top: 1px solid var(--line); font-size: 11px;
+  color: var(--muted); font-variant-numeric: tabular-nums; }
+.ov-years.has-more .ov-axis, .ov-years.has-more .ov-plot { margin-left: 16px; }  /* room for the ellipsis */
+.ov-axis span { position: absolute; top: 0; transform: translateX(-50%); padding-top: 4px; }
+.ov-axis span::before { content: ""; position: absolute; left: 50%; top: 0; height: 3px; border-left: 1px solid var(--muted); }
 .cat-box h2 { display: flex; align-items: baseline; }
 .cat-box .all-link { margin-left: auto; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; }
 .cat-box .all-link:hover { text-decoration: underline; }

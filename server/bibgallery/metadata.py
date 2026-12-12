@@ -217,7 +217,24 @@ def search_title(title: str, email="", rows=5):
     for m in data["message"]["items"]:
         etype, f = crossref_to_fields(m)
         out.append({"source": "crossref-search", "entry_type": etype, "fields": f,
-                    "score": m.get("score", 0)})
+                    "score": m.get("score", 0), "type": m.get("type", "")})
+    return out
+
+
+def search_openalex(title: str, email="", rows=5) -> list:
+    """Works OpenAlex finds for a title: [{doi, title, author, year, venue, type}] (Crossref's search misses some
+    well-known papers that OpenAlex finds)."""
+    q = urllib.parse.urlencode({"search": title, "per-page": rows,
+                                "select": "doi,title,publication_year,type,authorships,primary_location",
+                                **({"mailto": email} if email else {})})
+    data = json.loads(_get(f"https://api.openalex.org/works?{q}", email))
+    out = []
+    for w in data.get("results") or []:
+        names = [(a.get("author") or {}).get("display_name", "") for a in w.get("authorships") or []]
+        src = ((w.get("primary_location") or {}).get("source") or {}).get("display_name", "")
+        out.append({"doi": norm_doi(w.get("doi") or ""), "title": _clean(w.get("title") or ""),
+                    "author": names[0] if names else "", "authors": len(names),
+                    "year": str(w.get("publication_year") or ""), "venue": src or "", "type": w.get("type", "")})
     return out
 
 
