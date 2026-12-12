@@ -177,10 +177,13 @@ def list_row(v: dict, dynamic: bool, static_prefix="", with_cat=False) -> str:
                                     ('<span class="tag nopdf">NO PDF</span>', not v["pdf"] and not v.get("misc") and v.get("checked", True)),
                                     ('<span class="tag mine">my work</span>', v.get("mine"))) if on))
     tag_html = f' <span class="card-foot ltags">{tags}</span>' if tags else ""
-    # Attachments: notes and images in their one mixed order; a note is a thumbnail-sized card with
+    # Attachments: the PDF, then notes and images in their one mixed order; a note is a thumbnail-sized card with
     # a note icon (hover shows the text, click edits it)
     notes, images = list(enumerate(v.get("notes") or [])), list(v["images"])
-    attach = []
+    # the PDF first: a tile like a note's, its icon above its page count (when the full-text index has it)
+    pages = v.get("pages")
+    attach = [f'<a class="lpdf" href="{pdf_href}" title="Open the PDF{f" ({pages} pages)" if pages else ""}: {escape(v["pdf"])}">'
+              f'{ICONS["open"]}{f"<span>{pages}p</span>" if pages else ""}</a>'] if pdf_href else []
     open_pdf = (f'<a class="att-pdf" href="{pdf_href}" title="Open the PDF">{ICONS["open"]}</a>' if pdf_href else "")
     for slot in v.get("layout") or "N" * len(notes) + "I" * len(images):
         if slot == "N":
@@ -250,7 +253,13 @@ def list_view(views, dynamic, static_prefix="", with_cat=False) -> str:
     star_tip = ' title="Sort by star"'
     head = "".join(f'<th class="c-{c}" data-col="{c}"{"" if c == "attach" else " data-sort"}'
                    f'{star_tip if c == "star" else ""}>{label}</th>' for c, label in cols)
-    rows = "".join(list_row(v, dynamic, static_prefix, with_cat) for v in views)
+    try:  # the PDFs' page counts, from the full-text index
+        from . import fulltext
+        pages = fulltext.page_counts()
+    except Exception:
+        pages = {}
+    rows = "".join(list_row({**v, "pages": pages.get(v["key"])} if v.get("pdf") else v, dynamic, static_prefix, with_cat)
+                   for v in views)
     return f'<div class="list-view"><table class="ltable"><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>'
 
 

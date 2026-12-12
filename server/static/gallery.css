@@ -494,6 +494,14 @@ html[data-view="list"] main.content:has(.list-view) > .theme-box:not(.search-box
 .ltable .lnote[data-i] { cursor: pointer; }
 .ltable .lnote:hover { border-color: var(--accent); color: var(--accent); transform: none; box-shadow: none; }
 .ltable .lnote svg { width: 16px; height: 16px; display: block; }
+/* the PDF: the first tile, like a note's, its icon above its page count */
+.ltable .lthumbs .lpdf { flex: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  width: 40px; height: 40px; box-sizing: border-box; border-radius: 3px; background: var(--paper); border: 1px solid var(--line);
+  color: var(--muted); text-decoration: none; }
+.ltable .lthumbs .lpdf:hover { border-color: var(--accent); color: var(--accent); }
+.ltable .lthumbs .lpdf svg { width: 16px; height: 16px; display: block; }
+.ltable .lthumbs .lpdf span { font-size: 11px; font-weight: 700; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.ltable .lthumbs .lpdf:hover span { color: var(--accent); }
 .ltable .tools { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: flex; padding: 2px;
   background: var(--float); border: 1px solid var(--line); border-radius: 7px; opacity: 0; pointer-events: none; transition: opacity .12s; }
 .ltable tr:hover .tools { opacity: 1; pointer-events: auto; }

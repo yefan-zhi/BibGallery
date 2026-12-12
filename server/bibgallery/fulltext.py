@@ -346,6 +346,25 @@ def _paper(store, cat, e, doc, detail=True, page1=None) -> dict:
     return out
 
 
+_page_counts = (None, {})  # (index file's mtime, {key: pages})
+
+
+def page_counts() -> dict:
+    """{key: number of pages} of the indexed PDFs (the list view shows it), read again when the index changes."""
+    global _page_counts
+    try:
+        mt = DB_PATH.stat().st_mtime
+    except OSError:
+        return {}
+    if _page_counts[0] != mt:
+        con = _db()
+        try:
+            _page_counts = (mt, {r["key"]: r["pages"] for r in con.execute("SELECT key, pages FROM docs WHERE pages > 0")})
+        finally:
+            con.close()
+    return _page_counts[1]
+
+
 def _docs():
     con = _db()
     try:
