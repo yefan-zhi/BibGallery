@@ -21,6 +21,9 @@ DEFAULTS = {
     "port": 8765,
     "library_dir": "Library",
     "static_html_dir": "_html",
+    # write the static offline galleries (_html/) after each change; off by default: on a large library every
+    # change redraws the category's page, the landing page and All Entries
+    "static_html": False,
     "crossref_email": "",
     # export path mapping: one cloud drive (Box, Dropbox, ...) mounted at a different folder on each computer.
     # [{"name": "Box", "roots": {<machine id>: "/Users/me/Box"}}]; a target with "root": "Box" is a path

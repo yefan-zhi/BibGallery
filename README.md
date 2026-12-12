@@ -125,6 +125,6 @@ Library/<Category>/        你的库：<Category>.bib + PDF + 截图（默认位
 Library/.fulltext/         向 AI 提问用的文本快照（自动生成）
 server/settings.json       个人设置（自动生成）
 server/state/              bib 备份等运行数据
-_html/                     离线静态画廊（自动生成）
+_html/                     离线静态画廊（默认不生成；在 Tools → Maintenance 打开后每次改动自动更新）
 <name>.bib, <name>_latex.bib  合并导出（自动生成，并复制到各导出目标；名字在 Tools → Settings → Bib name 设置，默认 library）
 ```

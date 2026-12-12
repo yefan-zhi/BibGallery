@@ -22,6 +22,7 @@ async function loadStatus() {
     $("#expabstract").checked = !!settings.export_abstract;
     $("#expnotes").checked = !!settings.export_notes;
     $("#autoupdate").checked = settings.check_updates !== false;
+    $("#statichtml").checked = !!settings.static_html;
     showUpdate(await api("update").catch(() => null));
     document.querySelectorAll("#completecheck [data-g]").forEach((c) => (c.checked = !!settings.complete_check?.[c.dataset.g]));
     $("#bibname").value = bibName();
@@ -230,6 +231,12 @@ $("#checkupdate").onclick = async () => {
 $("#autoupdate").addEventListener("change", async () => {
   try { settings = await apiPost("settings", { check_updates: $("#autoupdate").checked }); }
   catch (e) { $("#autoupdate").checked = !$("#autoupdate").checked; alert(e.message); }
+});
+$("#statichtml").addEventListener("change", async () => {  // saved at once
+  try {
+    settings = await apiPost("settings", { static_html: $("#statichtml").checked });
+    $("#staticmsg").innerHTML = `<span class="good">${settings.static_html ? "On: writing _html/ now." : "Off."}</span>`;
+  } catch (e) { $("#statichtml").checked = !$("#statichtml").checked; $("#staticmsg").innerHTML = `<span class="bad">${esc(e.message)}</span>`; }
 });
 $("#saveemail").onclick = async () => { settings = await apiPost("settings", { crossref_email: $("#email").value.trim() }); };
 $("#rebuild").onclick = async () => {

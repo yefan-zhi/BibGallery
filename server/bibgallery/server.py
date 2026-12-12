@@ -60,6 +60,7 @@ class App:
         self.clients = set()
         self.clients_lock = threading.Lock()
         self.export_due = None
+        self.static_due, self.static_pending = None, set()  # static pages: written once changes stop for 3 s
         self.last_beat = 0
         self.writer = self.store.heartbeat()
         self.store.note(f"BibGallery on {config.HOSTNAME} ({config.PLATFORM}); library={self.store.root}; "
@@ -77,10 +78,9 @@ class App:
         if not names:
             return
         if self.store.writable():
-            try:
-                exports.write_static(self.store, names)
-            except Exception as e:
-                self.store.note(f"! static html: {e}")
+            if exports.static_on(self.store.settings):  # a burst of edits: one rewrite, after it
+                self.static_pending |= set(names)
+                self.static_due = time.time() + 3
             if self.store.settings.get("auto_export", True):
                 self.export_due = time.time() + 3
         fulltext.request_sync()  # new / moved / renamed / deleted PDFs: the AI index follows
@@ -94,6 +94,12 @@ class App:
                     names += list(self.store.dirty)
                     self.store.dirty.clear()
                 self.after_change(names)
+                if self.static_due and time.time() >= self.static_due:
+                    names, self.static_due, self.static_pending = sorted(self.static_pending), None, set()
+                    try:
+                        exports.write_static(self.store, names)
+                    except Exception as e:
+                        self.store.note(f"! static html: {e}")
                 if self.export_due and time.time() >= self.export_due:
                     self.export_due = None
                     exports.export_all(self.store)
@@ -542,7 +548,8 @@ class Handler(BaseHTTPRequestHandler):
             return {"name": st.create_category(body["name"])}
         if name == "rebuild":
             st.load_all()
-            exports.write_static(st)
+            if exports.static_on(st.settings):
+                exports.write_static(st)
             msgs = exports.export_all(st, force=True)
             APP.broadcast({"type": "change", "categories": list(st.categories), "version": st.version})
             return {"messages": msgs}
@@ -614,6 +621,8 @@ class Handler(BaseHTTPRequestHandler):
                 with st.lock:
                     st.dirty |= set(st.categories)  # every page shows the new incomplete marks
             exports.rename_exports(st, old_name)
+            if body.get("static_html") and st.writable():  # just turned on: write every page once, in the background
+                threading.Thread(target=exports.write_static, args=(st,), daemon=True).start()
             if {"export_internal", "export_abstract", "export_notes"} & set(body) and st.settings.get("auto_export"):  # their fields changed
                 exports.export_all(st)
             fulltext.request_sync()  # the indexed categories may have changed
@@ -688,7 +697,7 @@ def serve(port=None):
     port = port or int(APP.store.settings.get("port", 8765))
     threading.Thread(target=APP.watch_loop, daemon=True).start()
     fulltext.start(APP.store)
-    if APP.store.writable():
+    if APP.store.writable() and exports.static_on(APP.store.settings):
         exports.write_static(APP.store)
     for attempt in range(40):  # after a restart the old process may still hold the port briefly
         try:

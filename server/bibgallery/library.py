@@ -160,6 +160,7 @@ class Store:
         self.dirty = set()  # categories written by us, consumed by the watcher
         self.theme_stars = {}  # {category: [theme, ...]} from Library/.starred-themes.json
         self.theme_stars_mtime = None
+        self._views, self._views_settings = {}, None  # entry_view's cache: (category, key) -> (fields, cat.sig, view)
         self.category_stars = set()  # from Library/.starred-categories.json: shown first on the landing / All Entries pages
         self.category_stars_mtime = None
         self.load_all()
@@ -435,6 +436,24 @@ class Store:
 
     # --------------------------------------------------------------- queries
     def entry_view(self, cat: Category, entry: Entry, full=False) -> dict:
+        """What the pages show of an entry. Cached: kept while the entry's fields, its category folder
+        (cat.sig: names, sizes, times of its files) and the settings stay the same."""
+        if self._views_settings is not self.settings:  # settings saved: my names, completeness ...
+            self._views, self._views_settings = {}, self.settings
+        fp = (entry.entry_type, tuple((f.key, f.value) for f in entry.fields))
+        hit = self._views.get((cat.name, entry.key))
+        if hit and hit[0] == fp and hit[1] == cat.sig:
+            v = dict(hit[2])
+        else:
+            v = self._entry_view(cat, entry)
+            self._views[(cat.name, entry.key)] = (fp, cat.sig, v)
+            v = dict(v)
+        if full:
+            v["fields"] = {k: f.value for k, f in entry.fields_dict.items()}
+            v["bibtex"] = self.entry_bibtex(entry)
+        return v
+
+    def _entry_view(self, cat: Category, entry: Entry) -> dict:
         files = split_files(field_str(entry, "file"))
         paths = [b.replace("\\:", ":") for _, b, _ in files]
         pdf = next((p for p in paths if p.lower().endswith(".pdf")), None)
@@ -471,9 +490,6 @@ class Store:
             "image_ver": {p: self._mtime(cat.dir / p) for p in images},
             "files": paths,
         }
-        if full:
-            v["fields"] = {k: f.value for k, f in entry.fields_dict.items()}
-            v["bibtex"] = self.entry_bibtex(entry)
         return v
 
     @staticmethod
@@ -2347,12 +2363,13 @@ class Store:
                         items.append({"path": "names:" + e.key, "kind": "badname", "name": moves[0]["from"], "dir": d.name,
                                       "category": cat.name, "key": e.key, "title": v["title"], "renames": moves,
                                       "pdf_path": pdf_path, "size": 0, "mtime": 0})
-                for p in sorted(d.iterdir(), key=lambda x: x.name.lower()):
-                    if p.name.startswith(".") or p.resolve() == cat.bib_path.resolve():
+                bib_name = cat.bib_path.name
+                with os.scandir(d) as it:  # names only; a file stat'ed only when nothing links it
+                    names = sorted((x.name, x.is_file()) for x in it)
+                for name, is_file in sorted(names, key=lambda x: x[0].lower()):
+                    if name.startswith(".") or name == bib_name or (is_file and _nfc(name) in linked):
                         continue
-                    if p.is_file() and _nfc(p.name) in linked:
-                        continue
-                    add(p, cat)
+                    add(d / name, cat)
         return {"items": items, "kept": n_kept, "writable": self.writable()}
 
     def adopt_file(self, rel: str, key: str, replace_pdf=False) -> dict:
@@ -2540,11 +2557,18 @@ class _Matcher:
     def __init__(self, store: Store):
         self.store = store
         self.entries = []  # (nfc key, cat, entry, view, title words, pdf stem)
+        # indexes, so a file is compared with the few entries it could belong to, not with every entry
+        self.by_key, self.by_stem, self.by_word = {}, {}, {}
         for cat, e in store.all_entries():
             v = store.entry_view(cat, e)
             stem = _nfc(os.path.splitext(v["pdf"])[0]) if v["pdf"] else None
-            self.entries.append((_nfc(e.key), cat, e, v, _words(v["title"]), stem))
-        self.by_len = sorted(self.entries, key=lambda x: len(x[0]), reverse=True)
+            x = (_nfc(e.key), cat, e, v, _words(v["title"]), stem)
+            self.entries.append(x)
+            self.by_key.setdefault(x[0].casefold(), x)
+            if stem:
+                self.by_stem.setdefault(stem, []).append(x)
+            for w in x[4]:
+                self.by_word.setdefault(w, []).append(x)
 
     def _item(self, x, why, score):
         k, cat, e, v, _, _ = x
@@ -2561,21 +2585,24 @@ class _Matcher:
                 seen.add(x[0])
                 out.append(self._item(x, why, score))
 
-        for x in self.by_len:
-            k = x[0].casefold()
-            if nm.casefold().startswith(k + " ") or nm.casefold().startswith(k + "."):
-                push(x, "File name starts with the key", 3)
+        # '<key> <title>.pdf' or '<key>.pdf': the longest key the name starts with, followed by a space or a dot
+        cf = nm.casefold()
+        for i in sorted((i for i, c in enumerate(cf) if c in " ."), reverse=True):
+            if cf[:i] in self.by_key:
+                push(self.by_key[cf[:i]], "File name starts with the key", 3)
                 break
         base = re.sub(r"\d+$", "", stem)
-        for x in self.entries:
-            if x[5] and base == x[5]:
-                push(x, "Named after this entry's PDF", 2.5)
+        for x in self.by_stem.get(base, []):
+            push(x, "Named after this entry's PDF", 2.5)
         # drop a leading key-like token, then compare words with titles
         title_part = re.sub(r"^\S+-\d{4}-\S+\s*", "", stem) or stem
         w = _words(title_part)
         if len(w) >= 2:
-            scored = []
-            for x in self.entries:
+            scored, cands = [], {}
+            for word in w:  # only entries sharing a word can reach 60%
+                for x in self.by_word.get(word, []):
+                    cands[id(x)] = x
+            for x in cands.values():
                 if x[4] and x[0] not in seen:
                     s = 2 * len(w & x[4]) / (len(w) + len(x[4]))
                     if s >= 0.6:

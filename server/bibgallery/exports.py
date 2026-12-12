@@ -52,10 +52,44 @@ def _slim(lib, drop: set):
     return bibtexparser.Library(blocks)
 
 
+_texts = {}  # category -> (its entries' fields, dropped fields, its text in the export, the same LaTeX-encoded or None)
+
+
+def _lib_fp(lib) -> int:
+    """Changes whenever an entry of the category does (cheap next to writing it out)."""
+    return hash(tuple((e.entry_type, e.key, tuple((f.key, f.value) for f in e.fields)) for e in lib.entries))
+
+
+def _cat_text(name, cat, drop):
+    fp = _lib_fp(cat.lib)
+    hit = _texts.get(name)
+    if hit and hit[0] == fp and hit[1] == drop:
+        return hit
+    hit = _texts[name] = (fp, drop, bibtexparser.write_string(_slim(cat.lib, drop)), None)
+    return hit
+
+
 def joined_body(store) -> str:
-    drop = dropped_fields(store.settings)
+    """Every category's entries, as the exported bib has them. Each category is written out again only when
+    one of its entries changed."""
+    drop = frozenset(dropped_fields(store.settings))
     with store.lock:
-        return "".join(bibtexparser.write_string(_slim(c.lib, drop)) for _, c in sorted(store.categories.items()))
+        return "".join(_cat_text(n, c, drop)[2] for n, c in sorted(store.categories.items()))
+
+
+def joined_latex(store) -> str:
+    """joined_body, LaTeX-encoded: each category encoded again only when it changed (the slow part)."""
+    drop = frozenset(dropped_fields(store.settings))
+    with store.lock:
+        parts = [(n, _cat_text(n, c, drop)) for n, c in sorted(store.categories.items())]
+    out = []
+    for n, (fp, d, text, latex) in parts:
+        if latex is None:
+            latex = BibUtils.utf8_to_latex_string(text) if text.strip() else text
+            if _texts.get(n, (None,))[0] == fp:
+                _texts[n] = (fp, d, text, latex)
+        out.append(latex)
+    return "".join(out)
 
 
 def rename_exports(store, old: str) -> list:
@@ -89,7 +123,7 @@ def export_all(store, force=False) -> list:
             return ["unchanged"]
     header = "% Generated on " + datetime.now().strftime("%Y-%m-%d %H:%M:%S") + "\n\n"
     (root / JOINED).write_text(header + body, encoding="utf-8")
-    (root / JOINED_LATEX).write_text(BibUtils.utf8_to_latex_string(header + body), encoding="utf-8")
+    (root / JOINED_LATEX).write_text(header + joined_latex(store), encoding="utf-8")
     _last_joined_body = body
     msgs.append(f"wrote {JOINED} and {JOINED_LATEX}")
     msgs += copy_targets(store.settings)
@@ -136,18 +170,29 @@ def extract_selected(store, text: str, kind: str) -> dict:
             "written": [SELECTED, SELECTED_LATEX]}
 
 
+def static_on(settings) -> bool:
+    """Tools → Maintenance: write the static offline galleries (_html/)."""
+    return bool(settings.get("static_html", config.DEFAULTS["static_html"]))
+
+
 def write_static(store, categories=None):
     out_dir = config.ROOT / store.settings.get("static_html_dir", "_html")
     out_dir.mkdir(exist_ok=True)
     rel = Path(*[".."] * len(out_dir.relative_to(config.ROOT).parts)) / store.root.relative_to(config.ROOT)
     prefix = rel.as_posix().rstrip("/") + "/" if rel.as_posix() not in ("", ".") else ""
+    # the lock is held for one page at a time (an edit waits for one page at most), files written outside it
     with store.lock:
         names = categories or list(store.categories)
-        for name in names:
-            if name in store.categories:
-                html = render.category_page(store, name, static_prefix=prefix)
-                (out_dir / f"{name}.html").write_text(html, encoding="utf-8")
-            else:
-                (out_dir / f"{name}.html").unlink(missing_ok=True)
-        (out_dir / "index.html").write_text(render.index_page(store, static=True), encoding="utf-8")
-        (out_dir / render.STATIC_ALL).write_text(render.all_page(store, static=True, static_prefix=prefix), encoding="utf-8")
+    for name in names:
+        with store.lock:
+            html = render.category_page(store, name, static_prefix=prefix) if name in store.categories else None
+        if html is None:
+            (out_dir / f"{name}.html").unlink(missing_ok=True)
+        else:
+            (out_dir / f"{name}.html").write_text(html, encoding="utf-8")
+    with store.lock:
+        index = render.index_page(store, static=True)
+    (out_dir / "index.html").write_text(index, encoding="utf-8")
+    with store.lock:
+        allp = render.all_page(store, static=True, static_prefix=prefix)
+    (out_dir / render.STATIC_ALL).write_text(allp, encoding="utf-8")
