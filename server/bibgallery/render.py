@@ -82,6 +82,26 @@ def _complete_btn(v: dict) -> str:
     return ""
 
 
+def _pages(v: dict):
+    """The PDF's page count, from the full-text index (None: no PDF, or not indexed yet)."""
+    if not v.get("pdf"):
+        return None
+    try:
+        from . import fulltext
+        return fulltext.page_counts().get(v["key"])
+    except Exception:
+        return None
+
+
+def _pdf_tag(v: dict, href=None) -> str:
+    """The card's PDF label: NO PDF, or the PDF icon and its page count (15p), a link that opens the PDF."""
+    if not v["pdf"]:
+        return '<span class="tag nopdf">NO PDF</span>'
+    n = _pages(v)
+    return (f'<a class="tag haspdf" href="{href}" title="Open the PDF{f" ({n} pages)" if n else ""}">{ICONS["open"]}'
+            f'{f"<b>{n}p</b>" if n else ""}</a>')
+
+
 def card(v: dict, dynamic: bool, static_prefix="") -> str:
     cat = v["category"]
     if v["pdf"]:
@@ -98,8 +118,7 @@ def card(v: dict, dynamic: bool, static_prefix="") -> str:
                 f'title="{"Unstar" if v.get("star") else "Star"}">{"★" if v.get("star") else "☆"}</button>')
     else:
         star = '<span class="star-badge on" title="Starred">★</span>' if v.get("star") else ""
-    tags = (['<span class="tag pending">PENDING</span>'] if v.get("pending") else []) + \
-           (['<span class="tag nopdf">NO PDF</span>'] if not v["pdf"] and not v.get("misc") and v.get("checked", True) else []) + \
+    tags = (['<span class="tag pending">PENDING</span>'] if v.get("pending") else []) + [_pdf_tag(v, pdf_href)] + \
            (['<span class="tag mine">my work</span>'] if v.get("mine") else [])
     mine = f'<div class="card-foot">{"".join(tags)}</div>' if tags else ""
     if dynamic:
@@ -174,14 +193,14 @@ def list_row(v: dict, dynamic: bool, static_prefix="", with_cat=False) -> str:
     title = escape(v["title"])
     tlink = f'<a href="{pdf_href}">{title}</a>' if pdf_href else f'<span class="t">{title}</span>'
     tags = ("".join(t for t, on in (('<span class="tag pending">PENDING</span>', v.get("pending")),
-                                    ('<span class="tag nopdf">NO PDF</span>', not v["pdf"] and not v.get("misc") and v.get("checked", True)),
+                                    ('<span class="tag nopdf">NO PDF</span>', not v["pdf"]),  # with a PDF: its tile, under Attachments
                                     ('<span class="tag mine">my work</span>', v.get("mine"))) if on))
     tag_html = f' <span class="card-foot ltags">{tags}</span>' if tags else ""
     # Attachments: the PDF, then notes and images in their one mixed order; a note is a thumbnail-sized card with
     # a note icon (hover shows the text, click edits it)
     notes, images = list(enumerate(v.get("notes") or [])), list(v["images"])
     # the PDF first: a tile like a note's, its icon above its page count (when the full-text index has it)
-    pages = v.get("pages")
+    pages = _pages(v)
     attach = [f'<a class="lpdf" href="{pdf_href}" title="Open the PDF{f" ({pages} pages)" if pages else ""}: {escape(v["pdf"])}">'
               f'{ICONS["open"]}{f"<span>{pages}p</span>" if pages else ""}</a>'] if pdf_href else []
     open_pdf = (f'<a class="att-pdf" href="{pdf_href}" title="Open the PDF">{ICONS["open"]}</a>' if pdf_href else "")
@@ -253,13 +272,7 @@ def list_view(views, dynamic, static_prefix="", with_cat=False) -> str:
     star_tip = ' title="Sort by star"'
     head = "".join(f'<th class="c-{c}" data-col="{c}"{"" if c == "attach" else " data-sort"}'
                    f'{star_tip if c == "star" else ""}>{label}</th>' for c, label in cols)
-    try:  # the PDFs' page counts, from the full-text index
-        from . import fulltext
-        pages = fulltext.page_counts()
-    except Exception:
-        pages = {}
-    rows = "".join(list_row({**v, "pages": pages.get(v["key"])} if v.get("pdf") else v, dynamic, static_prefix, with_cat)
-                   for v in views)
+    rows = "".join(list_row(v, dynamic, static_prefix, with_cat) for v in views)
     return f'<div class="list-view"><table class="ltable"><thead><tr>{head}</tr></thead><tbody>{rows}</tbody></table></div>'
 
 

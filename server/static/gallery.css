@@ -226,6 +226,14 @@ button.star-badge:hover { opacity: 1; transform: scale(1.15); }
 .card-foot .tag { border: 1px solid transparent; }
 .card-foot .nopdf { color: var(--tag-red-ink); background: var(--tag-red-bg); border-color: var(--tag-red-line); }
 .card-foot .mine { color: var(--tag-blue-ink); background: var(--tag-blue-bg); border-color: var(--tag-blue-line); }
+/* has a PDF: its icon and page count, quiet (no colour) */
+.card-foot .haspdf { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px 1px 4px; text-transform: none; letter-spacing: 0;
+  color: var(--muted); background: var(--paper); border-color: var(--muted); }
+.card-foot .haspdf svg { width: 14px; height: 14px; display: block; }
+.card-foot .haspdf { text-decoration: none; cursor: pointer; }
+.card-foot .haspdf:hover { color: var(--accent); border-color: var(--accent); }
+.card-foot .haspdf:hover b { color: var(--accent); }
+.card-foot .haspdf b { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .title-box.has-foot { padding-bottom: 8px; }
 .title-box.has-foot h4 { margin: 0; }
 /* Equal spacers above and below the title keep it centred in the space above the tags;
