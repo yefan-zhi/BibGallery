@@ -458,6 +458,8 @@ class Handler(BaseHTTPRequestHandler):
             return st.update_entry(body["key"], body["bibtex"], body.get("category"))
         if name == "theme/star":
             return {"starred": st.set_theme_star(body["category"], body["theme"], bool(body.get("star", True)))}
+        if name == "category/star":  # {category, star}: shown first on the landing / All Entries pages
+            return {"starred": st.set_category_star(body["category"], bool(body.get("star", True)))}
         if name == "theme/rename":
             return st.rename_theme(body["category"], body["theme"], body["name"])
         if name == "keys/fix-authors":  # {apply?: bool} -> {changes: [...], renamed?: {old: new}}

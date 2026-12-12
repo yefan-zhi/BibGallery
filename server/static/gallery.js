@@ -186,12 +186,35 @@ document.addEventListener("click", async (ev) => {
   } catch (e) { alert(e.message); }
 });
 
-// ---------------------------------------------------------------- theme stars
+// ---------------------------------------------------------------- theme stars (and category stars)
+// the category menu (#catsel, outside the refreshed part of the page): starred categories first, as the server draws it
+async function resortCatsel() {
+  const sel = $("#catsel");
+  if (!sel) return;
+  const cats = await api("categories").catch(() => null);
+  if (!cats) return;
+  const opt = (c) => [...sel.options].find((o) => o.value === c.name);
+  cats.sort((a, b) => !!b.star - !!a.star || a.name.localeCompare(b.name)).forEach((c) => {
+    const o = opt(c);
+    if (!o) return;
+    o.toggleAttribute("data-star", !!c.star);
+    sel.appendChild(o);  // after Landing Page / All Entries, in the new order
+  });
+}
 document.addEventListener("click", async (ev) => {
   const b = ev.target.closest(".theme-star");
   if (!b) return;
   ev.preventDefault();
+  ev.stopPropagation();  // a category's star sits in its landing-page tile (a link)
   const on = b.dataset.on === "1", theme = b.dataset.theme;
+  if (b.dataset.category != null) {  // landing page / All Entries: a category's star
+    try {
+      await post("category/star", { category: b.dataset.category, star: on });
+      toast((on ? "★ Starred category " : "☆ Unstarred category ") + b.dataset.category.replace(/-/g, " ")); refresh();
+      resortCatsel();
+    } catch (e) { alert(e.message); }
+    return;
+  }
   try {
     await post("theme/star", { category: CATEGORY, theme, star: on });
     toast((on ? "★ Starred theme " : "☆ Unstarred theme ") + theme); refresh();

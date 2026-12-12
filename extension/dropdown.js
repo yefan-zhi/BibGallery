@@ -19,9 +19,10 @@
     "box-shadow:0 6px 18px rgba(0,0,0,.14);padding:4px 0;font:14px/1.35 -apple-system,\"Segoe UI\",system-ui,sans-serif;color:#111;text-align:left;box-sizing:border-box}" +
     ".bg-dd[hidden]{display:none}" +
     ".bg-dd div{display:flex;gap:12px;padding:5px 10px;cursor:pointer;white-space:nowrap}" +
-    ".bg-dd div span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis}" +
+    ".bg-dd div .lb{flex:1;overflow:hidden;text-overflow:ellipsis}" +
+    ".bg-dd div .st{flex:none;width:1em;margin-right:-6px;color:#c08a00}" +
     ".bg-dd div .n{color:#999;font-size:12px}" +
-    ".bg-dd div.cur span:first-child{font-weight:700}" +
+    ".bg-dd div.cur .lb{font-weight:700}" +
     ".bg-dd div.act{background:#fbe9ea}" +
     ".bg-dd div.add{color:#D0121B;border-top:1px solid #eee;margin-top:4px;padding-top:7px}" +
     ".bg-dd div.none{color:#999;cursor:default}";
@@ -31,7 +32,8 @@
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
-  // items() -> [{value, label?, note?, add?}]; pick(item) is called with the chosen one.
+  // items() -> [{value, label?, note?, add?, star?}]; pick(item) is called with the chosen one. star: a ★ on the
+  // left (a <select>'s option with data-star); when any item has one, every row keeps the slot so labels line up.
   // opts.typed: a text box (the list narrows to what is typed, and opens on focus); opts.none: text when nothing matches.
   window.bgDropdown = function (el, items, pick, opts) {
     opts = opts || {};
@@ -44,9 +46,11 @@
       var q = filter ? el.value.trim().toLowerCase() : "";
       list = items().filter(function (it) { return it.add || !q || String(it.value).toLowerCase().indexOf(q) >= 0 || String(it.label || "").toLowerCase().indexOf(q) >= 0; });
       act = Math.max(-1, Math.min(act, list.length - 1));
+      var stars = list.some(function (it) { return it.star; });
       dd.innerHTML = list.map(function (it, i) {
         return '<div data-i="' + i + '" class="' + (it.add ? "add" : "") + (!it.add && it.value === el.value ? " cur" : "") + (i === act ? " act" : "") + '">'
-          + "<span>" + esc(it.label != null ? it.label : it.value) + "</span>" + (it.note ? '<span class="n">' + esc(it.note) + "</span>" : "") + "</div>";
+          + (stars ? '<span class="st">' + (it.star ? "★" : "") + "</span>" : "")
+          + '<span class="lb">' + esc(it.label != null ? it.label : it.value) + "</span>" + (it.note ? '<span class="n">' + esc(it.note) + "</span>" : "") + "</div>";
       }).join("") || '<div class="none">' + esc(opts.none || "No match") + "</div>";
     }
     function place() {
@@ -102,7 +106,7 @@
     if (el.tagName === "SELECT") {
       window.bgDropdown(el, function () {
         return Array.prototype.map.call(el.options, function (o) {
-          return { value: o.value, label: o.text, note: o.dataset.note || "", disabled: o.disabled };
+          return { value: o.value, label: o.text, note: o.dataset.note || "", disabled: o.disabled, star: o.dataset.star != null };
         }).filter(function (it) { return !it.disabled; });
       }, function (it) { if (el.value !== it.value) { el.value = it.value; fire(el); } });
     } else {  // <input list=…>: its datalist, read when the list opens

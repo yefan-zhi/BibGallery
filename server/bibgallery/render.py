@@ -372,14 +372,18 @@ def _nav(store, current, dynamic):
     The gallery / list switch hides itself on pages without entries (CSS)."""
     sw = VIEW_SWITCH
     label = {"": "Landing Page", ALL: "All Entries"}.get(current) or current.replace("-", " ")
+    stars = store.starred_categories()
+    cats = cat_order(store.categories, stars)  # starred first, each marked with a star on its left
     if not dynamic:
-        opts = ('<p><a href="index.html" target="_self"><i>Landing Page</i></a></p>'
-                f'<p><a href="{STATIC_ALL}" target="_self"><i>All Entries</i></a></p>' + "".join(
-            f'<p><a href="{_q(c)}.html" target="_self">{escape(c.replace("-", " "))}</a></p>' for c in store.categories))
+        # a star column only when some category is starred, so the names stay left-aligned
+        slot = (lambda c: f'<span class="navstar">{"★" if c in stars else ""}</span>') if stars else (lambda c: "")
+        opts = (f'<p><a href="index.html" target="_self">{slot("")}<i>Landing Page</i></a></p>'
+                f'<p><a href="{STATIC_ALL}" target="_self">{slot("")}<i>All Entries</i></a></p>' + "".join(
+            f'<p><a href="{_q(c)}.html" target="_self">{slot(c)}{escape(c.replace("-", " "))}</a></p>' for c in cats))
         return (f'<div class="nav"><a href="index.html" target="_self"><b>BibGallery</b></a>{sw}{SB_TOGGLE}</div>'
                 f'<details><summary>{escape(label)}</summary>{opts}</details><hr>')
-    opts = "".join(f'<option value="{escape(c)}"{" selected" if c == current else ""}>{escape(c.replace("-", " "))}</option>'
-                   for c in store.categories)
+    opts = "".join(f'<option value="{escape(c)}"{" selected" if c == current else ""}{" data-star" if c in stars else ""}>'
+                   f'{escape(c.replace("-", " "))}</option>' for c in cats)
     # the two pages across categories first: the landing page ("/") and All Entries ("/all")
     opts = (f'<option value=""{" selected" if not current else ""}>Landing Page</option>'
             f'<option value="{ALL}"{" selected" if current == ALL else ""}>All Entries</option>' + opts)
@@ -830,22 +834,39 @@ def _cat_href(name, dynamic):
     return f"/c/{_q(name)}" if dynamic else f"{_q(name)}.html"
 
 
-def _by_category(results, dynamic, static_prefix=""):
-    """All-categories pages: one card box per category, then the same entries as one list (with a Category
-    column). Returns (content html parts, sidebar links)."""
+def _cat_star(name, on, dynamic):
+    """The star of a category (landing page tiles, All Entries headings), like a theme's."""
+    if dynamic:
+        return (f'<button class="theme-star cat-star" data-category="{escape(name)}" data-on="{0 if on else 1}" '
+                f'title="{"Unstar" if on else "Star"} category">{"★" if on else "☆"}</button>')
+    return '<span class="theme-star static">★</span>' if on else ""
+
+
+def cat_order(names, starred) -> list:
+    """Categories as the landing / All Entries pages show them: starred first, then by name."""
+    return sorted(names, key=lambda n: (n not in starred, n))
+
+
+def _by_category(results, dynamic, static_prefix="", starred=frozenset()):
+    """All-categories pages: one card box per category (starred categories first), then the same entries as
+    one list (with a Category column). Returns (content html parts, sidebar links)."""
     groups = {}
     for v in results:
         groups.setdefault(v["category"], []).append(v)
     parts, links = [], []
-    for name in sorted(groups):
-        vs, anchor = groups[name], "cat-" + name
+    order = cat_order(groups, starred)
+    for name in order:
+        vs, anchor, on = groups[name], "cat-" + name, name in starred
         label = escape(name.replace("-", " "))
-        parts.append(f'<span id="{escape(anchor)}"></span><div class="theme-box"><h2><a class="cat-link" href="{_cat_href(name, dynamic)}" '
+        parts.append(f'<span id="{escape(anchor)}"></span><div class="theme-box{" theme-starred" if on else ""}"><h2>{_cat_star(name, on, dynamic)}'
+                     f'<a class="cat-link" href="{_cat_href(name, dynamic)}" '
                      f'target="_self" title="Open {label}">{label}</a><span class="tcount">{len(vs)}</span></h2>'
                      + "\n".join(card(v, dynamic, static_prefix) for v in vs) + "</div>")
-        links.append(f'<p><a href="#{escape(anchor)}" target="_self" data-cat="{escape(name)}">{label}<span class="n">{len(vs)}</span></a></p>')
+        pcls, mark = (' class="theme-starred-link"', "★ ") if on else ("", "")
+        links.append(f'<p{pcls}><a href="#{escape(anchor)}" target="_self" data-cat="{escape(name)}">'
+                     f'{mark}{label}<span class="n">{len(vs)}</span></a></p>')
     if groups:
-        parts.append(list_view([v for name in sorted(groups) for v in groups[name]], dynamic, static_prefix, with_cat=True))
+        parts.append(list_view([v for name in order for v in groups[name]], dynamic, static_prefix, with_cat=True))
     return parts, links
 
 
@@ -882,7 +903,7 @@ def all_body(store, dynamic=True, static_prefix=""):
     """All Entries page: (sidebar: filters + Starred + category links, content: the starred entries of every
     category, then every entry as cards by category, and as one list with a Category column)."""
     allv = _all_entries(store)
-    parts, links = _by_category(allv, dynamic, static_prefix)
+    parts, links = _by_category(allv, dynamic, static_prefix, store.starred_categories())
     head = _page_head("All Entries", len(allv))
     box, link = _starred_box([v for v in allv if v["star"]], dynamic, static_prefix)
     return _filters(allv) + link + "".join(links), head + box + "\n".join(parts)
@@ -898,12 +919,15 @@ def index_body(store, dynamic=True):
     views = {}
     for v in allv:
         views.setdefault(v["category"], []).append(v)
-    for c in cats:
+    starred = store.starred_categories()
+    for c in sorted(cats, key=lambda c: (c["name"] not in starred, c["name"])):  # starred first
+        on = c["name"] in starred
         href = f"{_q(c['name'])}.html" if static else f"/c/{_q(c['name'])}"
         n = c["entries"]
         pct = 100 * n / most
         flags = "".join(_flags(v) for v in views.get(c["name"], []))
-        rows.append(f'<a class="cat-tile" href="{href}" target="_self" data-flags="{flags}"><b>{escape(c["name"].replace("-", " "))}</b>'
+        rows.append(f'<a class="cat-tile{" starred" if on else ""}" href="{href}" target="_self" data-flags="{flags}">{_cat_star(c["name"], on, dynamic)}'
+                    f'<b>{escape(c["name"].replace("-", " "))}</b>'
                     f'<span class="cnt">{n} {"entry" if n == 1 else "entries"}</span>'
                     f'<i class="bar" title="Entries shown, relative to the largest category"><i style="width:{pct:.1f}%"></i></i></a>')
     allhref = STATIC_ALL if static else "/all"
@@ -921,7 +945,7 @@ def search_content(store, q):
     else:
         results = store.search(q, limit=1000)
         head = f'<span class="vis-total">{len(results)}</span> result{"" if len(results) == 1 else "s"} for “{escape(q)}”'
-    parts, links = _by_category(results, True)
+    parts, links = _by_category(results, True, starred=store.starred_categories())
     parts.insert(0, f'<div class="theme-box search-box"><h2><span>{head}</span></h2></div>')
     if not results:
         parts.append('<p class="muted">No matches.</p>')

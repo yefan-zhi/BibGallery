@@ -80,7 +80,10 @@ async function init() {
     status(($("#status").innerHTML && !$("#status-sec").hidden ? $("#status").innerHTML + "<br>" : "") + updateHtml(u));
   }).catch(() => {});
   $("#total").textContent = st.categories.reduce((n, c) => n + (c.entries || 0), 0);
-  $("#cats").innerHTML = st.categories.map((c) => `<a data-c="${esc(c.name)}">${esc(c.name.replace(/-/g, " "))}<span>${c.entries}</span></a>`).join("");
+  // starred categories first, a star on their left (the column only when some are starred: names stay aligned)
+  const cats = [...st.categories].sort((a, b) => !!b.star - !!a.star || a.name.localeCompare(b.name));
+  const anyStar = cats.some((c) => c.star);
+  $("#cats").innerHTML = cats.map((c) => `<a data-c="${esc(c.name)}">${anyStar ? `<i class="st">${c.star ? "★" : ""}</i>` : ""}<b class="nm">${esc(c.name.replace(/-/g, " "))}</b><span>${c.entries}</span></a>`).join("");
   $("#cats").onclick = (e) => { const a = e.target.closest("a[data-c]"); if (a) openServer("/c/" + encodeURIComponent(a.dataset.c)); };
 
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });

@@ -160,6 +160,8 @@ class Store:
         self.dirty = set()  # categories written by us, consumed by the watcher
         self.theme_stars = {}  # {category: [theme, ...]} from Library/.starred-themes.json
         self.theme_stars_mtime = None
+        self.category_stars = set()  # from Library/.starred-categories.json: shown first on the landing / All Entries pages
+        self.category_stars_mtime = None
         self.load_all()
 
     # ------------------------------------------------------------------ misc
@@ -271,6 +273,53 @@ class Store:
             self.theme_stars = {}
         return True
 
+    @property
+    def category_stars_path(self) -> Path:
+        return self.root / ".starred-categories.json"
+
+    def _load_category_stars(self) -> bool:
+        """Reload if the file changed (also when Box syncs it). Returns True if reloaded."""
+        try:
+            m = self.category_stars_path.stat().st_mtime_ns
+        except FileNotFoundError:
+            m = None
+        if m == self.category_stars_mtime:
+            return False
+        self.category_stars_mtime = m
+        try:
+            with open(self.category_stars_path, "r", encoding="utf-8") as f:
+                self.category_stars = set(json.load(f)) if m is not None else set()
+        except (OSError, ValueError, TypeError):
+            self.category_stars = set()
+        return True
+
+    def _save_category_stars(self):
+        tmp = self.category_stars_path.with_suffix(".tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(sorted(self.category_stars), f, indent=1, ensure_ascii=False)
+        tmp.replace(self.category_stars_path)
+        self.category_stars_mtime = self.category_stars_path.stat().st_mtime_ns
+
+    def starred_categories(self) -> set:
+        return {c for c in self.category_stars if c in self.categories}
+
+    def set_category_star(self, category: str, on: bool) -> list:
+        self.require_writable()
+        with self.lock:
+            self._cat(category)
+            self.category_stars = self.category_stars | {category} if on else self.category_stars - {category}
+            self._save_category_stars()
+            self.dirty.add(category)  # the landing / All Entries pages are drawn again
+            self.version += 1
+            self.note(f"{'★' if on else '☆'} category {category}")
+            return sorted(self.starred_categories())
+
+    def _rename_category_star(self, old: str, new: str = None):
+        """A category renamed (new), merged into another (new: keeps its star if either had one) or removed."""
+        if old in self.category_stars:
+            self.category_stars = (self.category_stars - {old}) | ({new} if new else set())
+            self._save_category_stars()
+
     def starred_themes(self, category: str) -> set:
         return set(self.theme_stars.get(category, []))
 
@@ -297,6 +346,7 @@ class Store:
     def load_all(self):
         with self.lock:
             self._load_theme_stars()
+            self._load_category_stars()
             self.categories = {}
             for name, (d, bib) in self.discover().items():
                 cat = Category(name, d, bib)
@@ -359,7 +409,7 @@ class Store:
         with self.lock:
             found = self.discover()
             known = self.all_keys()
-            if self._load_theme_stars():  # edited on the other machine / by hand
+            if self._load_theme_stars() | self._load_category_stars():  # edited on the other machine / by hand
                 changed += list(found)
             for name in list(self.categories):
                 if name not in found:
@@ -519,10 +569,12 @@ class Store:
         return sorted(counts.items(), key=lambda kv: kv[0].lower())  # alphabetical
 
     def categories_summary(self) -> list:
+        """Every category by name, with its entry count and whether it is starred."""
         out = []
+        stars = self.starred_categories()
         for name, cat in sorted(self.categories.items()):
             n = len(cat.lib.entries)
-            out.append({"name": name, "entries": n})
+            out.append({"name": name, "entries": n, "star": name in stars})
         return out
 
     def search(self, q: str, limit=200) -> list:
@@ -684,6 +736,7 @@ class Store:
             if old in self.theme_stars:
                 self.theme_stars[new] = self.theme_stars.pop(old)
                 self._save_theme_stars()
+            self._rename_category_star(old, new)
             self._move_kept(old, new)
             self.dirty |= {old, new}
             self.version += 1
@@ -720,6 +773,7 @@ class Store:
             if old in self.theme_stars:
                 self.theme_stars[into] = sorted(set(self.theme_stars.get(into, [])) | set(self.theme_stars.pop(old)))
                 self._save_theme_stars()
+            self._rename_category_star(old, into)
             self._move_kept(old, into)
             self.note(f"~ category {old} merged into {into} ({len(entries)} entries, {len(files)} files)")
             if self._is_empty(src):
@@ -754,6 +808,7 @@ class Store:
         del self.categories[cat.name]
         if self.theme_stars.pop(cat.name, None) is not None:
             self._save_theme_stars()
+        self._rename_category_star(cat.name)
         self.dirty.add(cat.name)
         self.version += 1
         self.note(f"- category {cat.name} ({why}; folder moved to {TRASH_NAME})")

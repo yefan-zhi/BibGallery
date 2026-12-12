@@ -172,6 +172,8 @@ a { color: inherit; }
 #themes a:hover { background: var(--bg); color: var(--accent); }
 #themes a .n { margin-left: auto; font-size: 12.5px; color: var(--muted); }
 #themes .starred-link a, #themes .theme-starred-link a { color: var(--gold); }
+/* static pages' category menu: a star column (only when some category is starred) */
+.navstar { display: inline-block; width: 1.2em; flex: none; color: var(--gold); font-style: normal; }
 
 /* ---------- theme sections */
 .theme-box { padding-top: 10px; }
@@ -304,6 +306,12 @@ body:not(:has(.list-view)) .viewsw { display: none; }  /* landing page: no entri
 .cat-box .all-link { margin-left: auto; font-size: 14px; font-weight: 600; color: var(--accent); text-decoration: none; }
 .cat-box .all-link:hover { text-decoration: underline; }
 .cat-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-hi); }
+/* a category's star (like a theme's): top-right of its tile, shown on hover or when starred; starred tiles come first */
+.cat-tile { position: relative; }
+.cat-tile .cat-star, .cat-tile .theme-star.static { position: absolute; top: 10px; right: 10px; padding: 0; font-size: 20px; }
+.cat-tile:hover .cat-star, .cat-tile.starred .cat-star { opacity: 1; }
+.cat-tile.starred { border-color: var(--gold); }
+.cat-tile.starred b { color: var(--gold); }
 .cat-tile b { font-size: 18px; font-weight: 700; }
 .cat-tile span { font-size: 13.5px; color: var(--muted); }
 /* entry count relative to the largest category */
