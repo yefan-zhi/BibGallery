@@ -548,6 +548,34 @@ class Store:
         text = self.entry_bibtex(Entry(entry.entry_type, entry.key, fields))
         return BibUtils.utf8_to_latex_string(text).strip() + "\n" if latex else text
 
+    def stats(self) -> dict:
+        """The landing page's overview: counts over the whole library."""
+        out = {"entries": 0, "pdf": 0, "abstract": 0, "abstract_na": 0, "notes": 0, "images": 0, "annotated": 0,
+               "starred": 0, "pending": 0, "incomplete": 0, "mine": 0, "types": {}, "years": [],
+               "categories": len(self.categories), "starred_categories": len(self.starred_categories()), "themes": 0}
+        with self.lock:
+            themes = set()
+            for cat, e in self.all_entries():
+                v = self.entry_view(cat, e)
+                out["entries"] += 1
+                themes.add((cat.name, v["theme"]))
+                out["pdf"] += bool(v["pdf"])
+                a = field_str(e, "abstract").strip()
+                out["abstract"] += bool(a) and a != self.NO_ABSTRACT
+                out["abstract_na"] += a == self.NO_ABSTRACT
+                out["notes"] += len(v["notes"])
+                out["images"] += len(v["images"])
+                out["annotated"] += bool(v["notes"] or v["images"])
+                for k in ("star", "pending", "incomplete", "mine"):
+                    out["starred" if k == "star" else k] += bool(v[k])
+                t = config.type_group(e.entry_type)
+                out["types"][t] = out["types"].get(t, 0) + 1
+                y = re.match(r"\d{4}", v["year"] or "")
+                if y:
+                    out["years"].append(int(y.group(0)))
+            out["themes"] = len(themes)
+        return out
+
     def all_entries(self):
         for cat in self.categories.values():
             for e in cat.lib.entries:

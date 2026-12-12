@@ -922,6 +922,64 @@ def all_body(store, dynamic=True, static_prefix=""):
     return _filters(allv) + link + "".join(links), head + box + "\n".join(parts)
 
 
+TYPE_LABELS = [("article", "Journal articles"), ("inproceedings", "Conference papers"), ("chapter", "Chapters"),
+               ("book", "Books"), ("thesis", "Theses"), ("misc", "Misc"), ("others", "Other")]
+
+
+def _overview(store) -> str:
+    """Landing page: the library at a glance, one compact panel -- on the left a row of counts (the shares as
+    thin meters) over two quiet lines of the rest, on the right entries by year, the panel's full height."""
+    st = store.stats()
+    n = st["entries"] or 1
+    try:
+        from . import fulltext
+        counts = fulltext.page_counts()
+        pages = sum(counts.get(e.key, 0) for _, e in store.all_entries())
+    except Exception:
+        pages = 0
+    fmt = lambda x: f"{x:,}"
+    pl = lambda x, one, many: f"{fmt(x)} {one if x == 1 else many}"
+
+    def tile(label, value, sub="", share=None):
+        meter = (f'<span class="ov-pct">{round(100 * share)}%</span>'
+                 f'<i class="ov-meter"><i style="width:{100 * share:.1f}%"></i></i>') if share is not None else ""
+        return (f'<div class="ov-tile"><div class="ov-k">{label}</div><div class="ov-n">{value}{meter}</div>'
+                f'<div class="ov-s">{sub}</div></div>')
+
+    tiles = [
+        tile("Entries", fmt(st["entries"]), f'in {pl(st["categories"], "category", "categories")} · {pl(st["themes"], "theme", "themes")}'),
+        tile("With PDF", fmt(st["pdf"]), f"{fmt(pages)} pages in all" if pages else "", st["pdf"] / n),
+        tile("With abstract", fmt(st["abstract"]), f'{fmt(st["abstract_na"])} N/A' if st["abstract_na"] else "",
+             st["abstract"] / n),
+        tile("With notes or screenshots", fmt(st["annotated"]),
+             f'{pl(st["notes"], "note", "notes")} · {pl(st["images"], "screenshot", "screenshots")}', st["annotated"] / n),
+    ]
+    flags = [(st["starred"], "★ starred"), (st["pending"], "pending"), (st["incomplete"], "incomplete"), (st["mine"], "my work")]
+    line1 = " · ".join(f"<b>{fmt(c)}</b> {w}" for c, w in flags)
+    types = " · ".join(f'<b>{fmt(st["types"][t])}</b> {w}' for t, w in TYPE_LABELS if st["types"].get(t))
+    # entries by year: the last 30 years with an entry, older ones counted in the caption
+    chart = ""
+    years = st["years"]
+    if years:
+        hi = max(years)
+        lo = max(min(years), hi - 29)
+        by = {y: 0 for y in range(lo, hi + 1)}
+        for y in years:
+            if y >= lo:
+                by[y] += 1
+        top = max(by.values()) or 1
+        older = sum(1 for y in years if y < lo)
+        zero = ' class="z"'  # a year without entries: a faint stub
+        bars = "".join(f'<i style="height:{max(4, 100 * c / top):.0f}%"{"" if c else zero} title="{y}: {pl(c, "entry", "entries")}"></i>'
+                       for y, c in by.items())
+        chart = (f'<div class="ov-years"><div class="ov-k">By year</div><div class="ov-bars">{bars}</div>'
+                 f'<div class="ov-axis"><span>{lo}</span><span>{hi}</span></div>'
+                 + (f'<div class="ov-s">{pl(older, "entry", "entries")} before {lo}</div>' if older else "") + "</div>")
+    return (f'<div class="theme-box ov-box"><h2>Overview</h2><div class="ov-panel"><div class="ov-main">'
+            f'<div class="ov-grid">{"".join(tiles)}</div><div class="ov-lines"><p>{line1}</p><p>{types}</p></div></div>'
+            f'{chart}</div></div>')
+
+
 def index_body(store, dynamic=True):
     """Landing page: (sidebar: filters, content: one tile per category; no entries)."""
     static = not dynamic
@@ -945,8 +1003,8 @@ def index_body(store, dynamic=True):
                     f'<i class="bar" title="Entries shown, relative to the largest category"><i style="width:{pct:.1f}%"></i></i></a>')
     allhref = STATIC_ALL if static else "/all"
     content = (f'<div class="theme-box cat-box"><h2>Categories<a class="all-link" href="{allhref}" target="_self">'
-               f'All Entries · <span class="all-count">{len(allv)}</span> →</a></h2>' + "".join(rows) + "</div>")
-    return _filters(allv), content
+               f'All Entries · <span class="all-count">{len(allv)}</span> →</a></h2><div class="cat-grid">' + "".join(rows) + "</div></div>")
+    return _filters(allv), _overview(store) + content
 
 
 def search_content(store, q):

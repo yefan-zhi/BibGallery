@@ -52,6 +52,7 @@
 | 笔记 | 卡片上的笔记图标，或阅读器中的 **✍ Take note**（`Alt+N` / `⌥N`）。存在条目的 `biji` 字段。 |
 | 编辑条目 | 卡片上的 ✎，或阅读器中的 **✎ Edit**（`Alt+E` / `⌥E`）。可改 category、作者、年份、theme 和 BibTeX。 |
 | 复制 BibTeX | 卡片上的 ⧉，或阅读器中的 `Alt+C` / `⌥C`。Shift 点击复制 LaTeX 编码版本。 |
+| 总览 | Landing Page 顶部的 Overview：条目数、有 PDF 的（及总页数）、有 abstract 的、有笔记或截图的，加星、pending、incomplete、我的作品和各类型的数量，以及按年份的条目分布。 |
 | 搜索与筛选 | 侧边栏搜索框；筛选开关可显示/隐藏不完整、我的作品、待定条目。 |
 | 加星 | 条目、theme 和 category 都可以加星，加星的排在前面。category 的星在 Landing Page 的方块右上角和 All Entries 的标题前；顶部下拉菜单和插件弹窗里加星的 category 也排在前面，左边标 ★。存在 `Library/.starred-themes.json` 和 `Library/.starred-categories.json`。 |
 | 深色模式 | 画廊左下角的圆形按钮，每点一次依次切换 **System**（默认，跟随系统）→ **Light** → **Dark**，图标显示当前模式。所有页面都跟着变：New entry、Import、PDF 阅读器、截图裁剪，以及插件的弹窗、Tools 和 Library clean up（选择记在本机服务里，`server/state/ui.json`）。 |
