@@ -74,6 +74,15 @@ const TYPES = [
     item: doiItem,
     bulk: (open) => { const n = open.filter((x) => x.fixed).length;
       return n ? [[`Use the cleaned DOI for all ${n}`, () => fixAll("bad_dois", (x) => apiPost("health/doi", { key: x.key, doi: x.fixed }), (x) => `DOI now ${x.fixed}.`, (x) => !!x.fixed)]] : []; } },
+  { id: "no_abstract", label: "Entries without an abstract", desc: "No abstract field. Looked up by DOI (Crossref, OpenAlex, Semantic Scholar); not found → N/A.",
+    get fix() {
+      return "<b>Find</b> the abstract by the entry's DOI (or arXiv id). When no source has it, or the entry has no DOI, the field is set to <code>N/A</code> so it is not asked again; "
+        + "<b>N/A</b> marks it by hand. Closed publishers (Elsevier, Nature …) often give none."
+        + `<div id="absmsg" class="muted" style="margin-top:6px">${esc(absMsg)}</div>`;
+    },
+    key: (x) => `h:no_abstract:${x.key}`,
+    item: absItem,
+    bulk: (open) => [[`Find abstracts for all ${open.length}`, () => findAbstracts(open)]] },
   { id: "empty_categories", label: "Empty categories", desc: "No entries in the bib, no file besides it (Temp is kept).",
     fix: "<b>Delete</b> the category: its folder moves to <code>.trash</code>, so it can be restored.",
     item: emptyCatItem,
@@ -224,6 +233,40 @@ function doiItem(x) {
     <div class="acts"><button class="danger" data-act="rmdoi">Remove the DOI</button></div>`;
 }
 
+function absItem(x) {
+  return head(x) + `<div class="f">${x.doi ? `doi = ${esc(x.doi)}` : '<span class="muted">No DOI: it will be marked N/A.</span>'}</div>
+    <div class="acts"><button class="primary" data-act="findabs">Find abstract</button>
+      <button data-act="naabs" title="No abstract to be found: set it to N/A">Mark N/A</button></div>`;
+}
+let absMsg = "";  // progress / result of "Find abstracts for all"
+const absNote = (r) => r.found ? `Found: ${r.abstract.slice(0, 160)}${r.abstract.length >= 160 ? "…" : ""}` : `N/A (${r.why}).`;
+// several requests of a few entries each (the service looks them up 6 at a time): progress shows, and a
+// backup of each bib is made by the first request only
+async function findAbstracts(open) {
+  // by key, in the list as it is now: the page reloads the report meanwhile (back to this tab), which renumbers it
+  const at = (key) => T("no_abstract").list().findIndex((x) => x.key === key);
+  let done = 0, found = 0, errors = 0;
+  for (let j = 0; j < open.length; j += 12) {
+    const chunk = open.slice(j, j + 12);
+    absMsg = `Looking up ${done + 1}–${done + chunk.length} of ${open.length}…`; renderAbsMsg();
+    try {
+      const r = await apiPost("health/find-abstracts", { keys: chunk.map((x) => x.key), backup: j === 0 });
+      for (const x of r.results) {
+        const i = at(x.key);
+        if (i < 0) continue;
+        if (x.error) { errors++; failed(i, x.error); continue; }
+        if (x.found) found++;
+        fixed(i, absNote(x));
+      }
+    } catch (e) { errors += chunk.length; chunk.forEach((x) => failed(at(x.key), e)); }
+    done += chunk.length;
+  }
+  absMsg = `Done: ${found} found, ${done - found - errors} marked N/A` + (errors ? `, ${errors} not answered (try again later)` : "") + ".";
+  await load(true);  // the counts from the library itself
+  renderAbsMsg();
+}
+function renderAbsMsg() { const el = $("#absmsg"); if (el) el.textContent = absMsg; }
+
 async function checkDois(btn) {
   btn.disabled = true; btn.textContent = "Checking with doi.org…";
   try {
@@ -318,6 +361,14 @@ async function act(i, what, btn) {
       if (!confirm(`Remove the DOI from ${x.key}?`)) return;
       await apiPost("health/doi", { key: x.key, doi: "" });
       fixed(i, "DOI removed.");
+    } else if (what === "findabs") {
+      const r = (await apiPost("health/find-abstracts", { keys: [x.key] })).results[0];
+      if (!r) throw new Error("It has an abstract already.");
+      if (r.error) throw new Error(r.error);
+      fixed(i, absNote(r));
+    } else if (what === "naabs") {
+      await apiPost("health/abstract", { key: x.key, abstract: "N/A" });
+      fixed(i, "Marked N/A.");
     } else if (what === "delcat") {
       await apiPost("category/delete-empty", { category: x.category });
       fixed(i, "Deleted. Its folder is in .trash.");

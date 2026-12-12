@@ -612,6 +612,8 @@ class Handler(BaseHTTPRequestHandler):
                 with st.lock:
                     st.dirty |= set(st.categories)  # every page shows the new incomplete marks
             exports.rename_exports(st, old_name)
+            if {"export_internal", "export_abstract", "export_notes"} & set(body) and st.settings.get("auto_export"):  # their fields changed
+                exports.export_all(st)
             fulltext.request_sync()  # the indexed categories may have changed
             return st.settings
         if name == "restart":
@@ -640,6 +642,10 @@ class Handler(BaseHTTPRequestHandler):
             return st.restore_from_trash(body["key"], body["file"], body["trash"])
         if name == "health/doi":  # {key, doi}: a bare DOI, or "" to remove the field
             return st.set_doi(body["key"], body.get("doi", ""))
+        if name == "health/find-abstracts":  # {keys, backup?}: by DOI; not found -> N/A
+            return st.find_abstracts(body.get("keys") or [], body.get("backup", True))
+        if name == "health/abstract":  # {key, abstract}: "" -> N/A
+            return st.set_abstract(body["key"], body.get("abstract", ""))
         if name == "health/odd-chars":  # {key, field}
             return st.strip_odd_chars(body["key"], body["field"])
         if name == "health/rekey":  # {category, key, new_key}: bad or duplicate key

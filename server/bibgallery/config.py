@@ -42,6 +42,11 @@ DEFAULTS = {
     # {name, source, target, root, enabled}: source "bib" (UTF-8) or "latex"; target a folder or a .bib file,
     # relative to the sync root named by "root", or absolute when root is ""
     "exports": [],
+    # also export these fields (else left out of the exports; the library's own bibs keep them);
+    # internal: file, star, pending, complete
+    "export_internal": False,
+    "export_abstract": False,
+    "export_notes": False,
     "lock_stale_minutes": 15,
     "bib_backups_keep": 30,
     # "Only my work" filter: an entry is mine if any author matches one of these names (order-free)

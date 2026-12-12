@@ -18,6 +18,9 @@ async function loadStatus() {
     $("#mynames").value = (settings.my_names || []).join(", ");
     $("#autoexport").checked = !!settings.auto_export;
     $("#autostar").checked = settings.auto_star_new !== false;
+    $("#expinternal").checked = !!settings.export_internal;
+    $("#expabstract").checked = !!settings.export_abstract;
+    $("#expnotes").checked = !!settings.export_notes;
     $("#autoupdate").checked = settings.check_updates !== false;
     showUpdate(await api("update").catch(() => null));
     document.querySelectorAll("#completecheck [data-g]").forEach((c) => (c.checked = !!settings.complete_check?.[c.dataset.g]));
@@ -197,6 +200,13 @@ $("#savecomplete").onclick = async () => {
     $("#completemsg").innerHTML = '<span class="good">Saved. Galleries update in a moment.</span>';
   } catch (e) { $("#completemsg").innerHTML = `<span class="bad">${esc(e.message)}</span>`; }
 };
+// fields exported (unticked: left out): saved at once (the exports are written again when automatic)
+[["#expinternal", "export_internal"], ["#expabstract", "export_abstract"], ["#expnotes", "export_notes"]].forEach(([el, k]) => $(el).addEventListener("change", async () => {
+  try {
+    settings = await apiPost("settings", { [k]: $(el).checked });
+    $("#dropmsg").innerHTML = `<span class="good">Saved${settings.auto_export ? " and exported" : "; use Export now"}.</span>`;
+  } catch (e) { $(el).checked = !$(el).checked; $("#dropmsg").innerHTML = `<span class="bad">${esc(e.message)}</span>`; }
+}));
 $("#autostar").addEventListener("change", async () => {  // saved at once
   try {
     settings = await apiPost("settings", { auto_star_new: $("#autostar").checked });

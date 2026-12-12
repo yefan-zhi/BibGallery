@@ -5,6 +5,7 @@ from datetime import datetime
 from pathlib import Path
 
 import bibtexparser
+from bibtexparser.model import Entry, Field
 
 from . import config, render
 from .util import BibUtils
@@ -28,9 +29,33 @@ def is_latex_source(source: str) -> bool:
 _last_joined_body = None
 
 
+def dropped_fields(settings) -> set:
+    """Fields left out of the exports unless Tools → Export targets ticks them (each its own switch, all off
+    by default): BibGallery's own fields (file, star, pending, complete), the abstract, the notes (`biji`)."""
+    out = set()
+    if not settings.get("export_internal"):
+        out |= {"file", "star", "pending", "complete"}
+    if not settings.get("export_abstract"):
+        out.add("abstract")
+    if not settings.get("export_notes"):
+        out.add("biji")
+    return out
+
+
+def _slim(lib, drop: set):
+    """A copy of a category's library without the dropped fields (the bib on disk keeps them)."""
+    blocks = []
+    for b in lib.blocks:
+        if isinstance(b, Entry) and any(k.lower() in drop for k in b.fields_dict):
+            b = Entry(b.entry_type, b.key, [Field(f.key, f.value) for f in b.fields if f.key.lower() not in drop])
+        blocks.append(b)
+    return bibtexparser.Library(blocks)
+
+
 def joined_body(store) -> str:
+    drop = dropped_fields(store.settings)
     with store.lock:
-        return "".join(bibtexparser.write_string(c.lib) for _, c in sorted(store.categories.items()))
+        return "".join(bibtexparser.write_string(_slim(c.lib, drop)) for _, c in sorted(store.categories.items()))
 
 
 def rename_exports(store, old: str) -> list:

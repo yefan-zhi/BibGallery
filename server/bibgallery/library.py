@@ -1053,6 +1053,13 @@ class Store:
     def create_entry(self, category: str, entry_type: str, fields: dict, key: str,
                      pdf_tmp: str = None, force_duplicate=False) -> dict:
         self.require_writable()
+        fields = dict(fields)
+        if not any(k.lower() == "abstract" and str(v).strip() for k, v in fields.items()):
+            doi = next((str(v) for k, v in fields.items() if k.lower() == "doi"), "")
+            if doi:  # no abstract in the BibTeX: the DOI's, looked up before taking the lock
+                from .metadata import abstract_for_doi
+                a = abstract_for_doi(doi, self.settings.get("crossref_email", ""))
+                fields["abstract"] = self.NO_ABSTRACT if a == "" else a  # None: no source answered
         with self.lock:
             cat = self._cat(category)
             if not key or BibUtils.analyse_citation_key(key)[0] is None:
@@ -1140,10 +1147,33 @@ class Store:
         uses = any(not x["kept"] for x in plan)  # the theme makes at least one key
         return {"entries": plan, "failed": failed, "theme": theme, "new_theme": uses and theme not in themes}
 
-    def import_entries(self, text: str, category: str, theme: str = "", keep_keys=False, skip=()) -> dict:
+    def abstracts_for(self, texts, skip=()) -> dict:
+        """{normalised DOI: abstract or N/A} for the entries of these .bib texts that have a DOI and no abstract,
+        looked up in parallel (call it outside the lock: each lookup can take seconds). skip: entry indexes
+        of a single text not to look up."""
+        from concurrent.futures import ThreadPoolExecutor
+        from .metadata import abstract_for_doi
+        dois = set()
+        for text in texts:
+            for i, (_, _, fields) in enumerate(self.parse_bib_file(text)[0]):
+                low = {k.lower(): v for k, v in fields.items()}
+                if i not in skip and norm_doi(low.get("doi", "")) and not str(low.get("abstract", "")).strip():
+                    dois.add(norm_doi(low["doi"]))
+        if not dois:
+            return {}
+        email = self.settings.get("crossref_email", "")
+        with ThreadPoolExecutor(max_workers=min(6, len(dois))) as ex:
+            found = dict(zip(dois, ex.map(lambda d: abstract_for_doi(d, email), dois)))
+        return {d: a or self.NO_ABSTRACT for d, a in found.items() if a is not None}  # "": answered, none
+
+    def import_entries(self, text: str, category: str, theme: str = "", keep_keys=False, skip=(),
+                       abstracts=None) -> dict:
         """Import every entry of a .bib file into one category at once (one write of its bib), except the
-        indexes in skip. Same as creating each on the new-entry page, without a PDF; new entries start starred."""
+        indexes in skip. Same as creating each on the new-entry page, without a PDF; new entries start starred.
+        An entry with a DOI and no abstract gets the DOI's abstract (abstracts: already looked up)."""
         self.require_writable()
+        if abstracts is None:
+            abstracts = self.abstracts_for([text], set(skip or ()))
         with self.lock:
             cat = self._cat(category)
             plan = self.import_plan(text, category, theme, keep_keys)
@@ -1157,6 +1187,9 @@ class Store:
                 for k, v in fields.items():
                     if v not in (None, "") and k.lower() != "file" and k.lower() not in RETIRED_FIELDS:
                         entry.set_field(Field(k, str(v)))
+                low = {k.lower(): v for k, v in fields.items()}
+                if not str(low.get("abstract", "")).strip() and abstracts.get(norm_doi(low.get("doi", ""))):
+                    set_field(entry, "abstract", abstracts[norm_doi(low["doi"])])
                 if self.auto_star:
                     set_field(entry, "star", "true")
                 self._normalize(cat, entry)
@@ -1263,6 +1296,7 @@ class Store:
         is: tidying it is the clean-up's job (browser extension)."""
         self.require_writable()
         out, created = [], []
+        abstracts = self.abstracts_for([it.get("bibtex", "") for it in items or []])  # before the lock
         with self.lock:
             for n, it in enumerate(items or []):
                 category = self._match_category(it.get("category", ""))
@@ -1291,7 +1325,7 @@ class Store:
                     self.create_category(category)
                     created.append(category)
                 new_theme = theme not in {t for t, _ in self.themes()}
-                added = set(self.import_entries(text, category, theme, False, skip)["added"])
+                added = set(self.import_entries(text, category, theme, False, skip, abstracts)["added"])
                 for p in plan["entries"]:
                     if p["key"] in added:
                         out.append({"item": n, "key": p["key"], "title": p["title"], "category": category,
@@ -1821,7 +1855,8 @@ class Store:
         """Library check: every kind of problem, each item with what its fix needs."""
         report = {"multiple_pdfs": [], "missing_files": [], "unlinked_files": [], "bad_keys": [],
                   "odd_chars": [], "duplicate_keys": [], "bad_names": [], "empty_categories": [], "bad_paths": [],
-                  "bad_dois": [], "manual_complete": []}  # not a problem: the entries marked complete by hand, to review / undo
+                  "bad_dois": [], "no_abstract": [],
+                  "manual_complete": []}  # not a problem: the entries marked complete by hand, to review / undo
         rule = lambda k: bool(self.settings.get(k, config.DEFAULTS[k]))  # the switches on the check page
         seen = {}
         with self.lock:
@@ -1860,6 +1895,8 @@ class Store:
                             report["odd_chars"].append({**base, "field": k, "value": f.value[:400]})
                         if k.lower() == "doi" and isinstance(f.value, str) and clean_doi(f.value) != f.value.strip():
                             report["bad_dois"].append({**base, "value": f.value.strip()[:300], "fixed": clean_doi(f.value)})
+                    if not str(field_str(e, "abstract")).strip():
+                        report["no_abstract"].append({**base, "doi": self._abstract_doi(e)})
                     if v["renames"] and len(pdfs) <= 1 and (rule("check_temp_strict") or not temp):
                         report["bad_names"].append({**base, "renames": v["renames"]})
                 keys = sorted((e.key for e in cat.lib.entries), key=len, reverse=True)
@@ -1928,6 +1965,74 @@ class Store:
             self._write(cat)
             self.note(f"doi of {key}: {doi or 'removed'}")
             return self.entry_view(cat, entry)
+
+    NO_ABSTRACT = "N/A"  # the abstract field of an entry whose abstract was looked for and not found
+
+    @staticmethod
+    def _abstract_doi(e: Entry) -> str:
+        """The DOI to look an entry's abstract up by: its doi field, else its arXiv id's DOI."""
+        raw = field_str(e, "doi")
+        doi = clean_doi(raw) if raw else ""
+        eprint = field_str(e, "eprint").strip()
+        if not doi and eprint and (field_str(e, "archiveprefix").lower() == "arxiv" or re.match(r"\d{4}\.\d{4,5}", eprint)):
+            doi = "10.48550/arXiv." + re.sub(r"v\d+$", "", eprint)
+        return doi
+
+    def find_abstracts(self, keys: list, backup=True) -> dict:
+        """Library check: look the abstracts of these entries up by DOI (several at a time, outside the lock),
+        then write them, one write per category. Not found (or no DOI): abstract = N/A, so it is not asked
+        again. An entry no source could be asked about (offline) is left as it is.
+        -> {results: [{key, found, abstract | error}]}"""
+        from concurrent.futures import ThreadPoolExecutor
+        from .metadata import abstract_for_doi
+        self.require_writable()
+        with self.lock:
+            todo = []
+            for k in keys or []:
+                try:
+                    cat, e = self.find(k)
+                except LibraryError:
+                    continue
+                if not field_str(e, "abstract").strip():
+                    todo.append((k, self._abstract_doi(e)))
+        email = self.settings.get("crossref_email", "")
+        look = lambda kd: abstract_for_doi(kd[1], email) if kd[1] else ""
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            found = list(ex.map(look, todo)) if todo else []
+        out, cats = [], {}
+        with self.lock:
+            for (k, doi), a in zip(todo, found):
+                if a is None:
+                    out.append({"key": k, "found": False, "error": "No source answered (offline?); try again later."})
+                    continue
+                try:
+                    cat, e = self.find(k)
+                except LibraryError:
+                    continue
+                if field_str(e, "abstract").strip():  # written meanwhile
+                    continue
+                name = next((n for n in e.fields_dict if n.lower() == "abstract"), "abstract")
+                set_field(e, name, a or self.NO_ABSTRACT)
+                cats[cat.name] = cat
+                out.append({"key": k, "found": bool(a), "abstract": a[:300] if a else "",
+                            "why": "" if a else ("no source has it" if doi else "no DOI")})
+            for cat in cats.values():
+                self._write(cat, backup=backup)
+            n = sum(r.get("found", False) for r in out)
+            if cats:
+                self.note(f"abstracts: {n} found, {sum('why' in r and not r['found'] for r in out)} N/A")
+        return {"results": out}
+
+    def set_abstract(self, key: str, abstract: str) -> dict:
+        """Library check: write an entry's abstract (N/A: none to be found)."""
+        self.require_writable()
+        with self.lock:
+            cat, e = self.find(key)
+            name = next((n for n in e.fields_dict if n.lower() == "abstract"), "abstract")
+            set_field(e, name, (abstract or "").strip() or self.NO_ABSTRACT)
+            self._write(cat)
+            self.note(f"abstract of {key}: {'set' if abstract.strip() else self.NO_ABSTRACT}")
+            return self.entry_view(cat, e)
 
     def check_dois_online(self) -> dict:
         """Library check: the DOIs doi.org does not know ({key, category, title, doi, registered: False}),

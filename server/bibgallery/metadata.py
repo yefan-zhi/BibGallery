@@ -85,7 +85,53 @@ def crossref_to_fields(m: dict):
         f["doi"] = m["DOI"]
     if m.get("URL"):
         f["url"] = m["URL"]
+    if m.get("abstract"):
+        f["abstract"] = clean_abstract(m["abstract"])
     return etype, f
+
+
+def clean_abstract(s: str) -> str:
+    """An abstract as a bib field: no JATS / HTML tags, no leading "Abstract" heading, no braces (they would
+    have to balance in the .bib)."""
+    s = re.sub(r"(?is)<(jats:)?title>.*?</(jats:)?title>", " ", s or "")
+    s = re.sub(r"(?i)</(jats:)?p>", " ", s)
+    s = _clean(s).replace("{", "").replace("}", "")
+    return re.sub(r"(?i)^(abstract|summary)\b[\s:.—–-]*", "", s).strip()
+
+
+def abstract_for_doi(doi: str, email="", crossref=True):
+    """A DOI's abstract: Crossref (when the publisher deposited it), then OpenAlex, then Semantic Scholar.
+    "" when they answered and have none (closed publishers: Elsevier, Nature, ... often), None when none of
+    them could be asked (offline, rate-limited)."""
+    doi = norm_doi(doi)
+    if not doi:
+        return ""
+    q = urllib.parse.quote(doi, safe="/")
+    mail = urllib.parse.quote(email)
+    answered = False
+
+    def ask(url, pick):
+        nonlocal answered
+        try:
+            a = pick(json.loads(_get(url, email)))
+            answered = True
+            return clean_abstract(a) if a else ""
+        except urllib.error.HTTPError as e:
+            answered = answered or e.code == 404  # not known there: an answer
+        except Exception:
+            pass
+        return ""
+
+    def inverted(data):  # OpenAlex: {word: [positions]} -> the text
+        inv = data.get("abstract_inverted_index") or {}
+        return " ".join(w for _, w in sorted((i, w) for w, pos in inv.items() for i in pos))
+
+    a = crossref and ask(f"https://api.crossref.org/works/{q}" + (f"?mailto={mail}" if email else ""),
+                         lambda d: d["message"].get("abstract"))
+    a = a or ask(f"https://api.openalex.org/works/doi:{q}?select=abstract_inverted_index"
+                 + (f"&mailto={mail}" if email else ""), inverted)
+    a = a or ask(f"https://api.semanticscholar.org/graph/v1/paper/DOI:{q}?fields=abstract", lambda d: d.get("abstract"))
+    return a if a or answered else None
 
 
 def doi_registered(doi: str, email="") -> bool | None:
@@ -107,7 +153,9 @@ def from_doi(doi: str, email=""):
         data = json.loads(_get(f"https://api.crossref.org/works/{urllib.parse.quote(doi)}"
                                + (f"?mailto={urllib.parse.quote(email)}" if email else ""), email))
         etype, f = crossref_to_fields(data["message"])
-        return {"source": "crossref", "entry_type": etype, "fields": f}
+        if not f.get("abstract"):
+            f["abstract"] = abstract_for_doi(doi, email, crossref=False)
+        return {"source": "crossref", "entry_type": etype, "fields": {k: v for k, v in f.items() if v}}
     except Exception as e:
         crossref_err = e
     # DataCite / others: DOI content negotiation returns BibTeX
@@ -117,6 +165,9 @@ def from_doi(doi: str, email=""):
         e = lib.entries[0]
         f = {k: _clean(v.value) for k, v in e.fields_dict.items()}
         f.setdefault("doi", doi)
+        if not f.get("abstract"):
+            f["abstract"] = abstract_for_doi(doi, email, crossref=False)
+        f = {k: v for k, v in f.items() if v}
         return {"source": "doi.org", "entry_type": e.entry_type.lower(), "fields": f}
     except Exception as e:
         raise LookupError_(f"DOI {doi}: crossref ({crossref_err}); doi.org ({e})")
@@ -153,6 +204,7 @@ def from_arxiv(arxiv_id: str, email=""):
                          if entry.find("x:primary_category", ns) is not None else ""),
         "url": f"https://arxiv.org/abs/{base_id}",
         "doi": f"10.48550/arXiv.{base_id}",
+        "abstract": clean_abstract(entry.findtext("a:summary", "", ns)),
     }
     return {"source": "arxiv", "entry_type": "misc", "fields": {k: v for k, v in f.items() if v}}
 

@@ -327,7 +327,9 @@ def _first_pages() -> dict:
 def _paper(store, cat, e, doc, detail=True, page1=None) -> dict:
     v = store.entry_view(cat, e)
     f = {k: x.value for k, x in e.fields_dict.items()}
-    if not str(f.get("abstract", "")).strip() and page1:
+    if str(f.get("abstract", "")).strip() in ("", store.NO_ABSTRACT):
+        f["abstract"] = ""
+    if not f["abstract"] and page1:
         f["abstract"] = "(from page 1) " + _page1_abstract(page1)
     out = {"key": e.key, "title": v["title"], "authors": v["author"], "year": v["year"], "venue": v["venue"],
            "category": cat.name, "theme": v["theme"], "starred": v["star"], "pending": v["pending"],

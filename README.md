@@ -5,7 +5,7 @@
 - **以 BibTeX 为准**：每个 category 一个 `.bib`，PDF、截图和笔记都记在条目里。
 - **收集**：在 Chrome 打开论文 PDF，一键保存，自动补全 BibTeX 和命名。
 - **笔记和检索**：阅读时框选截图、记笔记，画廊里一眼可见；搜索和筛选快速定位。
-- **导出**：自动合并导出总 bib（含 LaTeX 编码版）到论文文件夹，或一键复制单条。
+- **导出**：自动合并导出总 bib（含 LaTeX 编码版）到论文文件夹，或一键复制单条。默认不导出 abstract、笔记（biji）和 BibGallery 自己的字段（file、star、pending、complete），可在 Tools → Export targets → Fields exported 里分别勾选。
 - **问 AI**：用自己的 Claude 或 ChatGPT 问整个文献库，回答附原文页码。
 
 ## 安装
@@ -54,7 +54,7 @@
 | 复制 BibTeX | 卡片上的 ⧉，或阅读器中的 `Alt+C` / `⌥C`。Shift 点击复制 LaTeX 编码版本。 |
 | 搜索与筛选 | 侧边栏搜索框；筛选开关可显示/隐藏不完整、我的作品、待定条目。 |
 | 深色模式 | 画廊左下角的圆形按钮，每点一次依次切换 **System**（默认，跟随系统）→ **Light** → **Dark**，图标显示当前模式。所有页面都跟着变：New entry、Import、PDF 阅读器、截图裁剪，以及插件的弹窗、Tools 和 Library clean up（选择记在本机服务里，`server/state/ui.json`）。 |
-| 整理 | Tools → **Library clean up…**：左边是各类问题（未被 bib 引用的文件、多个 PDF、文件名不规范、缺文件、key 不规范等），右边逐项处理；打开页面时才检查。 |
+| 整理 | Tools → **Library clean up…**：左边是各类问题（未被 bib 引用的文件、多个 PDF、文件名不规范、缺文件、key 不规范、没有 abstract 等），右边逐项处理；打开页面时才检查。没有 abstract 的条目按 DOI 去 Crossref、OpenAlex、Semantic Scholar 查，查不到（或没有 DOI）就标 N/A。新建和导入条目时也会自动按 DOI 补 abstract。 |
 
 ## 向 AI 提问
 

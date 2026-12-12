@@ -107,6 +107,11 @@
   <table id="exports"><thead><tr><th>On</th><th>Name</th><th>Source</th><th>Target</th><th></th></tr></thead><tbody></tbody></table>
   <div class="row"><button id="addexport">＋ Add target</button><button id="saveexports">Save</button><button id="exportnow">Export now</button></div>
   <div class="row"><label><input type="checkbox" id="autoexport"> Export automatically on change</label></div>
+  <h4>Fields exported</h4>
+  <div class="muted">Unticked fields are left out of <code class="bibfile">library.bib</code>, <code class="bibfile-latex">library_latex.bib</code> and their copies; the library's own bibs keep them.</div>
+  <div class="row"><label><input type="checkbox" id="expinternal"> BibGallery's own <span class="muted">(file, star, pending, complete)</span></label>
+    <label><input type="checkbox" id="expabstract"> Abstract</label>
+    <label><input type="checkbox" id="expnotes"> Notes <span class="muted">(biji)</span></label><span id="dropmsg" class="muted"></span></div>
   <div class="out" id="exportout"></div>
   </details>
 
