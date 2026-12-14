@@ -637,3 +637,14 @@ async function copyBibtex(key, latex) {
   await copyText(await r.text());
   toast(`Copied ${latex ? "LaTeX-encoded " : ""}BibTeX of ${key}`);
 }
+
+// ---------------------------------------------------------------- update banner (Landing Page)
+// A newer BibGallery on GitHub (the service checks at most once a day): a line above the overview, until
+// closed for that version (per browser) or the update is done.
+if (location.pathname === "/") api("update").then((u) => {
+  if (!u.enabled || !u.newer || localStorage.getItem("bg-update-closed") === u.latest) return;
+  const b = document.createElement("div"); b.className = "update-banner";
+  b.innerHTML = `⬆ <b>BibGallery ${esc(u.latest)}</b> is out (this copy: ${esc(u.current)}). To update, run <code>git pull</code> in the BibGallery folder, then click <b>↻</b> in the extension. <a href="${esc(u.repo)}/commits/main" target="_blank">What's new ↗</a><button title="Hide until the next version">✕</button>`;
+  b.querySelector("button").onclick = () => { localStorage.setItem("bg-update-closed", u.latest); b.remove(); };
+  $("main.content")?.prepend(b);
+}).catch(() => {});

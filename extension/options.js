@@ -223,7 +223,10 @@ function showUpdate(u) {
     : u.newer ? updateHtml(u) + `<span class="muted">${esc(when)}</span>`
     : `<span class="good">Up to date</span>: <b>${esc(u.current)}</b>, the latest on GitHub is ${esc(u.latest)}${esc(when)}.`;
   $("#updatesum").innerHTML = u.newer ? `<span class="bad">${esc(u.latest)} is out</span>` : "";
+  if (!u.error) chrome.action.setBadgeText({ text: u.enabled && u.newer ? "↑" : "" });  // the toolbar icon follows (background.js)
 }
+// the update notification opens this page at #updatesec: open that section
+if (location.hash === "#updatesec") { $("#updatesec").open = true; $("#updatesec").scrollIntoView(); }
 $("#checkupdate").onclick = async () => {
   $("#updateinfo").textContent = "Asking GitHub…";
   showUpdate(await api("update?force=1").catch((e) => ({ current: "?", error: e.message })));
@@ -281,6 +284,14 @@ document.querySelectorAll("#setup-claude, #setup-chatgpt, .rm-ai").forEach((b) =
   loadAI();
 }));
 loadAI();
+// tips on what to ask the AI: English / 中文, the last pick remembered
+function showTips(lang) {
+  document.querySelectorAll("#aitips .langtabs button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
+  document.querySelectorAll("#aitips .tips").forEach((t) => (t.hidden = t.dataset.lang !== lang));
+  localStorage.setItem("bg-aitips-lang", lang);
+}
+document.querySelectorAll("#aitips .langtabs button").forEach((b) => (b.onclick = () => showTips(b.dataset.lang)));
+showTips(localStorage.getItem("bg-aitips-lang") || (navigator.language.startsWith("zh") ? "zh" : "en"));
 
 $("#landing").onclick = () => openServer("/");
 $("#version").textContent = "v" + chrome.runtime.getManifest().version;

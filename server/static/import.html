@@ -98,6 +98,7 @@
   <div class="card" id="pdfcard">
     <h1>Import PDFs</h1>
     <div class="muted">Pick several PDFs at once. They open one by one on the New entry page: the DOI or title is read from each PDF and looked up; you check it, pick its category and theme, and save it (or link it to an entry already in the library, or skip it).</div>
+    <div class="tip"><b>Rather not pick a category and theme for each PDF?</b> Let an AI app import them for you. Connect BibGallery to the Claude or ChatGPT (Codex) desktop app once (Tools → Settings → <i>Ask AI about your library</i>), then tell it where the PDFs are and ask, e.g. <i>“import the PDFs in ~/Downloads/papers into my library, each in the right category and theme, and clean them up”</i>. It finds each paper’s BibTeX, files it under your categories and themes (proposing new ones where none fits), attaches the PDF, and shows you the plan before adding.</div>
     <label>PDF files</label>
     <input type="file" id="pdfs" accept="application/pdf,.pdf" multiple>
     <div class="actions"><button class="primary" id="pdfstart" disabled>Start</button><span class="msg" id="pdfmsg"></span></div>

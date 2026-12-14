@@ -35,7 +35,6 @@
   td input[type=text] { width: 100%; }
   td button { padding: 3px 8px; }
   .muted { color: #666; font-size: 12px; }
-  h4 { margin: 14px 0 4px; font-size: 13px; }
   .tgcell { display: flex; gap: 4px; align-items: center; } .tgcell input { flex: 1; min-width: 0; } .tgcell select { max-width: 110px; }
   /* sync roots: name column as wide as its text, every root column alike: field + one fixed-width button slot */
   #roots td:first-child, #roots th:first-child { width: 1%; white-space: nowrap; padding-right: 16px; }
@@ -59,6 +58,24 @@
   details.sec > summary:hover > :is(h3, h4)::after { border-color: #111; }
   details.sec[open] > summary { margin-bottom: 6px; }
   h2 + details.sec { margin-top: 4px; }
+  /* three heading levels that read apart: h2 the card's title (large, a rule under it); h3 a section of it
+     (rows split by thin rules, the open one's content indented on a left line); h4 a part of a section
+     (small caps label, muted) */
+  .card > h2 { font-size: 18px; padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid #ddd; }
+  .card > h2 + details.sec { margin-top: 0; }
+  .card > details.sec { margin: 0; padding: 9px 0; border-top: 1px solid #e2e2e2; }
+  .card > h2 + details.sec { border-top: none; padding-top: 2px; }
+  .card > details.sec > summary > h3 { font-size: 14px; font-weight: 600; }
+  .card > details.sec[open] > summary { margin-bottom: 8px; }
+  .card > details.sec[open] > :not(summary) { margin-left: 12px; }
+  .card > details.sec[open] { box-shadow: inset 3px 0 0 #D0121B; padding-left: 16px; margin-left: -16px; }
+  h4, details.sec > summary > h4 { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #666; }
+  h4 { margin: 16px 0 4px; }
+  /* AI tips: English / 中文 tabs */
+  .langtabs { display: flex; gap: 6px; margin-bottom: 6px; }
+  .langtabs button.on { background: #111; border-color: #111; color: #fff; }
+  .tips { font-size: 13px; } .tips p { margin: 0 0 8px; }
+  .tips ul { margin: 4px 0 10px; padding-left: 20px; } .tips li { margin: 3px 0; }
 </style>
 <script src="theme.js"></script>
 </head>
@@ -122,6 +139,65 @@
   <div class="row"><button id="setup-chatgpt" data-app="chatgpt" title="ChatGPT Desktop and Codex CLI (one config: ~/.codex/config.toml)">Set up ChatGPT</button><button id="rm-chatgpt" data-app="chatgpt" class="rm-ai" hidden>Remove</button>
     <span class="muted" id="st-chatgpt"></span></div>
   <div class="out" id="aiout"></div>
+  <details class="sec" id="aitips"><summary><h4>Tips: what to ask</h4></summary>
+  <div class="langtabs"><button class="small on" data-lang="en">English</button><button class="small" data-lang="zh">中文</button></div>
+  <div class="tips" data-lang="en">
+    <p class="muted">Start a new chat after setting up (restart the app if BibGallery doesn’t show up in its tools). Plain language is fine; the examples below are only starting points.</p>
+    <b>Ask about the research</b>
+    <ul>
+      <li>“In my library, how is multi-material 3D printing done? Compare the approaches and cite the pages.”</li>
+      <li>“Which papers in Robotics use origami-inspired mechanisms? Summarise each in two sentences.”</li>
+      <li>“What did I write in my notes about shell structures?”</li>
+    </ul>
+    <b>Add papers</b>
+    <ul>
+      <li>“Add these papers to my library, each in the right category and theme. Show me the plan first.” (then paste BibTeX, DOIs or titles)</li>
+      <li>“Import the PDFs in ~/Downloads/papers into my library, in the right categories and themes, and clean them up.”</li>
+      <li>“Find open-access PDFs for the papers in Metamaterials that have none.”</li>
+    </ul>
+    <b>Tidy and edit</b>
+    <ul>
+      <li>“Move Smith-2020-Origami-Robots to the theme Soft-Actuators.” / “Add a note to it: …”</li>
+      <li>“Check the keys in FinTech against the key rule and propose fixes; list old → new before changing anything.”</li>
+    </ul>
+    <b>Good to know</b>
+    <ul>
+      <li>Name a category or theme to keep it focused; ask for “[Key, p. N]” citations to check the claims yourself.</li>
+      <li>It answers from your library and says when the library doesn’t cover something. Ask “also use what you know” if you want more.</li>
+      <li>Ask it to show the plan before adding many papers or making new categories or themes.</li>
+      <li>Changing a key breaks <code>\cite{old key}</code> in your LaTeX / Typst: have it list old → new.</li>
+      <li>The BibGallery service must be running while you chat.</li>
+    </ul>
+  </div>
+  <div class="tips" data-lang="zh" hidden>
+    <p class="muted">设置好之后新开一个对话（工具里没有 BibGallery 的话，重启一下 app）。用平常的话说就行，下面的例子只是起个头。</p>
+    <b>问研究内容</b>
+    <ul>
+      <li>“我的文献库里，多材料 3D 打印是怎么做的？比较各种方法，并标出页码。”</li>
+      <li>“Robotics 里哪些论文用了折纸启发的机构？每篇用两句话总结。”</li>
+      <li>“我在笔记里关于壳结构写过什么？”</li>
+    </ul>
+    <b>添加论文</b>
+    <ul>
+      <li>“把这些论文加进我的库，各自放进合适的分类和主题，先给我看方案。”（再贴上 BibTeX、DOI 或标题）</li>
+      <li>“把 ~/Downloads/papers 里的 PDF 导入我的库，放进合适的分类和主题，并清理好。”</li>
+      <li>“给 Metamaterials 里没有 PDF 的论文找开放获取的 PDF。”</li>
+    </ul>
+    <b>整理和修改</b>
+    <ul>
+      <li>“把 Smith-2020-Origami-Robots 移到主题 Soft-Actuators。” / “给它加一条笔记：……”</li>
+      <li>“按 key 规则检查 FinTech 里的 key，提出修改；改之前先列出 旧 → 新。”</li>
+    </ul>
+    <b>注意</b>
+    <ul>
+      <li>说明分类或主题能让回答更集中；要求用 “[Key, p. N]” 引用，方便自己核对。</li>
+      <li>它只根据你的库回答，库里没有的会直说。想让它补充一般知识，就说“也用你自己知道的”。</li>
+      <li>加很多论文或新建分类、主题之前，让它先给你看方案。</li>
+      <li>改 key 会让 LaTeX / Typst 里的 <code>\cite{旧 key}</code> 失效：让它列出 旧 → 新。</li>
+      <li>对话时 BibGallery 服务要在运行。</li>
+    </ul>
+  </div>
+  </details>
   </details>
 
   <!-- Selected bib from a paper: turned off for now (handler in options.js is commented out too)

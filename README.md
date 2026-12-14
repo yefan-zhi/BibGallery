@@ -10,7 +10,7 @@
 
 ## 安装
 
-1. **获取代码**：`git clone` 这个 repo。之后更新只需 `git pull`，再点插件弹窗里的 **↻** 重启服务（插件本身在 `chrome://extensions` 里点刷新）。你的库和个人设置都不在 git 里，pull 不会覆盖。
+1. **获取代码**：`git clone` 这个 repo。之后更新只需 `git pull`，再点插件弹窗里的 **↻** 重启服务（插件本身在 `chrome://extensions` 里点刷新）。你的库和个人设置都不在 git 里，pull 不会覆盖。有新版本时会提醒你：系统通知（每个版本一次）、插件图标上的红色 **↑**、Landing Page 顶部的提示条（Tools → Updates 里可关掉自动检查）。
 2. **Python 依赖**：Python 3.14+，以及 `bibtexparser` 2.x（读写 bib）、`pypdfium2`（全文索引）、`Pillow`（图片转 JPEG）：
 
    ```
@@ -86,12 +86,14 @@
 - 可以问单篇：“总结 Cheng-2024-Self-Morphing 的方法和实验”、“这篇第 5 页的图说明了什么？”。
 - 可以追问、比较、让它列表或写综述段落。中文问就用中文回答。
 - 第一次提问时，工具可能会请你允许使用 `bibgallery` 的工具，允许即可（可以选“总是允许”）。
+- Tools → Settings → Ask AI 下的 **Tips: what to ask** 有中英文的提问示例。
 
 **让 AI 添加和整理文献**
 
 同一个接入也能写入文献库：
 
 - **批量归类导入**：把 .bib 文件（或一串 DOI、论文列表）交给 AI，说“把这些论文加进我的文献库，各自放到合适的 category 和 theme”。它会先看已有的 category 和 theme（每个附几个例题），尽量放进已有的；都不合适时才新建（名字和现有的一样用 Hyphenated-Title-Case）。批量添加或新建分类前，它会先列出方案（论文 → category / theme）等你确认。key 自动生成为 Author-Year-Theme；看起来库里已有的（DOI 或标题相同）会跳过并告诉你。
+- **批量导入 PDF**：在 Import 页选多个 PDF 时要逐篇确认分类和主题；想省事就告诉 AI PDF 在哪个文件夹，说“把 ~/Downloads/papers 里的 PDF 导入我的库，放进合适的分类和主题，并清理好”。
 - **找开放获取 PDF**：没 PDF 的条目，AI 可以让它自己去找免费版本（arXiv、Semantic Scholar、Unpaywall、OpenAlex）并挂上。
 - **挂 PDF**：给本机文件路径（如 `~/Downloads/xxx.pdf`，复制进库，原文件不动）或直接下载链接（如 arXiv 的 `https://arxiv.org/pdf/<id>`）。按 `<key> <Title>.pdf` 存进条目所在 category 的文件夹，全文索引自动跟上。已有 PDF 的条目默认不替换，你要求时才替换（旧的进 `.trash`）。付费墙的链接下载不到，AI 会请你先在浏览器下载再给路径。
 - **修改已有条目**：改 BibTeX 字段（空值即删除该字段）、换 theme（key 随之改变，文件一起改名；论文里引用了旧 key 要自己改）、直接改 key（须符合 `Author-Year-Theme[-n]`，不分大小写不能重名，文件一起改名）、移到别的 category（文件一起移动）、改类型。`file`、`star`、笔记等 BibGallery 自己的字段不能当普通字段改。

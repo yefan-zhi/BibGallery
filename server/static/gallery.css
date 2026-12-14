@@ -642,3 +642,10 @@ html[data-theme="dark"] .bgie-group button.on { box-shadow: inset 0 -2px 0 var(-
 html[data-theme="dark"] .bgie-btn.danger { color: var(--accent); }
 html[data-theme="dark"] .bgie-btn.danger:hover, html[data-theme="dark"] .bgie-btn.primary { color: #fff; background: var(--accent); border-color: var(--accent); }
 html[data-theme="dark"] .bgie-group .bgie-zoom { color: var(--muted); }
+
+/* Landing Page: a newer version on GitHub */
+.update-banner { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; margin: 10px 8px 0; padding: 8px 12px;
+  background: var(--pending-card); border: 1px solid var(--pending-line); border-radius: 8px; font-size: 13px; color: var(--ink); }
+.update-banner a { color: var(--accent); }
+.update-banner button { margin-left: auto; border: none; background: none; color: var(--muted); cursor: pointer; font-size: 14px; }
+.update-banner button:hover { color: var(--ink); }
