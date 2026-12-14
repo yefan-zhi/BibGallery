@@ -176,8 +176,8 @@ async function detectFileKey(names) {
     fileKey = r;
     derived = { author: "", year: "" };
     $("#author").value = r.author; $("#year").value = r.year; $("#theme").value = r.theme;
-    $("#theme").classList.remove("dflt");
-    if (r.category && !params.get("category")) { $("#cat").classList.remove("dflt"); if (r.category !== $("#cat").value) { $("#cat").value = r.category; await loadThemes(); } }
+    $("#theme").classList.remove("dflt", "auto");
+    if (r.category && !params.get("category")) { $("#cat").classList.remove("dflt", "auto"); if (r.category !== $("#cat").value) { $("#cat").value = r.category; await loadThemes(); } }
     $("#keynote").innerHTML = r.taken
       ? `<div class="msg warn">The file name starts with <b>${esc(r.taken.key)}</b>, which is already in ${esc(r.taken.category)}: “${esc(r.taken.title)}”.${pdfTmp ? ` <button class="linkbtn" data-key="${esc(r.taken.key)}">${r.taken.pdf ? "Replace its PDF with this one" : "Link this PDF to it"}</button>` : ""}\nIf it is a different paper, save it as a new entry (key ${esc(r.key)}).</div>`
       : `<div class="muted">Key taken from the file name: ${esc(r.token)}</div>`;
@@ -234,6 +234,7 @@ function applyResult(r) {
   $("#bib").value = toBib();
   inputsFromBib(fields);
   updateKey();
+  guessPlace();
 }
 
 async function doLookup() {
@@ -292,6 +293,7 @@ dropdown($("#cat"),
     else if (it.value !== $("#cat").value) { $("#cat").value = it.value; await loadThemes(); }
     confirmPick(["cat"]);
     updateKey();
+    guessPlace();  // the theme, within the category picked
   });
 dropdown($("#theme"),
   () => themeList.map((t) => ({ value: t.theme, note: `${t.count} ${t.count === 1 ? "entry" : "entries"}` })),
@@ -320,6 +322,7 @@ function syncFromBib(delay = 400) {
     derived = { author: r.author_part || "", year: r.year || "" };
     showDups(r.duplicates);
     updateKey();  // once author, year and theme are known, the box always carries that key (e.g. after a paste)
+    guessPlace();  // where it likely belongs
     autoFindPdf();  // pasted or typed BibTeX: its PDF too
   }, delay);
 }
@@ -496,21 +499,64 @@ $("#themerecent").addEventListener("click", async (e) => {
 let recentReady;
 const recentLoaded = new Promise((r) => { recentReady = r; });
 const picked = { cat: false, theme: false };
-function confirmPick(which = ["cat", "theme"]) { for (const w of which) { picked[w] = true; $("#" + w).classList.remove("dflt"); } }
+function confirmPick(which = ["cat", "theme"]) { for (const w of which) { picked[w] = true; $("#" + w).classList.remove("dflt", "auto"); } }
 $("#theme").addEventListener("input", () => confirmPick(["theme"]));
-// a hint at the bottom of New entry while category / theme are still the yellow defaults
-function showDefaultHint() { $("#dflthint").hidden = !document.querySelector("#cat.dflt, #theme.dflt"); }
+// a hint at the top of New entry while category / theme are still the yellow defaults or the orange guesses
+function showDefaultHint() {
+  $("#dflthint").hidden = !document.querySelector("#cat.dflt, #theme.dflt");
+  $("#autohint").hidden = !document.querySelector("#cat.auto, #theme.auto");
+}
 new MutationObserver(showDefaultHint).observe($("#cat"), { attributes: true, attributeFilter: ["class"] });
 new MutationObserver(showDefaultHint).observe($("#theme"), { attributes: true, attributeFilter: ["class"] });
 async function applyDefaults() {
   const themes = await recentLoaded;
-  if (fileKey || picked.cat || picked.theme || $("#theme").value) return;
+  if (fileKey || guessed || picked.cat || picked.theme || $("#theme").value) return;
   const want = params.get("category");
   const t = want ? themes.find((x) => x.category === want) : themes[0];
   if (!t) return;
   await useTheme(t.category, t.theme);
   if (!want) $("#cat").classList.add("dflt");
   $("#theme").classList.add("dflt");
+}
+// Guess: the category and theme of the entries in the library most like this paper (title, keywords, abstract,
+// venue; see classify.py), shown orange until changed or picked. Only what the vote is clear about; the rest
+// keeps its default. Not when the PDF's file name gave the key, nor over a pick by hand.
+let guessSig = "", guessed = false;
+async function guessPlace() {
+  if (fileKey || (picked.cat && picked.theme)) return;
+  const text = $("#bib").value, f = fromBibText(text).fields, title = plainBib(f.title);
+  const within = picked.cat || params.get("category") ? $("#cat").value : "";  // a category chosen: the theme within it
+  const sig = [title, plainBib(f.abstract).length, plainBib(f.keywords), plainBib(f.journal || f.booktitle), within].join("|");
+  if (!title || sig === guessSig) return;
+  guessSig = sig;
+  let r;
+  try { r = await post("suggest-place", { bibtex: text.replace(/@(\w+)\s*\{\s*—?\s*,/, "@$1{tmp,"), category: within }); } catch { return; }
+  if (sig !== guessSig || fileKey) return;  // the page moved on meanwhile
+  let changed = false;
+  if (r.category && !within) {
+    if ($("#cat").value !== r.category) { $("#cat").value = r.category; await loadThemes(); }
+    $("#cat").classList.remove("dflt"); $("#cat").classList.add("auto");
+    changed = true;
+  }
+  if (r.theme && !picked.theme) {
+    $("#theme").value = r.theme;
+    $("#theme").classList.remove("dflt"); $("#theme").classList.add("auto");
+  } else if ((changed || within) && !picked.theme && !themeList.some((t) => t.theme === $("#theme").value)) {
+    // the theme shown belongs to another category: a recent theme of this one (a default), or none
+    const t = (await recentLoaded).find((x) => x.category === $("#cat").value);
+    $("#theme").value = t ? t.theme : "";
+    $("#theme").classList.remove("auto"); $("#theme").classList.toggle("dflt", !!t);
+  }
+  if (r.category || r.theme) {
+    guessed = true;
+    const sim = (r.similar || []).map(esc).join(", ");
+    const why = r.named
+      ? `“${esc(r.named.name.replace(/-/g, " "))}” is in the paper’s ${r.named.where === "title" ? "title or keywords" : "abstract"}${sim ? `; similar entries: ${sim}` : ""}`
+      : `similar entries in the library${sim ? `: ${sim}` : ""}`;
+    $("#autohint").innerHTML = `Orange fields were guessed (${why}). Please check them.`;
+    showDefaultHint();
+    updateKey();
+  }
 }
 function markRecent(key) {  // as in gallery.js: an entry saved or linked here counts as used
   if (!key) return;
@@ -691,7 +737,7 @@ async function startImportEntry() {
   if (q.cat && catList.some((c) => c.name === q.cat)) {  // the previous entry's category and theme
     if ($("#cat").value !== q.cat) { $("#cat").value = q.cat; await loadThemes(); }
     if (q.theme) $("#theme").value = q.theme;
-    confirmPick();
+    guessed = true;  // no recent-theme default over them; a guess for this entry still replaces them
   } else applyDefaults();
   if (it.tmp) return startImportPdf(it);
   $("#bib").value = it.bibtex;

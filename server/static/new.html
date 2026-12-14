@@ -70,6 +70,10 @@
   /* category / theme taken from the most recent theme and not changed yet: a default, not confirmed */
   input.dflt { background-color: #fff6cf; border-color: #e3cc7a; }
   #dflthint { margin: 0 0 4px; font-size: 13px; background: #fff6cf; border-color: #e3cc7a; }
+  /* category / theme guessed from similar entries in the library (classify.py): orange until changed or picked */
+  input.auto { background-color: #ffe2c4; border-color: #f0a35e; }
+  #autohint { margin: 0 0 4px; font-size: 13px; background: #ffe2c4; border: 1px solid #f0a35e; padding: 8px; border-radius: 4px; }
+  #autohint[hidden] { display: none; }
   .saverow { align-items: center; margin-top: 12px; } .saverow .msg { margin: 0; }
   /* the two sections fold: the whole header is the toggle, its arrow on the right */
   details.sec > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; }
@@ -136,6 +140,7 @@
       <summary><h1>New entry</h1><span class="muted fold-note">Looks like an existing entry (below). Click to make a new one anyway.</span><button type="button" id="importlink" title="Several entries at once: every entry of a .bib file, or several PDFs">＋ Import multiple entries (.bib file or PDFs)…</button></summary>
       <div id="importbar" class="msg" hidden></div>
       <div id="dflthint" class="msg warn" hidden>Yellow fields are defaults. Please check them.</div>
+      <div id="autohint" class="msg" hidden></div>
       <label>Category</label><input id="cat" readonly autocomplete="off">
       <div class="row keyparts">
         <div><label>Author (key part)</label><input id="author"></div>

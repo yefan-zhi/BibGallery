@@ -553,8 +553,18 @@ function editorMode(m) {
   });
 }
 // PDF.js's own "highlight selection" (as in its context menu): a normal PDF.js highlight, saved by Save.
-// It clears the selection and leaves the viewer in highlight mode, where the next mouse-up would
-// highlight again; so go back to no tool and put the selection back.
+// Called in no-tool mode, PDF.js 4.10 switches to highlight mode and creates the highlight on the mode-changed
+// event, but from the second time on its editor manager is still in no-tool mode then (updateMode awaits a
+// settled promise first) and no highlight is made. So: highlight mode first, and wait until the manager is in
+// it; put the selection back; highlight; back to no tool (where a mouse-up does not highlight again).
+const uiManager = () => app.pdfViewer?._layerProperties?.annotationEditorUIManager;
+async function managerIn(m) {
+  for (let i = 0; i < 100; i++) {
+    const u = uiManager();
+    if (!u?.getMode || u.getMode() === m) return;
+    await new Promise((r) => setTimeout(r, 20));
+  }
+}
 let highlighting = false;
 async function highlightSelection() {
   const s = pdfSelection();
@@ -562,18 +572,17 @@ async function highlightSelection() {
   if (sameRange(rangeId(s.range), selDone.id) && selDone.hl) return;  // already highlighted
   highlighting = true;
   const range = s.range.cloneRange(), id = rangeId(s.range);
+  const storage = app.pdfDocument?.annotationStorage, before = storage?.size ?? 0;
   try {
-    await editorMode(0);
+    await editorMode(9);
+    await managerIn(9);
     const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
-    const changed = new Promise((res) => {
-      const on = (e) => { if (e.mode === 9) { app.eventBus.off("annotationeditormodechanged", on); setTimeout(res, 0); } };
-      app.eventBus.on("annotationeditormodechanged", on);
-      setTimeout(() => { app.eventBus.off("annotationeditormodechanged", on); res(); }, 2000);
-    });
     app.eventBus.dispatch("editingaction", { source: window, name: "highlightSelection" });
-    await changed;
     await editorMode(0);
-    selDone = { ...selDone, id, hl: true };
+    await managerIn(0);
+    const ok = !storage || storage.size > before;
+    if (ok) selDone = { ...selDone, id, hl: true };
+    else toast("Could not highlight this selection: select it again and retry", 4000);
     const sel2 = window.getSelection(); sel2.removeAllRanges(); sel2.addRange(range);
     placeSelBtn();
   } finally { highlighting = false; }

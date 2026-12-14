@@ -13,7 +13,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import config, exports, fulltext, metadata, render, updates
+from . import classify, config, exports, fulltext, metadata, render, updates
 from .library import LibraryError, Store
 
 STARTED = time.time()  # /api/status reports it, so a client can tell when a restart has finished
@@ -442,6 +442,15 @@ class Handler(BaseHTTPRequestHandler):
             a, y = metadata.key_parts(fields)
             return {"entry_type": e.entry_type.lower(), "fields": fields, "author_part": a, "year": y,
                     "duplicates": st.duplicates(fields.get("doi", ""), fields.get("title", ""))}
+        if name == "suggest-place":  # {bibtex, category?}: the category / theme a new entry likely belongs in
+            import bibtexparser
+            lib = bibtexparser.parse_string(body.get("bibtex", ""))
+            if not lib.entries:
+                return {}
+            fields = {k: f.value for k, f in lib.entries[0].fields_dict.items()}
+            with st.lock:
+                cat = body.get("category") if body.get("category") in st.categories else None
+                return classify.guess(classify.library_index(st), fields, category=cat)
         if name == "import/plan":  # {bibtex, category?, theme?, keep_keys?}: what importing a .bib file would do
             return st.import_plan(body.get("bibtex", ""), body.get("category"), body.get("theme", ""), body.get("keep_keys", False))
         if name == "import/all":  # {bibtex, category, theme?, keep_keys?, skip?: [index]}: import at once
