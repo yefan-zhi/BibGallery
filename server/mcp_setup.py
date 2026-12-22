@@ -19,17 +19,50 @@ from pathlib import Path
 
 NAME = "bibgallery"
 SCRIPT = Path(__file__).resolve().parent / "mcp_server.py"
-PY = sys.executable  # mcp_server.py needs only the standard library: this Python is fine
 WIN = os.name == "nt"
 
 
+def _python() -> str:
+    """This Python (mcp_server.py needs only the standard library). On Windows the service started at logon runs
+    under pythonw.exe, which has no stdin/stdout: an AI app must start python.exe next to it instead."""
+    exe = Path(sys.executable)
+    if WIN and exe.name.lower() == "pythonw.exe" and (exe.parent / "python.exe").exists():
+        return str(exe.parent / "python.exe")
+    return str(exe)
+
+
+PY = _python()
+
+
 # ------------------------------------------------------------------ where each tool keeps its MCP servers
-def claude_desktop_config() -> Path:
+CONFIG_NAME = "claude_desktop_config.json"
+
+
+def claude_desktop_configs() -> list:
+    """Every place Claude Desktop may read its config from, the one it uses first. On Windows the current installer
+    is an MSIX package: the app's %APPDATA% is redirected to %LOCALAPPDATA%\\Packages\\Claude_<id>\\LocalCache\\Roaming,
+    and a file in the real %APPDATA%\\Claude is not seen once the app has its own copy there. The old (Squirrel)
+    installer uses %APPDATA%\\Claude itself: both are written, so either kind of install finds it."""
     if sys.platform == "darwin":
-        return Path.home() / "Library/Application Support/Claude/claude_desktop_config.json"
-    if WIN:
-        return Path(os.environ.get("APPDATA", Path.home() / "AppData/Roaming")) / "Claude/claude_desktop_config.json"
-    return Path.home() / ".config/Claude/claude_desktop_config.json"
+        return [Path.home() / "Library/Application Support/Claude" / CONFIG_NAME]
+    if not WIN:
+        return [Path.home() / ".config/Claude" / CONFIG_NAME]
+    local = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData/Local"))
+    roaming = Path(os.environ.get("APPDATA", Path.home() / "AppData/Roaming"))
+    msix = [pkg / "LocalCache/Roaming/Claude" / CONFIG_NAME
+            for pkg in sorted((local / "Packages").glob("Claude_*")) if pkg.is_dir()]
+    return msix + [roaming / "Claude" / CONFIG_NAME]
+
+
+def claude_desktop_config() -> Path:
+    """The config Claude Desktop reads: the first of claude_desktop_configs() whose app is installed."""
+    cands = claude_desktop_configs()
+    return next((p for p in cands if _desktop_installed(p)), cands[0])
+
+
+def _desktop_installed(p: Path) -> bool:
+    # MSIX: the package folder is there from install on; LocalCache\Roaming\Claude only after the first start
+    return p.parent.exists() or (WIN and "LocalCache" in p.parts and p.parents[3].exists())
 
 
 def codex_config() -> Path:
@@ -80,24 +113,34 @@ def _backup(p: Path):
 
 
 # ------------------------------------------------------------------ one tool each: returns a line saying what happened
+def _read_json(p: Path) -> dict:
+    raw = p.read_text(encoding="utf-8-sig") if p.exists() else ""  # -sig: a file saved by Notepad starts with a BOM
+    return json.loads(raw) if raw.strip() else {}
+
+
 def claude_desktop(install: bool) -> str:
-    p = claude_desktop_config()
-    if install and not p.parent.exists():
+    paths = [p for p in claude_desktop_configs() if _desktop_installed(p)]
+    if install and not paths:
         return "Claude Desktop: Not installed on this computer (download it at claude.ai/download), so not set up."
-    raw = p.read_text(encoding="utf-8") if p.exists() else ""
-    cfg = json.loads(raw) if raw.strip() else {}
-    servers = cfg.setdefault("mcpServers", {})
-    if install:
-        servers[NAME] = {"command": PY, "args": [str(SCRIPT)]}
-    elif NAME in servers:
-        del servers[NAME]
-    else:
-        return "Claude Desktop: Was not set up, nothing to remove."
-    _backup(p)
-    p.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    done = []
+    for p in paths:
+        cfg = _read_json(p)
+        servers = cfg.setdefault("mcpServers", {})
+        if install:
+            servers[NAME] = {"command": PY, "args": [str(SCRIPT)]}
+        elif NAME in servers:
+            del servers[NAME]
+        else:
+            continue
+        _backup(p)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        done.append(str(p))
     if not install:
-        return f"Claude Desktop: Removed from {p}."
-    return (f"Claude Desktop: Set up in {p}. Quit Claude Desktop completely and open it again; "
+        return f"Claude Desktop: Removed from {', '.join(done)}." if done else "Claude Desktop: Was not set up, nothing to remove."
+    quit_hint = ("Quit Claude Desktop completely (right-click its tray icon → Quit; closing the window is not enough) "
+                 "and open it again" if WIN else "Quit Claude Desktop completely and open it again")
+    return (f"Claude Desktop: Set up in {', '.join(done)}. {quit_hint}; "
             "Settings → Developer then shows bibgallery as running.")
 
 
@@ -159,10 +202,10 @@ def status() -> dict:
     def desktop():
         p = claude_desktop_config()
         try:
-            on = NAME in json.loads(p.read_text(encoding="utf-8") or "{}").get("mcpServers", {})
+            on = NAME in _read_json(p).get("mcpServers", {})
         except (OSError, ValueError):
             on = False
-        return {"installed": p.parent.exists(), "configured": on}
+        return {"installed": _desktop_installed(p), "configured": on, "config": str(p)}
 
     def code():
         p = Path.home() / ".claude.json"
