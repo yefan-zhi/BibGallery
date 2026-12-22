@@ -85,7 +85,7 @@
 
 接入后都是**自动开启**：每次打开 App 或新开一个会话就会连上 BibGallery，不用手动开（接入后第一次要重启 App 或新开会话）。怎么确认已激活：
 
-1. **Claude Desktop**：Settings → Developer，`bibgallery` 显示 running。Windows 上要从右下角托盘图标右键 Quit 再打开，只关窗口不算重启。Windows 版 Claude Desktop（MSIX 安装）实际读的配置在 `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude\claude_desktop_config.json`，不是 `%APPDATA%\Claude`；Set up Claude 会写到它实际读的位置。
+1. **Claude Desktop**：Settings → Developer，`bibgallery` 显示 running。Windows 上要从右下角托盘图标右键 Quit 再打开，只关窗口不算重启。新版 Windows Claude Desktop 实际读的配置在 `%LOCALAPPDATA%\Claude-Data\claude_*\claude_desktop_config.json`（较早的 MSIX 版在 `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude\`），不是 `%APPDATA%\Claude`；Set up Claude 会写到它实际读的位置。
 
 2. **Claude Code CLI**：会话里输入 `/mcp`，`bibgallery` 显示 connected。
 3. **ChatGPT Desktop**：Settings → Plugins → MCPs，`bibgallery` 为开启状态。

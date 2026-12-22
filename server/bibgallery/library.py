@@ -177,7 +177,10 @@ class Store:
 
     def note(self, msg: str):
         line = f"{datetime.now():%H:%M:%S} {msg}"
-        print(line, flush=True)
+        try:
+            print(line, flush=True)
+        except (OSError, ValueError):  # e.g. a legacy Windows code page without "→": the log file still gets it
+            pass
         try:
             config.STATE_DIR.mkdir(parents=True, exist_ok=True)
             logf = config.STATE_DIR / f"service-{config.PLATFORM}.log"

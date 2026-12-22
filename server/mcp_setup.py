@@ -39,19 +39,21 @@ CONFIG_NAME = "claude_desktop_config.json"
 
 
 def claude_desktop_configs() -> list:
-    """Every place Claude Desktop may read its config from, the one it uses first. On Windows the current installer
-    is an MSIX package: the app's %APPDATA% is redirected to %LOCALAPPDATA%\\Packages\\Claude_<id>\\LocalCache\\Roaming,
+    """Every place Claude Desktop may read its config from, the one it uses first. On Windows newer versions keep
+    their data in %LOCALAPPDATA%\\Claude-Data\\claude_<id> (moved there from the places below, which they no longer
+    read). Before that, the MSIX package: the app's %APPDATA% is redirected to %LOCALAPPDATA%\\Packages\\Claude_<id>\\LocalCache\\Roaming,
     and a file in the real %APPDATA%\\Claude is not seen once the app has its own copy there. The old (Squirrel)
-    installer uses %APPDATA%\\Claude itself: both are written, so either kind of install finds it."""
+    installer uses %APPDATA%\\Claude itself. All that exist are written, so any version finds it."""
     if sys.platform == "darwin":
         return [Path.home() / "Library/Application Support/Claude" / CONFIG_NAME]
     if not WIN:
         return [Path.home() / ".config/Claude" / CONFIG_NAME]
     local = Path(os.environ.get("LOCALAPPDATA", Path.home() / "AppData/Local"))
     roaming = Path(os.environ.get("APPDATA", Path.home() / "AppData/Roaming"))
+    moved = [d / CONFIG_NAME for d in sorted((local / "Claude-Data").glob("claude_*")) if d.is_dir()]
     msix = [pkg / "LocalCache/Roaming/Claude" / CONFIG_NAME
             for pkg in sorted((local / "Packages").glob("Claude_*")) if pkg.is_dir()]
-    return msix + [roaming / "Claude" / CONFIG_NAME]
+    return moved + msix + [roaming / "Claude" / CONFIG_NAME]
 
 
 def claude_desktop_config() -> Path:
@@ -243,6 +245,9 @@ def show():
 
 
 if __name__ == "__main__":
+    for stream in (sys.stdout, sys.stderr):  # Windows: a legacy code page cannot print every character (→)
+        if stream is not None:
+            stream.reconfigure(errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--install", choices=APPS, action="append")
     ap.add_argument("--remove", choices=APPS, action="append")
