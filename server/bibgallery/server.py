@@ -776,13 +776,23 @@ def restart():
 
     def go():
         time.sleep(0.5)  # let the response go out
-        sys.stdout.flush()
-        sys.stderr.flush()
-        if sys.platform == "win32":  # execv on Windows starts a new process and exits this one
-            import subprocess
-            subprocess.Popen(ARGV, cwd=os.getcwd(), creationflags=0x08000000)  # CREATE_NO_WINDOW
-            os._exit(0)
-        os.execv(ARGV[0], ARGV)  # same PID: launchd's KeepAlive does not notice
+        for stream in (sys.stdout, sys.stderr):  # None under pythonw.exe (Windows, started hidden at logon)
+            if stream is not None:
+                stream.flush()
+        try:
+            if sys.platform == "win32":  # execv on Windows starts a new process and exits this one
+                import subprocess
+                flags = 0x08000000 | 0x00000200  # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
+                kw = dict(cwd=os.getcwd(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                          stderr=subprocess.DEVNULL, close_fds=True)
+                try:  # out of this process's job, if it has one, so the new process outlives this one
+                    subprocess.Popen(ARGV, creationflags=flags | 0x01000000, **kw)  # CREATE_BREAKAWAY_FROM_JOB
+                except OSError:
+                    subprocess.Popen(ARGV, creationflags=flags, **kw)
+                os._exit(0)
+            os.execv(ARGV[0], ARGV)  # same PID: launchd's KeepAlive does not notice
+        except Exception as e:  # noqa: BLE001 -- the old process keeps serving; say why in the log
+            APP.store.note(f"! restart failed: {e!r}")
 
     threading.Thread(target=go, daemon=True).start()
     return {"ok": True, "started": STARTED}

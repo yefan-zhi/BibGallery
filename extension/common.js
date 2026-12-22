@@ -272,7 +272,7 @@ async function restartAndReload(report = () => {}, reopen = null) {
       await new Promise((r) => setTimeout(r, 700));
       const st = await api("status").catch(() => null);
       if (st && st.started !== before) break;
-      if (Date.now() - t0 > 30000) throw new Error("The service did not come back within 30 s. Check the log (mac: ~/Library/Logs/bibgallery.log).");
+      if (Date.now() - t0 > 30000) throw new Error("The service did not come back within 30 s. Check the log (mac: ~/Library/Logs/bibgallery.log; Windows: server/state/service-win.log).");
     }
     report("Service restarted. Reloading the extension…");
   }

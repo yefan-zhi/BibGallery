@@ -18,7 +18,18 @@
    ```
 3. **让服务常驻**（每台机器一次）
    - mac：运行 `server/install_autostart_mac.sh`。用 launchd 登录时启动，退出或崩溃后自动重启。日志在 `~/Library/Logs/bibgallery.log`。
-   - win：`powershell -ExecutionPolicy Bypass -File server\install_autostart_win.ps1`。在“启动”文件夹放一个快捷方式，登录时在后台启动；加 `-Uninstall` 移除。
+   - win：`powershell -ExecutionPolicy Bypass -File server\install_autostart_win.ps1`。在“启动”文件夹放一个快捷方式，登录时在后台启动；加 `-Uninstall` 移除；默认用 `C:\ProgramData\Anaconda3\envs\bibgallery\pythonw.exe`，别的 Python 用 `-Python <pythonw.exe 的路径>` 指定。日志在 `server\state\service-win.log`。
+
+     > **Note（win）：↻ 重启不成功时手动重启。** 2.10.2 以前的版本在 Windows 后台（pythonw）运行时，↻ 重启会静默失败：旧服务一直在跑，30 秒后提示 “did not come back”。更新到 2.10.2 后要手动重启一次，之后 ↻ 就正常了。在 PowerShell 里：
+     >
+     > ```powershell
+     > # 停掉正在运行的服务
+     > Get-CimInstance Win32_Process | ? { $_.CommandLine -like '*server\run.py*' } | % { Stop-Process -Id $_.ProcessId -Force }
+     > # 从“启动”文件夹的快捷方式再启动
+     > Start-Process "$([Environment]::GetFolderPath('Startup'))\BibGallery.lnk"
+     > ```
+     >
+     > 插件弹窗左上角圆点变绿即已重启。还不行就看 `server\state\service-win.log` 最后几行（重启失败的原因会写在这里）。换了 Python 环境（例如 `bibgallery314`）时，用 `-Python` 重新运行一次 `install_autostart_win.ps1`，快捷方式就会改用新环境。
    - 临时手动运行：`server/start_mac.command` / `server\start_win.bat`。
    - 插件弹窗左上角的圆点显示服务是否连上；修改代码后点弹窗里的 **↻** 重启服务。
 4. **Chrome 插件**：`chrome://extensions` → 开启开发者模式 → “加载已解压的扩展程序”，选 `extension/`。在插件详情中开启 **允许访问文件网址**。然后点工具栏的拼图图标，把 BibGallery **固定（pin）** 到工具栏，大部分操作都从它的弹窗开始（也可以按 `Alt+B` / `⌥B` 打开）。
